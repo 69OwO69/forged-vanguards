@@ -1733,7 +1733,7 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
  ];
  const ix=n=>steps.findIndex(s=>s.id===n);steps.forEach(s=>{for(const k of["rw","nx"])if(typeof s[k]=="string")s[k]=ix(s[k])});
  const T=window.TUT={f:F,locked:()=>S.tut!=null&&!S.tutDone&&!S.tutStomp,boxItems:()=>S.tut!=null&&!S.tutDone&&S.tut>=ix("box1")&&S.tut<=ix("collect")?[["t",23],["w",248],["w",74]]:null,steps};
- let i=0,en=0,shown=-1,tmr=0;
+ let i=0,en=0,shown=-1,tmr=0,stI=-1,stT=0,dsT=0;
  const hide=()=>{w.classList.remove("on")},ex=(a,r)=>{for(const k in r)a.style[k]=r[k]};
  const place=(el,st)=>{const vw=innerWidth,vh=innerHeight,tb=[0,1,2,3].map(k=>g("tb"+k)),th=g("tth"),ta=g("tta"),tx=g("ttx");
   w.classList.toggle("free",!!st.free);
@@ -1759,6 +1759,10 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
   if(st.sk){let k=false;try{k=st.sk()}catch(e){}if(k){adv();return}}
   if(st.dn&&!st.m){let d=false;try{d=st.dn()}catch(e){}if(d){adv();return}}
   F.hint="";let el=null;if(!st.m&&st.tg){try{el=st.tg()}catch(e){el=null}}draw(st);
+  /* never lock the player: a battle step whose target is greyed out for good (not enough energy, enemy out of range...) or that nobody can finish is skipped */
+  {const now=Date.now();if(stI!==i){stI=i;stT=now;dsT=0}const bad=!!el&&(el.disabled||el.classList.contains("dis")||el.getAttribute("aria-disabled")=="true");
+   if(st.b&&bad){if(!dsT)dsT=now;else if(now-dsT>2500){dsT=0;adv();return}}else dsT=0;
+   if(st.b&&!st.free&&now-stT>45000&&inBat()&&B.turn=="p"&&!B.busy&&!B.over){stT=now;adv();return}}
   if(el&&el._tz!==i){el._tz=i;try{const iv=el.closest("#inv");if(iv){const a=el.getBoundingClientRect(),b=iv.getBoundingClientRect();if(a.top<b.top)iv.scrollTop-=b.top-a.top;else if(a.bottom>b.bottom)iv.scrollTop+=a.bottom-b.bottom}}catch(e){}}
   if(window.scrollX||window.scrollY)window.scrollTo(0,0);for(const e of[document.documentElement,document.body])if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}
   place(st.m?null:el,st)};
@@ -5598,7 +5602,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-11-29 b232 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-11-29 b233 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
@@ -6427,7 +6431,7 @@ function drawMechGlow(g,x,y,dir,m,hh){
     for(let q=7;q>=0;q--){const a=ph-q*.12,sn=Math.sin(a);if((sn<0)!=back)continue;const sc=(.5+.14*sn)*(1-q*.07),al=gs*(1-q*.13)*(q?.55:1);
       g.globalAlpha=al;const w=70*sc;g.drawImage(im,x+Math.cos(a)*rx-w/2,cy+sn*ry+Math.sin(a*.5)*10-w/2,w,w)}g.restore()};
   orb(true);drawMech(g,x,y,dir,m,hh);orb(false)}
-function shdAuto(m,mid,thru){if(!m||!m.shdOn||!m.shd||!m.shd[0])return;const s=m.shd[0],eT=s.e>0;/* APK: a shield with an energy cost per block is an energy shield (off at 0 energy, or when a hit got through and less than one block of energy is left); every other shield is a heat shield (off only when heat goes OVER the cap, never because of energy) */const nE=eT&&(m.en<=0||(thru&&m.en<s.e)),hot=(!eT||s.h>0)&&!mid&&m.heat>m.hc;/* the Omni shield (energy AND heat) turns off for either reason *//* mid = in the middle of a multi-hit volley: a heat shield stays up until the last hit has landed */if(nE||hot){m.shdOn=false;if(m==B.p){toast(hot?"Engine overheated - shield turned off":"Energy depleted - shield turned off");try{playBuf("shdoff",.9)}catch(_){}}}}
+function shdAuto(m,mid,thru){if(!m||!m.shdOn||!m.shd||!m.shd[0])return;const s=m.shd[0],eT=s.e>0;/* APK: a shield with an energy cost per block is an energy shield (stays on until energy reaches 0); every other shield is a heat shield (off only when heat goes OVER the cap, never because of energy) */const nE=eT&&m.en<=0,hot=(!eT||s.h>0)&&!mid&&m.heat>m.hc;/* the Omni shield (energy AND heat) turns off for either reason *//* mid = in the middle of a multi-hit volley: a heat shield stays up until the last hit has landed */if(nE||hot){m.shdOn=false;if(m==B.p){toast(hot?"Engine overheated - shield turned off":"Energy depleted - shield turned off");try{playBuf("shdoff",.9)}catch(_){}}}}
 function shdToggle(a){if(!a||!a.shd||!a.shd.length||B.over||B.busy||B.turn!="p"||a.did)return;const s=a.shd[0];
   if(!a.shdOn){if(s.e>0&&a.en<=0){toast("No energy - can't activate the shield");return}a.shdOn=true;say("Shield activated.");try{playBuf("shdon",.9)}catch(_){}controls();endTurn();return}
   else{a.shdOn=false;say("Shield deactivated.");try{playBuf("shdoff",.9)}catch(_){}controls();endTurn();return}controls()}
