@@ -3153,7 +3153,7 @@ function fzRender(tu){
     const eqd=EQU(c.u);return `<div class="fzt rt rt${RI(kk,ii)} ${off?"off":""} ${tg?"tg":""} ${eqd?"eq":""} ${c.s?"shn":""}" data-fa="${kk}:${ii}:${c.u}" draggable="${!has||ok}">${ICO(kk,it,c.s,lv,kv(c,kk,ii))}${lv>=1&&!it.nou?`<b class="clv">${lvBadge(lv)}</b>`:""}${ok&&!mkUp()?`<b class="q3">+${fzY(kk,ii,c.u).toLocaleString()}</b>`:""}${ok&&c.x&&!mkUp()?`<b class="q5">upgraded</b>`:""}</div>`};
   let L="",M="",tiles=[],queue=[];const cn={};
   const fq=(FZ.q||"").trim().toLowerCase();
-  for(const [kk,ii,c] of all){const sel=has&&FZ.ix[c.u]&&fzOK(kk,ii,c.u);if(sel)queue.push(mk(kk,ii,c));else if(fq&&String(K[kk][ii].n||"").toLowerCase().indexOf(fq)<0)continue;else{const cc=fzCat(kk,K[kk][ii]);cn[cc]=(cn[cc]||0)+1;if(!fast&&cc===FZ.cat)tiles.push(mk(kk,ii,c))}}
+  for(const [kk,ii,c] of all){const sel=has&&FZ.ix[c.u]&&fzOK(kk,ii,c.u);if(sel)queue.push(mk(kk,ii,c));else if(fq&&String(K[kk][ii].n||"").toLowerCase().indexOf(fq)<0)continue;else{const cc=fzCat(kk,K[kk][ii]);cn[cc]=(cn[cc]||0)+1;if(!fast&&cc===FZ.cat&&!(has&&mkUp()&&c.u===FZ.u))tiles.push(mk(kk,ii,c))}}
   {const ko=CKITS.filter(c=>(S.ck[c.id]||0)>0&&(!fq||String(c.n).toLowerCase().indexOf(fq)>=0));if(ko.length){cn.kit=(cn.kit||0)+ko.reduce((n,c)=>n+S.ck[c.id],0);if(!fast&&FZ.cat==="kit"&&!mkUp())ko.slice().reverse().forEach(c=>{const cp0=has?copyOf(k,i,FZ.u):null,bad=!has||k=="m"||!cp0||(cp0.s&&cskin(k,i))||(c.rm?(!cp0.kit&&(cp0.bare||!lvColId(lvOfP(RI(k,i),cp0.x)))):!!cp0.kit);tiles.unshift(`<div class="fzt rt rt0${bad?" off":""}" data-fck="${c.id}" title="${c.n}" draggable="false"><img src="${c.ic}" alt=""><b class="q3">x${S.ck[c.id]}</b><b class="q5">${c.n}</b></div>`)})}}
   const CL=`<button class="fzlvb" data-fcl="1" title="Leave" aria-label="Leave"></button>`+FZC.map(([id,nm,ic])=>`<button class="fzcat${id===FZ.cat?" on":""}" data-fcat="${id}" title="${nm}"><img src="${ic=="kit"?KITCAT:WSI["c_"+ic]}" alt=""><b>${cn[id]||0}</b></button>`).join("");
   if(has){
@@ -3236,7 +3236,7 @@ async function fzDo(){
     const q=S.sel;if(fk=="w"){for(let n=0;n<9;n++)if(q.wu&&q.wu[n]===ou){q.w[n]=ni;q.wu[n]=nc.u}}else if(fk=="t"&&q.t===i&&q.tu===ou){q.t=ni;q.tu=nc.u}
     (S.loads||[]).forEach(l=>{if(!l)return;if(fk=="w"){if(l.w)l.w=l.w.map(x=>x===i&&!S.own.w.includes(i)?ni:x)}else if(l.t===i&&!S.own.t.includes(i))l.t=ni});
     toast(K[fk][i].n+" → "+K[fk][ni].n+"! Level reset"+(nc.s?" (SHINY)":""));try{playBuf("money",.5)}catch(e){}
-    FZ.k=null;FZ.u=null;FZ.ix={};save();work();fzRender();return}{const {k,i,u}=FZ,cp=copyOf(k,i,u);if(cp){const r=RI(k,i);let g=0;for(const kk in K)S.own[kk].forEach(ii=>XS(kk,ii).forEach(c=>{if(FZ.ix[c.u]&&fzOK(kk,ii,c.u))g+=fzY(kk,ii,c.u)}));
+    FZ.k=fk;FZ.i=ni;FZ.u=nc.u;FZ.ix={};FZ.af={};FZ.afo=0;FZ.rst=1;FZ.dv=null;FZ.pv=null;save();work();fzRender();return}/* the evolved item stays in the upgrade slot */{const {k,i,u}=FZ,cp=copyOf(k,i,u);if(cp){const r=RI(k,i);let g=0;for(const kk in K)S.own[kk].forEach(ii=>XS(kk,ii).forEach(c=>{if(FZ.ix[c.u]&&fzOK(kk,ii,c.u))g+=fzY(kk,ii,c.u)}));
     const x0=cp.x,x1=Math.min(MAXP[r],x0+g),la=lvOfP(r,x0),lb=lvOfP(r,x1);
     if(g>0&&x1>x0&&$("fzbi")){FZ.busy=1;const fr=$("fzr");if(fr)fr.style.pointerEvents="none";const go=document.querySelector("[data-fgo]");if(go)go.disabled=true;await fzRunAnim(x0,x1,r);FZ.busy=0}}}
   const {k,i,u}=FZ,cp=copyOf(k,i,u);if(!cp)return;const r=RI(k,i);let gain=0;
@@ -5599,7 +5599,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-11-29 b235 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-11-29 b236 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
@@ -8058,9 +8058,9 @@ function dxAct(a,ds){const d=dxS();
       else if(r.k=="cr"){const n=rnd(r.r[0],r.r[1]);cr+=n;list.push({k:"cr",n})}
       else{const n=rnd(r.r[0],r.r[1]);S.bi=S.bi||{};S.bi[r.b]=(S.bi[r.b]||0)+n;list.push({k:"bx",b:r.b,n})}});
     qPay({cr,tk});RS={n:p.dr.length,tix,list,fail};d.pt=null;save()}
-  else if(a=="cancel"){if(d.pt&&!nowReady(d.pt))CC=true}
+  else if(a=="cancel"){if(d.pt&&!nowReady(d.pt)){const n=d.pt.dr.length;askBuy(`<div>Are you sure you want to <i>cancel</i> the expedition? Your drone${n>1?"s":""} will rest for <i>24 hours</i>.</div>`,()=>dxAct("cyes"))}}
   else if(a=="cno"){CC=false}
-  else if(a=="cyes"){if(d.pt&&!nowReady(d.pt)){d.pt=null;save()}CC=false}
+  else if(a=="cyes"){if(d.pt&&!nowReady(d.pt)){/* cancelling still costs the 24 h rest every drone takes after a trip */d.pt.dr.forEach(x=>{d.dm[x.u]=Date.now()+86400e3});d.pt=null;save()}CC=false}
   else if(a=="rclose"){RS=null}
   if(window.mpExp)window.mpExp();sync()}
 window.dxApi={S:dxS,DIF,SUC,ch,fmt,ready:nowReady,copies:dxCopies,eq:dxEq,sortEq:dxSort,art,pk:()=>PK,rs:()=>RS,cc:()=>CC,TKI:TKI,act:dxAct,rows:rwRows,COIN:RES.coin,BOXI:CRI.b,GIFT:GIFT,boxArt:boxArt,FULLB};
