@@ -336,7 +336,7 @@ body.fs main{padding:0;max-width:none}
 #fzrv .mrib{background:#0b4a86;border:2px solid #02121f;width:100%;text-align:center;padding:1vh 0;font-size:clamp(18px,3.2vh,38px);text-shadow:0 0 3px #000;box-sizing:border-box}
 #fzrv em{font-style:normal;color:#ffa31a}
 #fzrv .mbp{width:100%;background:#06223a;padding:1vh 1.2vw;font-size:clamp(14px,2.4vh,28px);font-weight:500;box-sizing:border-box;display:flex;align-items:center;gap:.5em}
-#fzrv .mbp span{color:#aab4bf}
+#fzrv .mrib em,#fzrv .mrow em{display:inline-block;position:relative}#fzrv .mv{white-space:nowrap}#fzrv .mv b{font-weight:700}
 #fzrv .mbi{display:inline-block;width:.55em;height:1em;background:#1ea7ff;clip-path:polygon(40% 0,100% 0,60% 42%,95% 42%,15% 100%,38% 55%,0 55%)}
 #fzrv .mst{width:100%;display:flex;flex-direction:column;gap:.3vh;margin-top:1vh;overflow:hidden;min-height:0}
 #fzrv .mrow{display:flex;justify-content:space-between;gap:12px;font-size:clamp(12px,2.1vh,26px);padding:.3vh 1vw;background:#041726}
@@ -3276,22 +3276,33 @@ async function fzDo0(rv){
 const RVDUN=1310;
 function fzSnap(k,i,cp){const it=K[k][i],r=RI(k,i),lv=lvOfP(r,cp.x);return{img:ICO(k,it,cp.s,lv,kv(cp,k,i)),n:it.n,col:RAR(it.cost),lv,cap:CAPL[r],r,x:cp.x,sh:!!cp.s,rows:fzStats(k,i,lv,cp.s)}}
 const rvNum=v=>Math.round(v).toLocaleString("en-US");
-function rvFill(o,A,Bf,x){const r=Bf.r,cap=Bf.cap,lv=Math.min(cap,lvOfP(r,x)),mx=lv>=cap,lo=cumP(r,lv),hi=mx?lo:cumP(r,lv+1),g=lv-A.lv,gx=Math.round(x-A.x);
-  o.querySelector(".mrib span").innerHTML=`Level ${lv} / ${cap}`+(g>0?` <em>+${g}</em>`:"");o.querySelector(".mbp").innerHTML=`<i class="mbi"></i>${rvNum(x)} <span>Boost Power</span>`+(gx>0?` <em>+${rvNum(gx)}</em>`:"");
+const rvNums=s=>String(s).match(/\d[\d,]*(?:\.\d+)?/g)||[];const rvVal=s=>parseFloat(String(s).replace(/,/g,""));
+function rvRow(a,b){/* a=old row value, b=new row value -> {delta text,interp fn} */const A=rvNums(a),B=rvNums(b);if(String(b).includes("<")||String(a).includes("<")||!A.length||A.length!==B.length)return{d:"",f:null};
+  const av=A.map(rvVal),bv=B.map(rvVal);if(av.every((v,i)=>v===bv[i]))return{d:"",f:null};const comma=B.some(x=>x.includes(",")),dec=B.map(x=>(x.split(".")[1]||"").length);let q=0;
+  const fmt=(v,i)=>{const s=v.toFixed(dec[i]);return comma?Number(s).toLocaleString("en-US",{minimumFractionDigits:dec[i],maximumFractionDigits:dec[i]}):s};
+  const ds=bv.map((v,i)=>fmt(Math.abs(v-av[i]),i)),neg=bv.every((v,i)=>v<av[i]);
+  return{d:(neg?"-":"+")+ds.join("-"),f:e=>{q=0;return String(b).replace(/\d[\d,]*(?:\.\d+)?/g,()=>{const i=q++;return fmt(av[i]+(bv[i]-av[i])*e,i)})}}}
+function rvFillBar(o,Bf,x){const r=Bf.r,cap=Bf.cap,lv=Math.min(cap,lvOfP(r,x)),mx=lv>=cap,lo=cumP(r,lv),hi=mx?lo:cumP(r,lv+1);
   o.querySelector(".mbar div").style.width=(mx?100:hi>lo?Math.max(0,Math.min(100,(x-lo)/(hi-lo)*100)):0)+"%";o.querySelector(".mbar b").textContent=mx?"MAX LEVEL":rvNum(x-lo)+" / "+rvNum(hi-lo)}
-function rvStats(s){return s.rows.map(x=>`<div class="mrow"><span><i>${x[2]||""}</i>${x[0]}</span><span>${x[1]}</span></div>`).join("")}
-async function fzDo(){if(FZ.busy||FZ.k==null)return;const k0=FZ.k,i0=FZ.i,cp0=copyOf(k0,i0,FZ.u);if(!cp0)return;const A=fzSnap(k0,i0,cp0),evo=k0!=null&&mkUp();
-  const ok=await fzDo0(1);if(!ok||!FZ||FZ.k==null)return;const cp1=copyOf(FZ.k,FZ.i,FZ.u);if(!cp1)return;const Bf=fzSnap(FZ.k,FZ.i,cp1);
-  FZ.busy=1;const o=document.createElement("div");o.id="fzrv";
-  o.innerHTML=`<div class="mp"><div class="ml"><div class="mt">${evo?"ITEM EVOLVED":"ITEM BOOSTED"}</div><div class="mrib"><span></span></div><div class="mbp"></div><div class="mst" style="visibility:hidden">${rvStats(Bf)}</div></div><div class="mr"><div class="mimg"><div class="mglow"></div><div class="mpic">${A.img}</div></div><div class="mnm" style="color:#ffa31a">${A.n}${A.sh?" (shiny)":""}</div><div class="mbar"><div></div><b></b></div><div class="mok">SWEET!</div></div></div><div class="rvf"></div>`;
-  document.body.appendChild(o);rvFill(o,A,A,A.x);
+async function fzDo(){if(FZ.busy||FZ.k==null)return;const k0=FZ.k,i0=FZ.i,cp0=copyOf(k0,i0,FZ.u);if(!cp0)return;const A=fzSnap(k0,i0,cp0),evo=mkUp();
+  const ok=await fzDo0(1);if(!ok||!FZ||FZ.k==null)return;const cp1=copyOf(FZ.k,FZ.i,FZ.u);if(!cp1)return;const Bf=fzSnap(FZ.k,FZ.i,cp1);if(evo){A.lv=Bf.lv;A.x=Bf.x;A.rows=Bf.rows}
+  const rws=Bf.rows.map(x=>{const a=A.rows.find(y=>y[0]===x[0]);return{x,a:a?a[1]:x[1],r:evo||!a?{d:"",f:null}:rvRow(a[1],x[1])}});
+  FZ.busy=1;const o=document.createElement("div");o.id="fzrv";const g=Bf.lv-A.lv;
+  o.innerHTML=`<div class="mp"><div class="ml"><div class="mt">${evo?"ITEM EVOLVED":"ITEM UPGRADED"}</div><div class="mrib"><span>Level <b class="mlv">${A.lv}</b> / ${A.cap}</span>${g>0?` <em class="mrd">+${g}</em>`:""}</div><div class="mst" style="visibility:hidden">${rws.map(w=>`<div class="mrow"><span><i>${w.x[2]||""}</i>${w.x[0]}</span><span class="mv"><b>${w.a}</b>${w.r.d?` <em>${w.r.d}</em>`:""}</span></div>`).join("")}</div></div><div class="mr"><div class="mimg"><div class="mglow"></div><div class="mpic">${A.img}</div></div><div class="mnm" style="color:#ffa31a">${A.n}${A.sh?" (shiny)":""}</div><div class="mbar"><div></div><b></b></div><div class="mok">SWEET!</div></div></div><div class="rvf"></div>`;
+  document.body.appendChild(o);rvFillBar(o,A,A.x);
   try{playBuf("upg",1)}catch(e){}let open=false,done=false,raf=0;const fl=o.querySelector(".rvf"),ok_=o.querySelector(".mok");
   const close=()=>{if(done)return;done=true;cancelAnimationFrame(raf);document.removeEventListener("keydown",kd,true);o.remove();if(FZ)FZ.busy=0;try{fzRender()}catch(e){}};
   const kd=e=>{if(!open)return;e.preventDefault();e.stopPropagation();close()};
   document.addEventListener("keydown",kd,true);ok_.addEventListener("click",()=>{if(open)close()});
+  const merge=()=>{if(done)return;const T=Math.max(800,Math.min(2200,800+g*35)),t0=performance.now(),rd=o.querySelector(".mrd"),lvE=o.querySelector(".mlv"),rows=[...o.querySelectorAll(".mrow")];
+    const mv=(em,tgt)=>{if(!em||!tgt)return null;const a=em.getBoundingClientRect(),b=tgt.getBoundingClientRect();return a.left-b.right+2};
+    const dxR=rd&&mv(rd,lvE),dxs=rows.map(r=>{const e=r.querySelector("em"),v=r.querySelector(".mv b");return e?mv(e,v):null}),ews=rows.map(r=>{const e=r.querySelector("em");return e?e.getBoundingClientRect().width+4:0});
+    const step=n=>{if(done)return;const f=Math.min(1,(n-t0)/T),e=1-Math.pow(1-f,2.2);rvFillBar(o,Bf,A.x+(Bf.x-A.x)*e);lvE.textContent=Math.round(A.lv+g*e);
+      if(rd){rd.style.transform=`translateX(${-dxR*Math.min(1,f*1.6)}px)`;rd.style.opacity=String(Math.max(0,1-Math.max(0,f*1.6-.6)*2.5))}
+      rows.forEach((r,j)=>{const w=rws[j],em=r.querySelector("em");if(w.r.f)r.querySelector(".mv b").textContent=w.r.f(e);if(em&&dxs[j]!=null){r.querySelector(".mv b").style.transform=`translateX(${ews[j]*Math.min(1,f*1.6)}px)`;em.style.transform=`translateX(${-dxs[j]*Math.min(1,f*1.6)}px)`;em.style.opacity=String(Math.max(0,1-Math.max(0,f*1.6-.6)*2.5))}});
+      if(f<1)raf=requestAnimationFrame(step);else{rvFillBar(o,Bf,Bf.x);lvE.textContent=Bf.lv;rows.forEach((r,j)=>{const w=rws[j];r.querySelector(".mv b").textContent=w.x[1];r.querySelector(".mv b").style.transform="";const em=r.querySelector("em");if(em)em.remove()});if(rd)rd.remove();open=true;ok_.classList.add("on")}};raf=requestAnimationFrame(step)};
   setTimeout(()=>{if(done)return;fl.style.transition="none";fl.style.opacity="1";o.querySelector(".mpic").innerHTML=Bf.img;o.querySelector(".mnm").textContent=Bf.n+(Bf.sh?" (shiny)":"");o.querySelector(".mnm").style.color=Bf.col;o.querySelector(".mst").style.visibility="visible";
-    setTimeout(()=>{if(done)return;fl.style.transition="opacity .9s ease-out";fl.style.opacity="0";
-      const T=Math.max(600,Math.min(2200,700+(Bf.lv-A.lv)*35)),t0=performance.now(),step=n=>{if(done)return;const f=Math.min(1,(n-t0)/T),e=1-Math.pow(1-f,2.2);rvFill(o,A,Bf,A.x+(Bf.x-A.x)*e);if(f<1)raf=requestAnimationFrame(step);else{rvFill(o,A,Bf,Bf.x);open=true;ok_.classList.add("on")}};raf=requestAnimationFrame(step)},420)},RVDUN)}
+    setTimeout(()=>{if(done)return;fl.style.transition="opacity .9s ease-out";fl.style.opacity="0";setTimeout(merge,evo||(g<=0&&!rws.some(w=>w.r.d))?1:900)},420)},RVDUN)}
 const IUC={};const IUR=u=>{if(!u||u.slice(0,5)!=="data:")return u;let r=IUC[u];if(r)return r;try{const i=u.indexOf(","),m=u.slice(5,u.indexOf(";")),b=atob(u.slice(i+1)),a=new Uint8Array(b.length);for(let n=0;n<b.length;n++)a[n]=b.charCodeAt(n);r=IUC[u]=URL.createObjectURL(new Blob([a],{type:m}))}catch(e){r=u}return r};
 const PMC=new WeakMap();
 /* Shotguns with a pump piece: the base art has no pump, so the inventory picture is the art with the pump put back at its rest position. */
@@ -5647,7 +5658,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-11-30 b244 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-11-30 b245 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
