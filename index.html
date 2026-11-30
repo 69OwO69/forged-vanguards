@@ -1091,7 +1091,7 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 
 #boxes .shsec{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:6px 0 0;font:700 clamp(14px,1.5vw,20px) "Chakra Petch",system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#fff}#boxes .shsec::after{content:"";flex:1;height:3px;background:#1853a8}
 #boxes .kitrow.kall{max-height:none;overflow:visible;grid-template-columns:repeat(4,minmax(0,1fr))}
-#fz,#fz .fzc{background:#000!important}#fz .fzc{border:4px solid #2b2b2b}
+#fz,#fz .fzc{background:#000408!important}#fz .fzc{border:0!important}
 #fz .fzq{scrollbar-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;flex:1 1 0;min-height:0;overflow-y:auto;margin-top:10px;padding:0}
 #fz .fzq .fzt,#fz .fzes{width:auto;aspect-ratio:1}#fz .fzes{background:#000 var(--sf,none) center/100% 100% no-repeat;border:2px solid #2b2b2b;box-sizing:border-box}
 #fz .fzg{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -5695,7 +5695,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b257 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b258 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
