@@ -3379,7 +3379,7 @@ function fzRender(tu){
         <div class="fzxb" id="fzbar"><i id="fzbi" style="width:${capd?"100%":pl(inLv)}"></i><u id="fzbu" style="left:${capd?"100%":pl(inLv)};width:${capd?0:pl(gl)}"></u><span id="fzbt">${capd?"MAX LEVEL":Math.round(inLv).toLocaleString()+" / "+seg.toLocaleString()}${gain&&!capd?` <b>+${gain.toLocaleString()}</b>`:""}</span></div></div><div class="fzsg">${rows}</div>${fzKitUI(k,cp)}</div>
     <span id="fzlbn" hidden></span>
     <div class="fzs2" style="text-align:center;line-height:1.5">${waste?`<span style="color:#ffb02e">&#9888; ${waste.toLocaleString()} power lost past max</span>`:""}</div>
-    <div class="fzbt"><span class="fzcn"><img src="${RES.coin}" alt="">${S.cr.toLocaleString()}</span><span class="fzbb">${cnt?`<button class="fzb" data-fclr="1">Clear</button>`:""}<button class="fzgo" data-fgo="1" ${mkUp()?(cnt==evNeed()?"":"disabled"):(cnt&&!capd?"":"disabled")}>${mkUp()?"EVOLVE TO "+K[FZ.k][evoN(FZ.k,FZ.i)].n.toUpperCase():"UPGRADE"}${(()=>{const cs=mkUp()?0:Math.ceil((nx-xp)*FZCOST);return cs>0?`<small id="fzcost"><img src="${RES.coin}" alt=""><b style="color:${S.cr>=cs?"#ffb02e":"#ff4a4a"}">${cs.toLocaleString()}</b></small>`:""})()}</button></span></div></div>`}
+    <div class="fzbt"><span class="fzcn"><img src="${RES.coin}" alt="">${S.cr.toLocaleString()}</span><span class="fzbb">${cnt?`<button class="fzb" data-fclr="1">Clear</button>`:""}<button class="fzgo" data-fgo="1" ${mkUp()?(cnt==evNeed()?"":"disabled"):((cnt&&!capd)||pkOf()?"":"disabled")}>${mkUp()?"EVOLVE TO "+K[FZ.k][evoN(FZ.k,FZ.i)].n.toUpperCase():"UPGRADE"}${(()=>{const cs=mkUp()?0:Math.ceil((nx-xp)*FZCOST);return cs>0?`<small id="fzcost"><img src="${RES.coin}" alt=""><b style="color:${S.cr>=cs?"#ffb02e":"#ff4a4a"}">${cs.toLocaleString()}</b></small>`:""})()}</button></span></div></div>`}
   else{L=`<div class="fzlk"><div class="fzh2">FUSING</div><div class="fzsel">Nothing selected</div></div><div class="fzq"></div>`;
     M=`<div class="fzped"><div class="fzrow"><div class="fzsl" data-slot="1"></div></div><div class="fzs2" style="text-align:center">Pick an item to upgrade</div></div><div class="fzst"><div class="fzinfo"></div><div class="fzbt"><span class="fzcn"><img src="${RES.coin}" alt="">${S.cr.toLocaleString()}</span><span class="fzbb"><button class="fzgo" disabled>UPGRADE</button></span></div></div>`}
   if(fast){const oi=document.querySelector("#fzm .fzsl img");$("fzl").innerHTML=L;$("fzm").innerHTML=`${M}`;{const ni=document.querySelector("#fzm .fzsl img");if(oi&&ni){const want=ni.getAttribute("src"),old=oi.getAttribute("src");if(want!==old){ni.setAttribute("src",old);swapSrc(ni,want)}}}const g=document.querySelector('#fzr .fzg .fzt[data-fa$=":'+tu+'"]');if(g)g.classList.toggle("gone",!!FZ.ix[tu]);$("fzcl").innerHTML=CL}
@@ -3427,8 +3427,10 @@ async function fzAnim(x0,x1,r,pv){
     await sleep(dur+10);if(!ok())return;
     if(L<lb){playBuf("money",pv?.2:.4,1+.04*(L-la));lB.textContent="Level "+(L+1)+"! "+nxt(L);bar.classList.add("fl");bar.classList.remove("up");void bar.offsetWidth;bar.classList.add("up");await sleep(pv?90:150);if(!ok())return;bar.classList.remove("fl");await sleep(pv?40:260);if(!ok())return}
     else if(to>=sg&&L<CAPL[r]){lB.textContent="Level "+(L+1)+"! "+nxt(L);bar.classList.add("fl");await sleep(150);if(!ok())return;bar.classList.remove("fl")}}}
+const pkOf=()=>FZ&&FZ.pk&&FZ.pkk===FZ.k+":"+FZ.i+":"+FZ.u&&!mkUp()&&FZ.k!="m"&&(S.ck[FZ.pk]||0)>0?FZ.pk:null;
 function fzKitUI(k,cp){if(k=="m"||!cp)return"";const ck=CKT(cp.kit);
   if(cp.s&&cskin(k,FZ.i))return`<div class="fzs2 fzkit" style="color:#ff4a4a">This shiny has its own custom skin, so colour kits can't be used on it.</div>`;
+  {const pk=!ck?pkOf():null,pc=pk?CKA(pk):null;if(pc&&!pc.rm)return`<div class="fzkit"><img src="${pc.ic}" alt=""><span><b>${pc.n}</b><i>Ready \u00b7 applied when you press Upgrade \u00b7 tap the kit again to cancel</i></span></div>`}
   if(!ck&&cp.bare)return`<div class="fzkit"><span class="fzs2">Level colour removed.</span></div>`;
   if(ck)return`<div class="fzkit"><img src="${ck.ic}" alt=""><span><b>${ck.n}</b><i>Colour kit applied \u00b7 only a Paint Remover takes it off</i></span></div>`;
   return""}
@@ -3457,8 +3459,9 @@ async function fzDo0(rv){
   for(const kk in K)S.own[kk].slice().forEach(ii=>{const a=XS(kk,ii),rm=a.filter(c=>FZ.ix[c.u]&&fzOK(kk,ii,c.u));if(!rm.length)return;
     rm.forEach(c=>{gain+=fzY(kk,ii,c.u)});S.xs[kk][ii]=a.filter(c=>!rm.includes(c));
     if(!S.xs[kk][ii].length){S.own[kk]=S.own[kk].filter(x=>x!==ii);delete S.xs[kk][ii];(S.loads||[]).forEach(l=>{if(!l)return;if(kk=="w")l.w=l.w.map(x=>x===ii?null:x);else if(l[kk]===ii)l[kk]=null})}});
-  if(gain<=0)return;S.cr-=FZ._cs||0;const l0=lvOfP(r,cp.x);cp.x=Math.min(MAXP[r],cp.x+gain);const l1=lvOfP(r,cp.x);if(l1>l0)msAdd("lv",l1-l0);
-  toast(K[k][i].n+": +"+gain.toLocaleString()+" power"+(l1>l0?" (level "+l0+" → "+l1+")":""));if(!rv)try{playBuf("money",.5)}catch(e){}
+  if(gain<=0&&!pkOf())return;if(gain>0){S.cr-=FZ._cs||0;const l0=lvOfP(r,cp.x);cp.x=Math.min(MAXP[r],cp.x+gain);const l1=lvOfP(r,cp.x);if(l1>l0)msAdd("lv",l1-l0);
+  toast(K[k][i].n+": +"+gain.toLocaleString()+" power"+(l1>l0?" (level "+l0+" → "+l1+")":""));if(!rv)try{playBuf("money",.5)}catch(e){}}
+  {const pk=pkOf();if(pk&&!cp.kit&&!(cp.s&&cskin(k,i))){S.ck[pk]--;cp.kit=pk;toast(CKA(pk).n+" applied to "+K[k][i].n);if(!rv&&gain<=0)try{playBuf("money",.5)}catch(e){}}FZ.pk=null}
   FZ.ix={};save();work();fzRender();return 1}
 /* Upgrade / evolve reveal: riff plays, the white flash lands on the "dun", then the new look + stats; click to close. */
 const RVDUN=1310;
@@ -3671,7 +3674,7 @@ $("fz").onclick=e=>{if(!FZ||FZ.busy)return;const b=e.target.closest("button"),t=
   if(b&&b.dataset.pg){const g=$("fzgs"),t=g.querySelector(".fzt:not(.gone)"),rh=t?t.offsetHeight+(parseFloat(getComputedStyle(g).rowGap)||0):75;g.scrollBy({top:(+b.dataset.pg)*Math.max(rh,Math.floor(g.clientHeight/rh)*rh),behavior:"smooth"});return}
   if(b&&b.dataset.fm){const q=b.dataset.fm;FZ.sel[q]=Math.max(0,(FZ.sel[q]||0)-1);return fzRender()}
   if(sl&&FZ.k!=null){FZ.k=null;FZ.u=null;FZ.ix={};return fzRender()}
-  if(t&&t.dataset.fck){if(FZ.k==null)return toast("Pick an item to colour first.");const cp0=copyOf(FZ.k,FZ.i,FZ.u);if(FZ.k=="m")return toast("Colour kits can't be used on modules.");if(cp0&&cp0.s&&cskin(FZ.k,FZ.i))return toast("This shiny has its own custom skin, so colour kits can't be used on it.");if(cp0&&cp0.kit&&!CKA(t.dataset.fck).rm)return toast("This item already has a colour kit. Use a Paint Remover to take it off.");if(cp0&&!cp0.kit&&CKA(t.dataset.fck).rm&&(cp0.bare||!lvColId(lvOfP(RI(FZ.k,FZ.i),cp0.x))))return toast(cp0.bare?"The level colour is already removed.":"This item has no paint to remove.");return fzKit(t.dataset.fck)}
+  if(t&&t.dataset.fck){if(FZ.k==null)return toast("Pick an item to colour first.");const cp0=copyOf(FZ.k,FZ.i,FZ.u);if(FZ.k=="m")return toast("Colour kits can't be used on modules.");if(cp0&&cp0.s&&cskin(FZ.k,FZ.i))return toast("This shiny has its own custom skin, so colour kits can't be used on it.");if(cp0&&cp0.kit&&!CKA(t.dataset.fck).rm)return toast("This item already has a colour kit. Use a Paint Remover to take it off.");if(cp0&&!cp0.kit&&CKA(t.dataset.fck).rm&&(cp0.bare||!lvColId(lvOfP(RI(FZ.k,FZ.i),cp0.x))))return toast(cp0.bare?"The level colour is already removed.":"This item has no paint to remove.");if(!CKA(t.dataset.fck).rm){if(FZ.busy)return;const id=t.dataset.fck;if(!(S.ck[id]>0))return;if(pkOf()===id){FZ.pk=null}else{FZ.pk=id;FZ.pkk=FZ.k+":"+FZ.i+":"+FZ.u;try{playBuf("equip",.4)}catch(e){}}return fzRender()}return fzKit(t.dataset.fck)}
   if(t)fzPick(t.dataset.fa)};
 {let dr=null,rp=0;const G=()=>$("fzgs"),B=()=>$("fzsb"),rh=()=>{const g=G(),t=g&&g.querySelector(".fzt:not(.gone)");return t?t.offsetHeight+(parseFloat(getComputedStyle(g).rowGap)||0):75};
  $("fz").addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".fzsb");if(!b||b.classList.contains("off"))return;const g=G(),th=b.querySelector("i"),hit=th.getBoundingClientRect(),k=b.getBoundingClientRect().height/b.offsetHeight;b.setPointerCapture(e.pointerId);
