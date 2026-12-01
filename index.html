@@ -1201,8 +1201,9 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 #gmx .gmbs{position:relative;min-height:0;min-width:0}
 #gmx .gmau{position:absolute;left:8%;right:8%;bottom:2%;height:46%;background:radial-gradient(ellipse at 50% 100%,rgba(255,50,30,.55),transparent 70%);animation:gmau 3.2s ease-in-out infinite}
 @keyframes gmau{50%{opacity:.45;transform:scaleX(.92)}}
-#gmx #gmbc{position:absolute;inset:0;width:100%;height:100%}
-#gmx .gmnm{position:absolute;left:0;right:0;bottom:calc(var(--G)*-4);text-align:center;font-size:calc(var(--G)*22);letter-spacing:.3em;color:#ffcfc4;text-shadow:0 0 calc(var(--G)*10) #f22,0 2px 0 #000}
+#gmx #gmbc{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--G)*50)}
+#gmx .gmnm{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:calc(var(--G)*22);letter-spacing:.3em;color:#ffcfc4;text-shadow:0 0 calc(var(--G)*10) #f22,0 2px 0 #000}
+#gmx .gmnm small{display:block;font-size:calc(var(--G)*13);letter-spacing:.18em;color:#ff8a7a;margin-top:calc(var(--G)*4)}
 #gmx .gmR{align-items:center;text-align:center}
 #gmx .gmfb{width:100%;max-width:calc(var(--G)*300);height:calc(var(--G)*100);border:calc(var(--G)*3) solid #ffb04a;border-radius:calc(var(--G)*12);background:linear-gradient(#e02a1a,#7a0c0c);font-size:calc(var(--G)*46);letter-spacing:.12em;color:#fff;text-shadow:0 calc(var(--G)*3) 0 #4a0000,0 0 calc(var(--G)*12) rgba(255,220,160,.6);box-shadow:0 0 calc(var(--G)*34) rgba(255,40,20,.6),0 calc(var(--G)*5) 0 #3a0000;cursor:pointer;transition:transform .12s,filter .12s}
 #gmx .gmfb:hover{filter:brightness(1.18);transform:scale(1.03)}#gmx .gmfb:active{transform:scale(.97)}
@@ -5793,8 +5794,10 @@ async function wDrop(){
    kill counts towards this week's total (max 100). Milestone rewards (GMT) are paid out when the week ends. 3 stacking chances, one comes back every hour. ---------- */
 const GMI={id:"gm",n:"GOD MODE REBORN",gm:1,r:0,lv:99},GMX=3,GMH=36e5,GMK=100;let GMC=null;
 /* weekly kill milestones: [kills, credits, tokens]; edit the numbers here to change the rewards */
-const GMT=[[1,5000,1],[10,10000,1],[20,15000,2],[30,20000,2],[40,25000,3],[50,30000,3],[60,40000,4],[70,50000,5],[80,60000,6],[90,75000,8],[100,100000,10]];
-function gmEnemy(){const e=mechOf(88,57,[],1,false,[null,null,null,466,null,466,null]);e.cname="God Mode";return e}
+const GMT=[[1,5000,3],[10,10000,5],[20,15000,8],[30,20000,12],[40,25000,16],[50,30000,20],[60,40000,25],[70,50000,30],[80,60000,40],[90,75000,50],[100,100000,75]];
+/* he gets harder with every kill checkpoint you reach this week: +25% HP, +12% damage, +8% heat/energy capacity and regen per checkpoint */
+const gmLv=()=>{const k=(S.gm&&S.gm.k)||0;return GMT.filter(x=>k>=x[0]).length};const gmPct=c=>({hp:100+25*c,dmg:100+12*c,hc:100+8*c,cool:100+8*c,en:100+8*c,enr:100+8*c});
+function gmEnemy(){const e=mechOf(88,57,[],1,false,[null,null,null,466,null,466,null]),c=gmLv();if(c)pctMech(e,gmPct(c));e.cname="God Mode";return e}
 function gmSync(){const w=RK_WK();let g=S.gm;if(!g||typeof g!=="object")g=S.gm={wk:w,k:0,ch:GMX,nx:0};
   if(g.wk!==w){const pv=g.wk,k=g.k||0,got=GMT.filter(x=>k>=x[0]);if(got.length){const cr=got.reduce((a,x)=>a+x[1],0),tk=got.reduce((a,x)=>a+x[2],0);S.cr+=cr;S.tk=(S.tk||0)+tk;S.gmLast={wk:pv,k,cr,tk};setTimeout(()=>{try{toast("God Mode Reborn: "+k+" kills last week. +"+cr.toLocaleString()+" credits, +"+tk+" tokens")}catch(e){}},1500)}
     g.wk=w;g.k=0;try{save()}catch(e){}}
@@ -5812,12 +5815,12 @@ function gmUI(){const x=$("gmx"),g=gmSync(),k=g.k||0,nx=GMT.find(q=>k<q[0]);GMS.
 <div class="gmtl"><small>WEEKLY BOSS</small><b>GOD MODE REBORN</b></div><div class="gmtm" id="gmen">${gmEnds()}</div></div>
 <div class="gmmn"><div class="gmL"><div class="gmk"><small>KILLS THIS WEEK</small><b>${k}</b><i>/ ${GMK}</i><div class="gmpb"><u style="width:${Math.min(100,k/GMK*100)}%"></u></div></div>
 <div class="gmk gmch"><small>CHANCES</small><div class="gmst">${[0,1,2].map(i=>`<img alt="" class="${i<g.ch?"":"off"}" src="${i<g.ch?MQA.sf:MQA.se}">`).join("")}</div><i id="gmtm">${g.ch>=GMX?"ALL READY":"NEXT CHANCE IN "+gmFmt(g.nx-Date.now())}</i></div></div>
-<div class="gmbs"><div class="gmau"></div><canvas id="gmbc"></canvas><div class="gmnm">GOD MODE</div></div>
+<div class="gmbs"><div class="gmau"></div><canvas id="gmbc"></canvas><div class="gmnm">GOD MODE<small>${gmLv()?"CHECKPOINT "+gmLv()+" · HP "+Math.round(1800*(1+.25*gmLv())).toLocaleString()+" · +"+12*gmLv()+"% DAMAGE":"HP 1,800"}</small></div></div>
 <div class="gmR"><button type="button" class="gmfb${off?" off":""}" data-fight="1">FIGHT</button><p>${k>=GMK?"WEEK COMPLETE":g.ch?"FIGHT UNTIL YOU FALL":"NO CHANCES LEFT"}</p><p class="s">${nx?"NEXT REWARD AT "+nx[0]+" KILL"+(nx[0]>1?"S":""):"ALL REWARDS EARNED"}</p><p class="s">HE RISES AGAIN AFTER EVERY KILL</p></div></div>
 <div class="gmtr"><div class="gmtt"><b>WEEKLY REWARDS</b><span>paid out when the week ends</span></div><div class="gmcs">${GMT.map(q=>`<div class="gmc${k>=q[0]?" ok":q===nx?" nx":""}"><b>${q[0]}</b><small>KILL${q[0]>1?"S":""}</small><span><img alt="" src="${MQA.gold}">${gmK_(q[1])}</span><span><img alt="" src="${MQA.tok}">${q[2]}</span></div>`).join("")}</div></div>`}
 function gmLoop(){const x=$("gmx"),c=$("gmbc"),e=$("gmbg");if(!x||x.hidden||!c||$("camp").classList.contains("hide")){GMS.run=0;return}
   const dp=Math.min(2,devicePixelRatio||1),r=c.getBoundingClientRect(),w=Math.max(10,Math.round(r.width*dp)),h=Math.max(10,Math.round(r.height*dp));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-  if(!GMC)GMC={m:gmEnemy(),bb:null};const m=GMC.m,g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+  const lv_=gmLv();if(!GMC||GMC.lv!==lv_)GMC={m:gmEnemy(),bb:null,lv:lv_};const m=GMC.m,g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
   if((!GMS.bb||!GMS.bb.done)&&(GMS.f===1||GMS.f===5||GMS.f===12||GMS.f===24||GMS.f===44||GMS.f===70)){GMS.bb=mpUnion(GMS.bb,mpMeasure(m));if(GMS.bb&&GMS.f>=70)GMS.bb.done=1}
   if(GMS.bb){const bb=GMS.bb,bw=bb.x1-bb.x0,bh=bb.y1-bb.y0,cx=(bb.x0+bb.x1)/2,k=Math.min(w*.92/bw,h*.9/bh,5),tx=w/2-cx*k,ty=h*.95-bb.y1*k;
     if(!GMS.v)GMS.v={k,tx,ty};else{GMS.v.k+=(k-GMS.v.k)*.18;GMS.v.tx+=(tx-GMS.v.tx)*.18;GMS.v.ty+=(ty-GMS.v.ty)*.18}
@@ -5924,7 +5927,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b304 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b305 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
