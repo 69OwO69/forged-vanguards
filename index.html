@@ -7324,7 +7324,7 @@ async function ovP2(){const b=B,e=b&&b.e;if(!e||e.fx!="overlord"||e.phDone||e.de
     if(k>=1)break;await sleep(40)}
   nv.textContent=200;bar.style.width="100%";ov.classList.add("max");try{playBuf("blast",1,.8)}catch(_){}b.shake=Math.max(b.shake||0,30);await sleep(900);
   ov.classList.add("out");await sleep(450);ov.remove();
-  if(alive()){try{B.fl.push({x:px(e.vx!=null?e.vx:e.x),y:GY-190,t:"PHASE 2",c:"red",l:110})}catch(_){}
+  if(alive()){
     if(alive()){bossMusic(b,"o2m",{g:.9,an:1});ovDark(b)}}
   b.busy=busy0;try{controls()}catch(_){}}
 /* The Architect phase 2: black screen, "PHASE 2" and his turn lights; a third one lights up; from then on he has three actions per turn */
@@ -7354,7 +7354,7 @@ async function sovP2(){const b=B,e=b&&b.e,fx=BOSSFX.sovereign;if(!e||e.fx!="sove
     let t0=0;const bf=await bufP;
     if(bf&&!S.mute&&AC&&alive()){try{await AC.resume();const x=AC.createBufferSource(),g=AC.createGain();x.buffer=bf;x.loop=true;g.gain.value=loudG(bf);x.connect(g);g.connect(MB);arenaTrackStop();x.start(0,fx.off2);t0=performance.now();ARM={x,g,an:null}}catch(err){console.error("sovereign music",err)}}
     const wait=Math.max(0,(fx.drop2-fx.off2)*1000-(t0?performance.now()-t0:0));await sleep(wait);
-    if(alive()){k.style.transition="none";k.style.opacity=0;b.shake=Math.max(b.shake||0,30);try{playBuf("blast",.9,.8)}catch(_){}try{B.fl.push({x:px(e.vx!=null?e.vx:e.x),y:GY-190,t:"PHASE 2",c:"red",l:110})}catch(_){}await sleep(80)}
+    if(alive()){k.style.transition="none";k.style.opacity=0;b.shake=Math.max(b.shake||0,30);try{playBuf("blast",.9,.8)}catch(_){}await sleep(80)}
   }finally{const k2=document.getElementById("b4blk");if(k2)k2.remove();document.body.classList.remove("b4k")}
   if(alive()){b.busy=busy0;try{controls()}catch(_){}}}
 async function phaseCheck(){const b=B,e=b&&b.e,fx=e&&e.fx&&BOSSFX[e.fx];if(e&&e.fx=="overlord")return ovP2();if(e&&e.fx=="sovereign")return sovP2();if(!fx||(!fx.res&&!fx.t3)||e.phDone||e.dead||b.over||!(e.hp>0)||e.hp>e.max*(fx.at||50)/100)return;
