@@ -5802,7 +5802,7 @@ async function wDrop(){
    kill counts towards this week's total (max 100). Milestone rewards (GMT) are paid out when the week ends. 3 stacking chances, one comes back every hour. ---------- */
 const GMI={id:"gm",n:"GOD MODE REBORN",gm:1,r:0,lv:99},GMX=3,GMH=36e5,GMK=100;let GMC=null;
 /* weekly kill milestones: [kills, credits, tokens]; edit the numbers here to change the rewards */
-const GMT=[[1,5000,10],[10,10000,20],[20,15000,32],[30,20000,48],[40,25000,64],[50,30000,80],[60,40000,100],[70,50000,120],[80,60000,160],[90,75000,200],[100,100000,300]];
+const GMT=[[1,5000,10],[10,10000,20],[20,15000,40],[30,20000,50],[40,25000,70],[50,30000,80],[60,40000,100],[70,50000,120],[80,60000,160],[90,75000,200],[100,100000,300]];
 /* he gets a little harder with every kill this week: +2% to HP, damage and every heat/energy stat per kill (base HP 1400) */
 const gmLv=()=>{const k=(S.gm&&S.gm.k)||0;return GMT.filter(x=>k>=x[0]).length};const gmK=()=>(S.gm&&S.gm.k)||0;const gmPct=k=>({hp:100+2*k,dmg:100+2*k,hc:100+2*k,cool:100+2*k,en:100+2*k,enr:100+2*k});
 function gmEnemy(){const e=mechOf(88,57,[],1,false,[null,null,null,466,null,466,null]),c=gmK();if(c)pctMech(e,gmPct(c));e.cname="God Mode";return e}
