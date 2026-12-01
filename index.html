@@ -1175,6 +1175,48 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 #mq .mqy .g{color:#f90}#mq .mqy .k{color:#f00}
 #mq .mqfb{position:absolute;right:calc(var(--Q)*34);bottom:calc(var(--Q)*26);width:calc(var(--Q)*180);padding:0;border:0;background:none;cursor:pointer;transition:transform .12s,filter .12s}
 #mq .mqfb img{width:100%;display:block;pointer-events:none}#mq .mqfb:hover{filter:brightness(1.12);transform:scale(1.03)}#mq .mqfb:active{transform:scale(.97)}
+/* ---------- God Mode Reborn full screen ---------- */
+#gmx{--G:min(calc(100vw/1280),calc(100vh/720));position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;font-family:ACE,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 48%,#4d0b0b 0%,#210406 42%,#060102 100%);overflow:hidden;user-select:none;-webkit-user-select:none}
+#gmx[hidden],body:has(#camp.hide) #gmx{display:none}
+#gmx::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
+#gmx canvas{background:none!important;border-radius:0!important;box-shadow:none!important}#gmx #gmbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gmx button{font-family:inherit;color:inherit}
+#gmx .gmhd{position:relative;z-index:2;flex:none;height:calc(var(--G)*92);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--G)*28)}
+#gmx .gmback{height:calc(var(--G)*50);padding:0 calc(var(--G)*20) 0 calc(var(--G)*12);display:flex;align-items:center;gap:calc(var(--G)*8);border:calc(var(--G)*2) solid #8a1c1c;border-radius:calc(var(--G)*8);background:linear-gradient(#2e080b,#120204);color:#ffd9d9;font-size:calc(var(--G)*20);cursor:pointer;transition:filter .12s}
+#gmx .gmback:hover{filter:brightness(1.3)}#gmx .gmback svg{height:calc(var(--G)*26);width:calc(var(--G)*26)}
+#gmx .gmtl{position:absolute;left:50%;top:calc(var(--G)*8);transform:translateX(-50%);text-align:center;line-height:1;white-space:nowrap}
+#gmx .gmtl small{display:block;font-size:calc(var(--G)*14);letter-spacing:.45em;color:#ff7a6a;margin-bottom:calc(var(--G)*6)}
+#gmx .gmtl b{font-weight:400;font-size:calc(var(--G)*46);letter-spacing:.06em;text-shadow:0 0 calc(var(--G)*16) #ff2a1a,0 0 calc(var(--G)*42) #c00,0 calc(var(--G)*3) 0 #000}
+#gmx .gmtm{height:calc(var(--G)*42);padding:0 calc(var(--G)*18);display:flex;align-items:center;font-size:calc(var(--G)*18);color:#ffb8a8;border:calc(var(--G)*2) solid #5a1212;border-radius:calc(var(--G)*8);background:rgba(0,0,0,.5);white-space:nowrap}
+#gmx .gmmn{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:calc(var(--G)*16);padding:0 calc(var(--G)*28)}
+#gmx .gmL,#gmx .gmR{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--G)*14);min-width:0}
+#gmx .gmk{border:calc(var(--G)*2) solid #6a1414;border-radius:calc(var(--G)*10);background:linear-gradient(rgba(40,4,8,.8),rgba(14,1,3,.85));padding:calc(var(--G)*14) calc(var(--G)*12);text-align:center;box-shadow:0 0 calc(var(--G)*24) rgba(255,30,20,.18) inset}
+#gmx .gmk small{display:block;font-size:calc(var(--G)*14);letter-spacing:.28em;color:#ff8a7a}
+#gmx .gmk b{display:block;font-weight:400;font-size:calc(var(--G)*84);line-height:1.05;text-shadow:0 0 calc(var(--G)*20) #f22,0 calc(var(--G)*3) 0 #000}
+#gmx .gmk i{font-style:normal;font-size:calc(var(--G)*20);color:#ffb0a0}
+#gmx .gmpb{height:calc(var(--G)*10);margin-top:calc(var(--G)*10);background:#1a0305;border:1px solid #5a1212;border-radius:calc(var(--G)*6);overflow:hidden}
+#gmx .gmpb u{display:block;height:100%;background:linear-gradient(90deg,#c01818,#ff6a3a);box-shadow:0 0 calc(var(--G)*10) #ff4a2a}
+#gmx .gmst{display:flex;justify-content:center;gap:calc(var(--G)*10);margin:calc(var(--G)*8) 0}
+#gmx .gmst img{height:calc(var(--G)*46);width:auto;filter:drop-shadow(0 0 calc(var(--G)*8) rgba(255,200,60,.6))}#gmx .gmst img.off{filter:none;opacity:.7}
+#gmx .gmbs{position:relative;min-height:0;min-width:0}
+#gmx .gmau{position:absolute;left:8%;right:8%;bottom:2%;height:46%;background:radial-gradient(ellipse at 50% 100%,rgba(255,50,30,.55),transparent 70%);animation:gmau 3.2s ease-in-out infinite}
+@keyframes gmau{50%{opacity:.45;transform:scaleX(.92)}}
+#gmx #gmbc{position:absolute;inset:0;width:100%;height:100%}
+#gmx .gmnm{position:absolute;left:0;right:0;bottom:calc(var(--G)*-4);text-align:center;font-size:calc(var(--G)*22);letter-spacing:.3em;color:#ffcfc4;text-shadow:0 0 calc(var(--G)*10) #f22,0 2px 0 #000}
+#gmx .gmR{align-items:center;text-align:center}
+#gmx .gmfb{width:100%;max-width:calc(var(--G)*300);height:calc(var(--G)*100);border:calc(var(--G)*3) solid #ffb04a;border-radius:calc(var(--G)*12);background:linear-gradient(#e02a1a,#7a0c0c);font-size:calc(var(--G)*46);letter-spacing:.12em;color:#fff;text-shadow:0 calc(var(--G)*3) 0 #4a0000,0 0 calc(var(--G)*12) rgba(255,220,160,.6);box-shadow:0 0 calc(var(--G)*34) rgba(255,40,20,.6),0 calc(var(--G)*5) 0 #3a0000;cursor:pointer;transition:transform .12s,filter .12s}
+#gmx .gmfb:hover{filter:brightness(1.18);transform:scale(1.03)}#gmx .gmfb:active{transform:scale(.97)}
+#gmx .gmfb.off,#gmx .gmfb.off:hover{filter:grayscale(1) brightness(.55);transform:none;box-shadow:none}
+#gmx .gmR p{margin:0;font-size:calc(var(--G)*18);letter-spacing:.12em;color:#ffcfc4}#gmx .gmR p.s{font-size:calc(var(--G)*13);color:#c98a80;letter-spacing:.16em}
+#gmx .gmtr{position:relative;z-index:1;flex:none;height:calc(var(--G)*196);padding:calc(var(--G)*6) calc(var(--G)*28) calc(var(--G)*22);display:flex;flex-direction:column;gap:calc(var(--G)*8)}
+#gmx .gmtt{display:flex;align-items:baseline;gap:calc(var(--G)*14);white-space:nowrap}#gmx .gmtt b{font-weight:400;font-size:calc(var(--G)*20);letter-spacing:.2em;color:#ffd24a}#gmx .gmtt span{font-size:calc(var(--G)*14);color:#c98a80;letter-spacing:.1em}
+#gmx .gmcs{flex:1;min-height:0;display:flex;gap:calc(var(--G)*8)}
+#gmx .gmc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--G)*2);border:calc(var(--G)*2) solid #3a0c0e;border-radius:calc(var(--G)*8);background:rgba(14,1,3,.8);opacity:.7}
+#gmx .gmc b{font-weight:400;font-size:calc(var(--G)*30);line-height:1;color:#ffcfc4}#gmx .gmc small{font-size:calc(var(--G)*11);letter-spacing:.2em;color:#c98a80;margin-bottom:calc(var(--G)*4)}
+#gmx .gmc span{display:flex;align-items:center;gap:calc(var(--G)*4);font-size:calc(var(--G)*15);color:#ffb22e;white-space:nowrap}#gmx .gmc span img{height:calc(var(--G)*18);width:auto}
+#gmx .gmc.ok{opacity:1;border-color:#ff4a3a;background:linear-gradient(rgba(120,12,14,.85),rgba(40,3,5,.9));box-shadow:0 0 calc(var(--G)*16) rgba(255,50,30,.5)}#gmx .gmc.ok b{color:#fff;text-shadow:0 0 calc(var(--G)*10) #f44}
+#gmx .gmc.nx{opacity:1;border-color:#ffb04a;animation:gmnx 1.4s ease-in-out infinite}
+@keyframes gmnx{50%{box-shadow:0 0 calc(var(--G)*18) rgba(255,176,74,.7)}}
 #mq .gmh{position:absolute;left:calc(var(--Q)*30);top:calc(var(--Q)*104);width:calc(var(--Q)*270);height:calc(var(--Q)*30);display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--Q)*16);white-space:nowrap;text-shadow:-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000}
 #mq .gmh b{font-weight:400;color:#ffd24a}#mq .gmh em{font-style:normal;color:#9fd0ff}
 #mq .mql.gml{top:calc(var(--Q)*140);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--Q)*6)}
@@ -4087,7 +4129,7 @@ function mpLoop(){const p=$("mq"),c=$("mqc");if(!c){mpRun=false;return}if(!mpM||
       g.save();g.translate(mpV.tx,mpV.ty);g.scale(mpV.k,mpV.k);drawMech(g,0,0,1,m,0);g.restore();if(mqShd(MQ.i,MQ.w)){g.save();g.setTransform(1,0,0,1,0,0);if("filter" in g)g.filter="none";g.globalCompositeOperation="source-in";g.fillStyle="#000";g.fillRect(0,0,w,h);g.restore()}}}
   mpF++;requestAnimationFrame(mpLoop)}
 function camp(){
-  head();const ok=i=>MIS[i].side?S.camp.includes(4):(i==0||S.camp.includes(MIS[i-1].id));
+  if(window.__gmBack){window.__gmBack=0;setTimeout(gmOpen,0)}head();const ok=i=>MIS[i].side?S.camp.includes(4):(i==0||S.camp.includes(MIS[i-1].id));
   $("nodes").innerHTML=MIS.map((m,i)=>{const d=S.camp.includes(m.id),o=ok(i);return `<button class="node ${d?"done":o?"open":"lock"} ${m.boss?"boss":""} ${m.side?"side":""} ${sm===i?"sel":""}" style="left:${CM.n[i][0]}px;top:${CM.n[i][1]}px" data-m="${i}" ${o?"":"disabled"} title="${m.side&&!o?"Side mission: clear Brute (boss 1) to unlock":m.n}"><i class="nst ${(()=>{if(!d&&!o)return "q";const n=Math.max(0,Math.min(3,cdOf(m)));return m.boss?["k0","k1","k2","k3"][n]:n?"sy1":"sg1"})()}"></i>${d||o?`<i class="nst bs${Math.max(0,Math.min(3,cdOf(m)))}"></i>`:""}</button>`}).join("");
   {$("gp0").textContent=MIS.slice(0,35).filter(m=>S.camp.includes(m.id)).length+" / 35 CLEARED";let hi=-1;for(let i=0;i<35;i++)if(S.camp.includes(MIS[i].id))hi=Math.max(hi,CM.ri[i]);const pp=a=>a.map((q,k)=>(k?"L":"M")+q[0]+" "+q[1]).join(" ");$("rt0").setAttribute("d",pp(CM.r));$("rt1").setAttribute("d",hi>0?pp(CM.r.slice(0,hi+1)):"");
   let foc=34;for(let i=0;i<35;i++)if(ok(i)&&!S.camp.includes(MIS[i].id)){foc=i;break}if(cpos.f!==foc){cpos.f=foc;cpos.t=CM.n[foc];cpos.pend=true}cApply();requestAnimationFrame(cApply)}
@@ -5760,23 +5802,39 @@ function gmSync(){const w=RK_WK();let g=S.gm;if(!g||typeof g!=="object")g=S.gm={
 const gmFmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return(h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(c).padStart(2,"0")};
 const gmEnds=()=>{const ms=Math.max(0,(RK_WK()+1)*7*864e5+4*864e5-Date.now());return"ENDS "+Math.floor(ms/864e5)+"D "+Math.floor(ms%864e5/36e5)+"H"};
 const gmNext=g=>g.ch>=GMX?"":"+1 IN "+gmFmt(g.nx-Date.now());
-function gmOpen(){sm=null;MQ={i:-2,w:0,d:0,gm:1};const q=$("mq");q.hidden=false;gmDraw()}
-function gmDraw(){const q=$("mq"),g=gmSync(),k=g.k||0;MQ.gk=g.ch+"|"+g.wk+"|"+k;
-  q.innerHTML=`<button type="button" class="mqb" data-px="1" tabindex="-1"></button><div class="mqp"><i class="mqfr"></i><b class="mqt">GOD MODE REBORN</b><button type="button" class="mqx" data-px="1" title="Close"><img alt="Close" src="${MQA.x}"></button>
-<div class="gmh"><b>WEEKLY KILLS</b><em id="gmen">${gmEnds()}</em></div>
-<div class="mql gml">${GMT.map(x=>`<div class="mqr gmr${k>=x[0]?" me":""}" title="${x[1].toLocaleString()} credits, ${x[2]} tokens"><b>${x[0]}</b><span>KILL${x[0]>1?"S":""}</span></div>`).join("")}</div>
-<div class="mqd">${[0,1,2].map(i=>`<div class="mqs gmc${i<g.ch?"":" off"}"><img alt="" src="${i<g.ch?MQA.sf:MQA.se}"></div>`).join("")}</div>
-<div class="mqg" style="background-image:url(${MQA.f4})"><canvas id="mqc"></canvas><b class="mqn bo">God Mode</b></div>
-<div class="mqy gm"><span class="g" id="gmtot">KILLS ${k} / ${GMK}</span><span class="k" id="gmtm" style="color:#8cf">${gmNext(g)}</span></div>
-<button type="button" class="mqfb${g.ch&&k<GMK?"":" off"}" data-start="1" title="Fight"><img alt="Fight" src="${MQA.fb}"></button></div>`;
-  if(!GMC)GMC={m:gmEnemy(),bb:null};mpM=GMC.m;mpBB=GMC.bb;mpK="gm";mpV=null;mpF=0;if(!mpRun&&mpM){mpRun=true;requestAnimationFrame(mpLoop)}}
-function gmStart(){MQ.gm=0;$("mq").hidden=true;
+/* full-screen God Mode Reborn screen (its own screen, not the campaign popup): boss centre stage, kills + chances on the left, Fight on the right, weekly reward track along the bottom */
+const gmK_=n=>n>=1000?(n/1000)+"K":String(n);let GMS={run:0,f:0,bb:null,v:null,gk:"",em:null};
+function gmOpen(){sm=null;try{$("mq").hidden=true}catch(e){}if(!$("gmx")){document.body.insertAdjacentHTML("beforeend",'<div id="gmx" hidden></div>');$("gmx").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.back)return gmClose();if(b.dataset.fight)gmStart()};document.addEventListener("keydown",e=>{const x=$("gmx");if(e.key=="Escape"&&x&&!x.hidden)gmClose()})}
+  gmUI();$("gmx").hidden=false;GMS.f=0;GMS.v=null;if(!GMS.run){GMS.run=1;requestAnimationFrame(gmLoop)}}
+function gmClose(){const x=$("gmx");if(x)x.hidden=true}
+function gmUI(){const x=$("gmx"),g=gmSync(),k=g.k||0,nx=GMT.find(q=>k<q[0]);GMS.gk=g.ch+"|"+g.wk+"|"+k;const off=!(g.ch&&k<GMK);
+  x.innerHTML=`<canvas id="gmbg"></canvas><div class="gmhd"><button type="button" class="gmback" data-back="1"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>BACK</button>
+<div class="gmtl"><small>WEEKLY BOSS</small><b>GOD MODE REBORN</b></div><div class="gmtm" id="gmen">${gmEnds()}</div></div>
+<div class="gmmn"><div class="gmL"><div class="gmk"><small>KILLS THIS WEEK</small><b>${k}</b><i>/ ${GMK}</i><div class="gmpb"><u style="width:${Math.min(100,k/GMK*100)}%"></u></div></div>
+<div class="gmk gmch"><small>CHANCES</small><div class="gmst">${[0,1,2].map(i=>`<img alt="" class="${i<g.ch?"":"off"}" src="${i<g.ch?MQA.sf:MQA.se}">`).join("")}</div><i id="gmtm">${g.ch>=GMX?"ALL READY":"NEXT CHANCE IN "+gmFmt(g.nx-Date.now())}</i></div></div>
+<div class="gmbs"><div class="gmau"></div><canvas id="gmbc"></canvas><div class="gmnm">GOD MODE</div></div>
+<div class="gmR"><button type="button" class="gmfb${off?" off":""}" data-fight="1">FIGHT</button><p>${k>=GMK?"WEEK COMPLETE":g.ch?"FIGHT UNTIL YOU FALL":"NO CHANCES LEFT"}</p><p class="s">${nx?"NEXT REWARD AT "+nx[0]+" KILL"+(nx[0]>1?"S":""):"ALL REWARDS EARNED"}</p><p class="s">HE RISES AGAIN AFTER EVERY KILL</p></div></div>
+<div class="gmtr"><div class="gmtt"><b>WEEKLY REWARDS</b><span>paid out when the week ends</span></div><div class="gmcs">${GMT.map(q=>`<div class="gmc${k>=q[0]?" ok":q===nx?" nx":""}"><b>${q[0]}</b><small>KILL${q[0]>1?"S":""}</small><span><img alt="" src="${MQA.gold}">${gmK_(q[1])}</span><span><img alt="" src="${MQA.tok}">${q[2]}</span></div>`).join("")}</div></div>`}
+function gmLoop(){const x=$("gmx"),c=$("gmbc"),e=$("gmbg");if(!x||x.hidden||!c||$("camp").classList.contains("hide")){GMS.run=0;return}
+  const dp=Math.min(2,devicePixelRatio||1),r=c.getBoundingClientRect(),w=Math.max(10,Math.round(r.width*dp)),h=Math.max(10,Math.round(r.height*dp));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  if(!GMC)GMC={m:gmEnemy(),bb:null};const m=GMC.m,g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+  if((!GMS.bb||!GMS.bb.done)&&(GMS.f===1||GMS.f===5||GMS.f===12||GMS.f===24||GMS.f===44||GMS.f===70)){GMS.bb=mpUnion(GMS.bb,mpMeasure(m));if(GMS.bb&&GMS.f>=70)GMS.bb.done=1}
+  if(GMS.bb){const bb=GMS.bb,bw=bb.x1-bb.x0,bh=bb.y1-bb.y0,cx=(bb.x0+bb.x1)/2,k=Math.min(w*.92/bw,h*.9/bh,5),tx=w/2-cx*k,ty=h*.95-bb.y1*k;
+    if(!GMS.v)GMS.v={k,tx,ty};else{GMS.v.k+=(k-GMS.v.k)*.18;GMS.v.tx+=(tx-GMS.v.tx)*.18;GMS.v.ty+=(ty-GMS.v.ty)*.18}
+    g.save();g.translate(GMS.v.tx,GMS.v.ty);g.scale(GMS.v.k,GMS.v.k);try{drawMech(g,0,0,1,m,0)}catch(_){}g.restore()}
+  /* embers drifting up behind everything (half resolution, cheap) */
+  if(e){const W=Math.round(innerWidth/2),H=Math.round(innerHeight/2);if(e.width!==W||e.height!==H){e.width=W;e.height=H}
+    if(!GMS.em){GMS.em=[];for(let i=0;i<46;i++)GMS.em.push({x:Math.random(),y:Math.random(),s:.8+Math.random()*2.2,v:.0006+Math.random()*.0016,p:Math.random()*6.28})}
+    const q=e.getContext("2d"),t=performance.now()/1000;q.clearRect(0,0,W,H);
+    for(const p of GMS.em){p.y-=p.v;if(p.y<-.05){p.y=1.05;p.x=Math.random()}const a=.25+.5*Math.abs(Math.sin(t*1.3+p.p));q.globalAlpha=a;q.fillStyle=p.s>2?"#ffb04a":"#ff4a2a";q.beginPath();q.arc((p.x+Math.sin(t*.6+p.p)*.012)*W,p.y*H,p.s,0,6.283);q.fill()}q.globalAlpha=1}
+  GMS.f++;requestAnimationFrame(gmLoop)}
+function gmStart(){gmClose();
   if(S.sel.t==null||S.sel.l==null){toast(S.sel.t==null?"Equip a torso first.":"Equip legs first.");return show("work")}if(weight()>CAPO(S.sel)){toast("Mech is too heavy.");return show("work")}
   if(!S.sel.w.some(i=>i!=null)){toast("Equip at least one weapon.");return show("work")}
   const g=gmSync();if((g.k||0)>=GMK){toast("You already got all "+GMK+" kills this week.");return camp()}
   if(g.ch<=0){toast("No chances left. The next one is back in "+gmFmt(g.nx-Date.now())+".");return camp()}
   if(g.ch>=GMX)g.nx=Date.now()+GMH;g.ch--;try{save()}catch(e){}
-  CDIF=0;startBattle(GMI);if(B){B.priv=1;B.gm=1;B.gmK=0}}
+  window.__gmBack=1;CDIF=0;startBattle(GMI);if(B){B.priv=1;B.gm=1;B.gmK=0}}
 async function gmDrop(){const b=B;b.over=true;b.busy=true;const old=b.e;b.skipDr=!!b.inV;b.inV=0;
   {const g=gmSync();g.k=Math.min(GMK,(g.k||0)+1);b.gmK=(b.gmK||0)+1;try{save()}catch(e){}}/* the kill counts the moment he falls */
   await sleep(600);{const w0=performance.now();while((b.aiRun||0)>0&&B===b&&performance.now()-w0<8000)await sleep(100)}
@@ -5795,8 +5853,8 @@ function gmResult(b){if(!$("rtt"))return;const set=(id,v)=>{const e=$(id);if(e)e
   ["b3","rxp","rxg"].forEach(id=>{const e=$(id);if(e)e.style.display="none"})}
 {const _fg=finish;gmFin=function(b,won){const r=_fg.call(null,won);setTimeout(()=>gmResult(b),0);return r};
  finish=function(won){const b=B;if(b&&b.gm&&!b.over&&!b.skipFin){if(won){gmDrop();return}return gmFin(b,false)}return _fg.apply(this,arguments)}}
-setInterval(()=>{try{const q=$("mq");if(!MQ.gm||!q||q.hidden)return;if(mpK=="gm"&&mpBB&&mpBB.done&&GMC)GMC.bb=mpBB;const g=gmSync();if(MQ.gk!==g.ch+"|"+g.wk+"|"+(g.k||0)){gmDraw();return}
-  const a=$("gmen"),n=$("gmtm");if(a)a.textContent=gmEnds();if(n)n.textContent=gmNext(g)}catch(e){}},1000);
+setInterval(()=>{try{const x=$("gmx");if(!x||x.hidden)return;const g=gmSync();if(GMS.gk!==g.ch+"|"+g.wk+"|"+(g.k||0)){gmUI();return}
+  const a=$("gmen"),n=$("gmtm");if(a)a.textContent=gmEnds();if(n)n.textContent=g.ch>=GMX?"ALL READY":"NEXT CHANCE IN "+gmFmt(g.nx-Date.now())}catch(e){}},1000);
 setTimeout(()=>{try{gmSync()}catch(e){}},2500);
 
 /* ---- campaign bonuses: pick 1 of 3 at the start of a mission and after every kill (stack for the rest of the mission) ---- */
@@ -5866,7 +5924,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b303 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b304 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
