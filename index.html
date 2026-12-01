@@ -1177,11 +1177,10 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 #mq .mqfb img{width:100%;display:block;pointer-events:none}#mq .mqfb:hover{filter:brightness(1.12);transform:scale(1.03)}#mq .mqfb:active{transform:scale(.97)}
 #mq .gmh{position:absolute;left:calc(var(--Q)*30);top:calc(var(--Q)*104);width:calc(var(--Q)*270);height:calc(var(--Q)*30);display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--Q)*16);white-space:nowrap;text-shadow:-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000}
 #mq .gmh b{font-weight:400;color:#ffd24a}#mq .gmh em{font-style:normal;color:#9fd0ff}
-#mq .mql.gml{top:calc(var(--Q)*140);gap:calc(var(--Q)*8)}
-#mq .gmr{height:calc(var(--Q)*62);cursor:default;filter:brightness(.8)}#mq .gmr:hover{filter:brightness(.8)}#mq .gmr.me,#mq .gmr.me:hover{filter:brightness(1.55) saturate(1.2)}
-#mq .gmr b{left:calc(var(--Q)*8);width:calc(var(--Q)*50);justify-content:center;font-size:calc(var(--Q)*24)}
-#mq .gmr span{left:calc(var(--Q)*62);right:calc(var(--Q)*82);font-size:calc(var(--Q)*14);white-space:nowrap;text-overflow:ellipsis}
-#mq .gmr em{position:absolute;right:calc(var(--Q)*12);top:0;bottom:0;display:flex;align-items:center;font-style:normal;font-size:calc(var(--Q)*17);color:#ffb22e;text-shadow:-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000}
+#mq .mql.gml{top:calc(var(--Q)*140);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--Q)*6)}
+#mq .gmr{height:calc(var(--Q)*54);cursor:default;filter:brightness(.8)}#mq .gmr:hover{filter:brightness(.8)}#mq .gmr.me,#mq .gmr.me:hover{filter:brightness(1.55) saturate(1.2)}
+#mq .gmr b{left:calc(var(--Q)*4);width:calc(var(--Q)*58);justify-content:center;font-size:calc(var(--Q)*22)}
+#mq .gmr span{left:calc(var(--Q)*62);right:calc(var(--Q)*4);font-size:calc(var(--Q)*13);white-space:nowrap}
 #mq .mqs.gmc,#mq .mqs.gmc:hover{cursor:default;filter:brightness(1.45) saturate(1.2)}#mq .mqs.gmc.off,#mq .mqs.gmc.off:hover{filter:brightness(.55)}
 #mq .mqy.gm{font-size:calc(var(--Q)*20);white-space:nowrap;gap:calc(var(--Q)*18);max-width:calc(var(--Q)*310)}
 #mq .mqfb.off{filter:grayscale(1) brightness(.6)}#mq .mqfb.off:hover{transform:none;filter:grayscale(1) brightness(.6)}
@@ -5748,55 +5747,55 @@ async function wDrop(){
   next.drop={t0:performance.now()+150,dur:1000};
   controls();await sleep(1450);if(B!==b||b.over)return;b.pendEnd=0;b.busy=false;controls();endTurn()}
 {const _fw=finish;finish=function(won){const b=B;if(b&&b.mi&&won&&b.wn>1&&b.wi<b.wn-1&&!b.over&&!b.skipFin){wDrop();return}return _fw.apply(this,arguments)}}
-/* ---------- God Mode Reborn: weekly boss. Opens from the map icon in the campaign enemy panel. Fight until you die: he revives every time he falls and
-   all damage counts towards this week's total. 3 stacking chances, one comes back every hour. ---------- */
-const GMI={id:"gm",n:"GOD MODE REBORN",gm:1,r:0,lv:99},GMX=3,GMH=36e5,GMA=38000;let GMC=null;
-const gmEsc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ---------- God Mode Reborn: weekly boss, a normal choice in the campaign (map icon -> enemy panel). Fight until you die: he revives every time he falls and each
+   kill counts towards this week's total (max 100). Milestone rewards (GMT) are paid out when the week ends. 3 stacking chances, one comes back every hour. ---------- */
+const GMI={id:"gm",n:"GOD MODE REBORN",gm:1,r:0,lv:99},GMX=3,GMH=36e5,GMK=100;let GMC=null;
+/* weekly kill milestones: [kills, credits, tokens]; edit the numbers here to change the rewards */
+const GMT=[[1,5000,1],[10,10000,1],[20,15000,2],[30,20000,2],[40,25000,3],[50,30000,3],[60,40000,4],[70,50000,5],[80,60000,6],[90,75000,8],[100,100000,10]];
 function gmEnemy(){const e=mechOf(88,57,[],1,false,[null,null,null,466,null,466,null]);e.cname="God Mode";return e}
-const gmGen=(i,wk,pr)=>{const seed=(((i+7)*2246822519)^(wk*3266489917))>>>0,r=(seed%1000)/1000;return Math.floor(Math.pow(r,1.8)*GMA*(.1+.9*pr))};
-const gmPr=()=>(((Date.now()/864e5-4)/7)%1+1)%1;
-const gmBots=()=>window.__gmBots||[];
-function gmReward(rk,d){return d<=0?null:rk==1?{cr:250000,tk:25}:rk<=3?{cr:120000,tk:15}:rk<=10?{cr:60000,tk:8}:rk<=25?{cr:25000,tk:3}:{cr:8000,tk:1}}
-function gmSync(){const w=RK_WK();let g=S.gm;if(!g||typeof g!=="object")g=S.gm={wk:w,dmg:0,ch:GMX,nx:0,n:0};
-  if(g.wk!==w){const pv=g.wk,d=g.dmg||0;if(d>0){const rk=1+gmBots().filter((b,i)=>gmGen(i,pv,1)>d).length,rw=gmReward(rk,d);if(rw){S.cr+=rw.cr;S.tk=(S.tk||0)+rw.tk;S.gmLast={wk:pv,rk,d,cr:rw.cr,tk:rw.tk};setTimeout(()=>{try{toast("God Mode Reborn: you finished #"+rk+" last week ("+d.toLocaleString()+" damage). +"+rw.cr.toLocaleString()+" credits, +"+rw.tk+" tokens")}catch(e){}},1500)}}
-    g.wk=w;g.dmg=0;g.n=0;try{save()}catch(e){}}
+function gmSync(){const w=RK_WK();let g=S.gm;if(!g||typeof g!=="object")g=S.gm={wk:w,k:0,ch:GMX,nx:0};
+  if(g.wk!==w){const pv=g.wk,k=g.k||0,got=GMT.filter(x=>k>=x[0]);if(got.length){const cr=got.reduce((a,x)=>a+x[1],0),tk=got.reduce((a,x)=>a+x[2],0);S.cr+=cr;S.tk=(S.tk||0)+tk;S.gmLast={wk:pv,k,cr,tk};setTimeout(()=>{try{toast("God Mode Reborn: "+k+" kills last week. +"+cr.toLocaleString()+" credits, +"+tk+" tokens")}catch(e){}},1500)}
+    g.wk=w;g.k=0;try{save()}catch(e){}}
   const now=Date.now();while(g.ch<GMX&&g.nx&&now>=g.nx){g.ch++;g.nx=g.ch<GMX?g.nx+GMH:0}if(g.ch>=GMX)g.nx=0;if(g.ch<GMX&&!g.nx)g.nx=now+GMH;return g}
-function gmBoard(){const g=gmSync(),wk=RK_WK(),pr=gmPr(),L=gmBots().map((b,i)=>({n:b.name,d:gmGen(i,wk,pr)}));L.push({n:S.nick||"Pilot",d:g.dmg||0,me:1});L.sort((a,b)=>b.d-a.d);L.forEach((x,i)=>x.r=i+1);return L}
 const gmFmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return(h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(c).padStart(2,"0")};
 const gmEnds=()=>{const ms=Math.max(0,(RK_WK()+1)*7*864e5+4*864e5-Date.now());return"ENDS "+Math.floor(ms/864e5)+"D "+Math.floor(ms%864e5/36e5)+"H"};
 const gmNext=g=>g.ch>=GMX?"":"+1 IN "+gmFmt(g.nx-Date.now());
 function gmOpen(){sm=null;MQ={i:-2,w:0,d:0,gm:1};const q=$("mq");q.hidden=false;gmDraw()}
-function gmDraw(){const q=$("mq"),g=gmSync(),bd=gmBoard();const rows=bd.slice(0,4),me=bd.find(x=>x.me);rows.push(rows.includes(me)?bd[4]:me);MQ.gk=g.ch+"|"+g.wk;
+function gmDraw(){const q=$("mq"),g=gmSync(),k=g.k||0;MQ.gk=g.ch+"|"+g.wk+"|"+k;
   q.innerHTML=`<button type="button" class="mqb" data-px="1" tabindex="-1"></button><div class="mqp"><i class="mqfr"></i><b class="mqt">GOD MODE REBORN</b><button type="button" class="mqx" data-px="1" title="Close"><img alt="Close" src="${MQA.x}"></button>
-<div class="gmh"><b>WEEKLY DAMAGE</b><em id="gmen">${gmEnds()}</em></div>
-<div class="mql gml">${rows.map(x=>`<div class="mqr gmr${x.me?" me":""}"><b>${x.r}</b><span>${gmEsc(x.n)}</span><em>${x.d.toLocaleString()}</em></div>`).join("")}</div>
-<div class="mqd">${[0,1,2].map(k=>`<div class="mqs gmc${k<g.ch?"":" off"}"><img alt="" src="${k<g.ch?MQA.sf:MQA.se}"></div>`).join("")}</div>
+<div class="gmh"><b>WEEKLY KILLS</b><em id="gmen">${gmEnds()}</em></div>
+<div class="mql gml">${GMT.map(x=>`<div class="mqr gmr${k>=x[0]?" me":""}" title="${x[1].toLocaleString()} credits, ${x[2]} tokens"><b>${x[0]}</b><span>KILL${x[0]>1?"S":""}</span></div>`).join("")}</div>
+<div class="mqd">${[0,1,2].map(i=>`<div class="mqs gmc${i<g.ch?"":" off"}"><img alt="" src="${i<g.ch?MQA.sf:MQA.se}"></div>`).join("")}</div>
 <div class="mqg" style="background-image:url(${MQA.f4})"><canvas id="mqc"></canvas><b class="mqn bo">God Mode</b></div>
-<div class="mqy gm"><span class="g" id="gmtot">TOTAL ${(g.dmg||0).toLocaleString()}</span><span class="k" id="gmtm" style="color:#8cf">${gmNext(g)}</span></div>
-<button type="button" class="mqfb${g.ch?"":" off"}" data-start="1" title="Fight"><img alt="Fight" src="${MQA.fb}"></button></div>`;
+<div class="mqy gm"><span class="g" id="gmtot">KILLS ${k} / ${GMK}</span><span class="k" id="gmtm" style="color:#8cf">${gmNext(g)}</span></div>
+<button type="button" class="mqfb${g.ch&&k<GMK?"":" off"}" data-start="1" title="Fight"><img alt="Fight" src="${MQA.fb}"></button></div>`;
   if(!GMC)GMC={m:gmEnemy(),bb:null};mpM=GMC.m;mpBB=GMC.bb;mpK="gm";mpV=null;mpF=0;if(!mpRun&&mpM){mpRun=true;requestAnimationFrame(mpLoop)}}
 function gmStart(){MQ.gm=0;$("mq").hidden=true;
   if(S.sel.t==null||S.sel.l==null){toast(S.sel.t==null?"Equip a torso first.":"Equip legs first.");return show("work")}if(weight()>CAPO(S.sel)){toast("Mech is too heavy.");return show("work")}
   if(!S.sel.w.some(i=>i!=null)){toast("Equip at least one weapon.");return show("work")}
-  const g=gmSync();if(g.ch<=0){toast("No chances left. The next one is back in "+gmFmt(g.nx-Date.now())+".");return camp()}
-  if(g.ch>=GMX)g.nx=Date.now()+GMH;g.ch--;g.n=(g.n||0)+1;try{save()}catch(e){}
-  CDIF=0;startBattle(GMI);if(B){B.priv=1;B.gm=1;B.gmBase=g.dmg||0;B.gmD=0}}
-function gmBank(b,fin){const cur=Math.max(0,b.e.max-Math.max(0,b.e.hp));b.gmD=(b.gmD||0)+cur;if(fin)b.gmDone=1;const g=gmSync();g.dmg=Math.max(g.dmg||0,Math.round((b.gmBase||0)+b.gmD));try{save()}catch(e){}}
-function gmLive(){const b=B;if(!b||!b.gm||b.gmDone||!b.e)return;const g=gmSync(),cur=Math.max(0,b.e.max-Math.max(0,b.e.hp)),tot=Math.round((b.gmBase||0)+(b.gmD||0)+cur);if(tot>(g.dmg||0)){g.dmg=tot;try{save()}catch(e){}}}
+  const g=gmSync();if((g.k||0)>=GMK){toast("You already got all "+GMK+" kills this week.");return camp()}
+  if(g.ch<=0){toast("No chances left. The next one is back in "+gmFmt(g.nx-Date.now())+".");return camp()}
+  if(g.ch>=GMX)g.nx=Date.now()+GMH;g.ch--;try{save()}catch(e){}
+  CDIF=0;startBattle(GMI);if(B){B.priv=1;B.gm=1;B.gmK=0}}
 async function gmDrop(){const b=B;b.over=true;b.busy=true;const old=b.e;b.skipDr=!!b.inV;b.inV=0;
+  {const g=gmSync();g.k=Math.min(GMK,(g.k||0)+1);b.gmK=(b.gmK||0)+1;try{save()}catch(e){}}/* the kill counts the moment he falls */
   await sleep(600);{const w0=performance.now();while((b.aiRun||0)>0&&B===b&&performance.now()-w0<8000)await sleep(100)}
-  if(B!==b)return;gmBank(b,false);b.gmL=(b.gmL||0)+1;
+  if(B!==b)return;
+  if((S.gm.k||0)>=GMK){b.noBench=1;b.gmMax=1;b.over=false;b.busy=false;const r=gmFin(b,false);return r}/* 100 kills: the week is complete, the fight ends */
   const next=gmEnemy();next.c="#d9604f";next.en=next.enCap||next.en;
   const x=b.dropX!=null?b.dropX:(old&&old.x!=null?old.x:MAXT);b.dropX=null;next.x=x;next.vx=x;b.p.did=false;
   b.e=next;b.fl=b.fl||[];b.proj=null;b.over=false;b.busy=true;b.ch=null;b.autoE=0;b.nb=0;b.pendEnd=1;
   next.drop={t0:performance.now()+150,dur:1000};say("God Mode rises again!");
   controls();await sleep(1450);if(B!==b||b.over)return;b.pendEnd=0;b.busy=false;controls();endTurn()}
-function gmResult(b){if(!$("rtt"))return;const set=(id,v)=>{const e=$(id);if(e)e.textContent=v},bd=gmBoard(),me=bd.find(x=>x.me),g=gmSync();
-  set("a1","DAMAGE");set("v1",Math.round(b.gmD||0).toLocaleString());set("a2","WEEKLY TOTAL");set("v2",(g.dmg||0).toLocaleString());set("a3","RANK");set("rsm","#"+me.r);
+let gmFin=null;
+function gmResult(b){if(!$("rtt"))return;const set=(id,v)=>{const e=$(id);if(e)e.textContent=v},g=gmSync(),k=g.k||0,nx=GMT.find(x=>x[0]>k);
+  if(b.gmMax){set("rtt","WEEK COMPLETE!");const e=$("rtt");if(e)e.style.color="#339900"}
+  set("a1","KILLS");set("v1",String(b.gmK||0));set("a2","WEEKLY KILLS");set("v2",k+"/"+GMK);set("a3","NEXT REWARD");set("rsm",nx?"AT "+nx[0]:"DONE");
   set("b1","CHANCES LEFT");set("w1",g.ch+"/"+GMX);set("b2","NEXT CHANCE");set("w2",g.ch>=GMX?"FULL":gmFmt(g.nx-Date.now()));
   ["b3","rxp","rxg"].forEach(id=>{const e=$(id);if(e)e.style.display="none"})}
-{const _fg=finish;finish=function(won){const b=B;if(b&&b.gm&&!b.over&&!b.skipFin){if(won){gmDrop();return}gmBank(b,true);const r=_fg.apply(this,arguments);setTimeout(()=>gmResult(b),0);return r}return _fg.apply(this,arguments)}}
-setInterval(()=>{try{gmLive();const q=$("mq");if(!MQ.gm||!q||q.hidden)return;if(mpK=="gm"&&mpBB&&mpBB.done&&GMC)GMC.bb=mpBB;const g=gmSync();if(MQ.gk!==g.ch+"|"+g.wk){gmDraw();return}
+{const _fg=finish;gmFin=function(b,won){const r=_fg.call(null,won);setTimeout(()=>gmResult(b),0);return r};
+ finish=function(won){const b=B;if(b&&b.gm&&!b.over&&!b.skipFin){if(won){gmDrop();return}return gmFin(b,false)}return _fg.apply(this,arguments)}}
+setInterval(()=>{try{const q=$("mq");if(!MQ.gm||!q||q.hidden)return;if(mpK=="gm"&&mpBB&&mpBB.done&&GMC)GMC.bb=mpBB;const g=gmSync();if(MQ.gk!==g.ch+"|"+g.wk+"|"+(g.k||0)){gmDraw();return}
   const a=$("gmen"),n=$("gmtm");if(a)a.textContent=gmEnds();if(n)n.textContent=gmNext(g)}catch(e){}},1000);
 setTimeout(()=>{try{gmSync()}catch(e){}},2500);
 
@@ -5867,7 +5866,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b302 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b303 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
