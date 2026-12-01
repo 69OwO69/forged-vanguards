@@ -1189,7 +1189,59 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 .sh.kitc .kt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .sh.kitc .kt b{font-size:16px;line-height:1.1}.sh.kitc .kt .dtr{font-size:13px}
 .sh.kitc .pr{padding:1px 4px;font-size:17px!important}.sh.kitc .pr img{height:22px;width:22px}
-.fzkit{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}.fzkit>img{width:34px;height:34px;object-fit:contain}.fzkit span{display:flex;flex-direction:column;text-align:left;font-size:12px}.fzkit span i{font-style:normal;opacity:.7;font-size:11px}.fzkit .fzb{display:flex;align-items:center;gap:6px}.fzkit .fzb img{width:22px;height:22px;object-fit:contain}.kitc .ar img{width:70%;max-height:100%;object-fit:contain}
+.fzkit{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}.fzkit>img{width:34px;height:34px;object-fit:contain}.fzkit span{display:flex;flex-direction:column;text-align:left;font-size:12px}.fzkit span i{font-style:normal;opacity:.7;font-size:11px}.fzkit .fzb{display:flex;align-items:center;gap:6px}.fzkit .fzb img{width:22px;height:22px;object-fit:contain}
+/* upgrade screen layout A: workbench (left) + item picker (right), category tabs along the bottom */
+#fz{flex-direction:column!important;gap:8px!important;padding:8px 10px 10px!important}
+#fz .fzhd{flex:none;position:relative;height:clamp(44px,7vh,66px);display:flex;align-items:center;justify-content:center;background:#07162c;border:3px solid #1853a8;border-radius:6px;box-shadow:inset 0 0 0 2px #0a2d68;font-size:clamp(22px,4vh,38px);letter-spacing:.05em;text-shadow:0 2px 0 #000;box-sizing:border-box}
+#fz .fzbk{position:absolute;left:5px;top:5px;bottom:5px;aspect-ratio:1;padding:0;display:flex;align-items:center;justify-content:center;background:#0b3f8e;border:3px solid #1853a8;border-radius:5px;cursor:pointer}
+#fz .fzbk svg{width:60%;height:60%}
+#fz .fzbk:hover{filter:brightness(1.3)}
+#fz .fzbd{flex:1 1 0;min-height:0;display:flex;gap:12px}
+#fz .fzw{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+#fz #fzm{display:contents}
+#fz .fzped{order:1;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:6px 0 4px;background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--rc,#2f86ea) 38%,transparent) 0,color-mix(in srgb,var(--rc,#2f86ea) 10%,transparent) 50%,transparent 78%)}
+#fz .fzped .fzrow{margin:0}
+#fz .fzped .fzsl{width:calc(var(--vh,1vh)*17);min-width:84px;max-width:240px;box-shadow:none}
+#fz .fzped .fzsl.rt{filter:drop-shadow(0 0 calc(var(--vh,1vh)*2.4) var(--rc,#2f86ea))}
+#fz .fzped .fzn{font-size:clamp(20px,4vh,40px);margin:0!important;text-shadow:0 2px 0 #000}
+#fz .fzped .fzs2{font-size:clamp(11px,1.9vh,17px);letter-spacing:.08em;text-transform:uppercase}
+#fz .fzped .fzevm{text-transform:none;letter-spacing:0;text-align:center;max-width:90%}
+#fz #fzl{order:2;flex:none;flex-direction:row;align-items:center;gap:10px;padding:6px 10px;height:clamp(60px,10.5vh,96px);box-sizing:border-box;border:3px solid #1b2f48!important;border-radius:6px;background:#06101c!important;overflow:hidden}
+#fz #fzl .fzh2{flex:none;border:0;padding:0;font-size:clamp(11px,1.8vh,16px);letter-spacing:.12em;color:#8fb8d9;text-shadow:none}
+#fz #fzl .fzq{display:flex;flex-direction:row;gap:6px;margin:0;padding:0;flex:1 1 0;height:100%;min-width:0;overflow-x:auto;overflow-y:hidden;align-items:center;scrollbar-width:thin}
+#fz #fzl .fzq .fzt{height:calc(100% - 4px);width:auto;aspect-ratio:1;flex:none}
+#fz #fzl .fzsel{flex:none;font-size:clamp(11px,1.8vh,16px);letter-spacing:.06em;color:#8fb8d9;white-space:nowrap}
+#fz #fzl .fzsel b{color:#9fe870}
+#fz .fzst{order:3;flex:1 1 0;min-height:0;width:100%;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#fz .fzst .fzinfo{flex:1 1 0;min-height:0;margin:0;padding:calc(var(--vh,1vh)*1.4) 18px;display:flex;flex-direction:column;gap:calc(var(--vh,1vh)*.8);overflow:hidden;background:#06101c!important;clip-path:none;border-radius:6px!important;border:3px solid #1b2f48!important}
+#fz .fzst .fzinfo::before{display:none}
+#fz .fzlh{display:flex;align-items:center;gap:16px;flex:none}
+#fz .fzlh .fzlv{margin:0;flex:none;font-size:clamp(16px,3.2vh,28px);white-space:nowrap}
+#fz .fzlh .fzxb{flex:1 1 0;min-width:0;width:auto;margin:0;height:clamp(24px,4vh,34px)}
+#fz .fzsg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-content:start}
+#fz .fzsg .fzrw{font-size:clamp(12px,2.3vh,19px);padding:calc(var(--vh,1vh)*.5) 2px;border-bottom:1px solid #0d2a42;white-space:nowrap;gap:10px}
+#fz .fzsg .fzrw>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#fz .fzlb2{flex:none;margin:0;font-size:clamp(11px,1.9vh,15px)}
+#fz .fzst>.fzs2{flex:none;min-height:0;line-height:1.2}
+#fz .fzbt{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#fz .fzcn{display:flex;align-items:center;gap:8px;height:clamp(36px,6vh,48px);padding:0 14px;background:#0a0e14;border-radius:6px;color:#ffb02e;font-size:clamp(16px,3vh,26px);white-space:nowrap;min-width:0}
+#fz .fzcn img{height:60%;width:auto}
+#fz .fzbb{display:flex;align-items:center;gap:10px;min-width:0}
+#fz .fzbb .fzgo,#fz .fzbb .fzb{--h:clamp(42px,7vh,64px);font-size:clamp(16px,3vh,28px);padding:0 clamp(8px,1.2vw,22px)}
+#fz #fzr{flex:0 0 36%;display:grid!important;grid-template-columns:minmax(0,1fr) 24px!important;grid-template-rows:auto minmax(0,1fr) auto!important;gap:8px!important;padding:0!important;overflow:hidden}
+#fz .fzar2{grid-column:1/3;grid-row:1;display:flex;gap:8px;min-width:0}
+#fz .fzar2 .fzaf{margin:0;flex:1 1 0;min-width:0;align-self:stretch}
+#fz .fzar2 .fzafb{--h:clamp(38px,6vh,52px);width:100%;justify-content:center;padding:0 8px;font-size:clamp(14px,2.6vh,22px)}
+#fz .fzar2 .fzsr{flex:1 1 0;grid-column:auto;height:clamp(38px,6vh,52px);width:auto}
+#fz .fzafm{top:100%;bottom:auto;margin:4px 0 0}
+#fz .fzg{grid-column:1;grid-row:2}
+#fz .fzsb{grid-column:2;grid-row:2}
+#fz .fzpg{display:none}
+#fz .fzcl{grid-column:1/3!important;grid-row:3!important;flex-direction:row!important;gap:6px;padding:0!important}
+#fz .fzcat{flex:1 1 0!important;width:auto!important;min-width:0;height:clamp(46px,8vh,66px)!important}
+#fz .fzcat b{font-size:clamp(11px,2.2vh,18px)}
+#fz .fzlh .lvb{width:calc(var(--vh,1vh)*4.2);height:calc(var(--vh,1vh)*3.6)}
+.kitc .ar img{width:70%;max-height:100%;object-fit:contain}
 </style><style id="bkcss">
 /* battle action bar rebuilt from the APK (BMScreenBattleInterfaceBottom + BMButtonBattle): 800x480 design stage, 76px buttons from x=6, panel top y=369.8 */
 #battle{--bk:min(calc(100vw/800),calc(calc(var(--vh,1vh)*100)/480));--u:calc(var(--bk)*76/75.05);--ph:calc(var(--bk)*110.2);--cibs:calc(var(--bk)*76)}
@@ -3235,24 +3287,24 @@ function fzRender(tu){
   const fq=(FZ.q||"").trim().toLowerCase();
   for(const [kk,ii,c] of all){const sel=has&&FZ.ix[c.u]&&fzOK(kk,ii,c.u);if(sel)queue.push(mk(kk,ii,c));else if(fq&&String(K[kk][ii].n||"").toLowerCase().indexOf(fq)<0)continue;else{const cc=fzCat(kk,K[kk][ii]);cn[cc]=(cn[cc]||0)+1;if(!fast&&cc===FZ.cat&&!(has&&c.u===FZ.u))tiles.push(mk(kk,ii,c))}}
   {const ko=CKITS.filter(c=>(S.ck[c.id]||0)>0&&(!fq||String(c.n).toLowerCase().indexOf(fq)>=0));if(ko.length){cn.kit=(cn.kit||0)+ko.reduce((n,c)=>n+S.ck[c.id],0);if(!fast&&FZ.cat==="kit"&&!mkUp())ko.slice().reverse().forEach(c=>{const cp0=has?copyOf(k,i,FZ.u):null,bad=!has||k=="m"||!cp0||(cp0.s&&cskin(k,i))||(c.rm?(!cp0.kit&&(cp0.bare||!lvColId(lvOfP(RI(k,i),cp0.x)))):!!cp0.kit);tiles.unshift(`<div class="fzt rt rt0${bad?" off":""}" data-fck="${c.id}" title="${c.n}" draggable="false"><img src="${c.ic}" alt=""><b class="q3">x${S.ck[c.id]}</b><b class="q5">${c.n}</b></div>`)})}}
-  const CL=`<button class="fzlvb" data-fcl="1" title="Leave" aria-label="Leave"></button>`+FZC.map(([id,nm,ic])=>`<button class="fzcat${id===FZ.cat?" on":""}" data-fcat="${id}" title="${nm}"><img src="${ic=="kit"?KITCAT:WSI["c_"+ic]}" alt=""><b>${cn[id]||0}</b></button>`).join("");
+  const CL=FZC.map(([id,nm,ic])=>`<button class="fzcat${id===FZ.cat?" on":""}" data-fcat="${id}" title="${nm}"><img src="${ic=="kit"?KITCAT:WSI["c_"+ic]}" alt=""><b>${cn[id]||0}</b></button>`).join("");
   if(has){
     const cp=copyOf(k,i,FZ.u);if(!cp){FZ.k=null;FZ.u=null;return fzRender()}
     const r=RI(k,i),it=K[k][i],xp=cp.x,nx=Math.min(MAXP[r],xp+gain),waste=Math.max(0,xp+gain-MAXP[r]),l0=lvOfP(r,xp),l1=lvOfP(r,nx),capd=xp>=MAXP[r];
     FZ.pv=gain>0&&!capd?[xp,nx,r]:null;const cl=cumP(r,l0),nl=capd?MAXP[r]:cumP(r,l0+1),seg=Math.max(1,nl-cl),inLv=Math.max(0,xp-cl),room=capd?0:seg-inLv,gl=Math.min(room,gain),pl=v=>(100*v/seg).toFixed(2)+"%",pc=v=>(100*v/MAXP[r]).toFixed(2)+"%",st0=fzStats(k,i,l0,cp.s),st1=fzStats(k,i,l1,cp.s),lcol=l1>l0?l1:l0,cc=!cp.s&&k!="m"&&LVMASK[k+i]?[lvColId(l0),lvColId(l1)]:null,sw=c_=>`<span class="lvsw${c_?"":" st"}" style="${c_?"background:"+LVCOL[c_]:""}" title="${c_?"Upgrade colour":"Stock paint"}"></span>`,swh=cc?`<div class="fzcol">Colour ${sw(cc[0])}${cc[1]!==cc[0]?` <i>&rarr;</i> ${sw(cc[1])}<b>new colour</b>`:""}</div>`:"";
     const rows=st0.length?st0.map((x,n)=>`<div class="fzrw"><span class="fzl">${x[2]?`<i class="fzi">${x[2]}</i>`:""}${x[0]}</span><span${/resist/i.test(x[0])&&parseFloat(x[1])<0?' style="color:#ff4a4a"':""}>${x[1]}${l1>l0&&String(st1[n][1])!==String(x[1])?` <i${/resist/i.test(x[0])&&parseFloat(st1[n][1])<parseFloat(x[1])?' style="color:#ff4a4a"':""}>&rarr;</i> <b${/resist/i.test(x[0])&&parseFloat(st1[n][1])<parseFloat(x[1])?' style="color:#ff4a4a"':""}>${st1[n][1]}</b>`:""}</span></div>`).join(""):`<div class="fzs2">No stat bonus for this item type yet.</div>`;
-    L=`<div class="fzh2">FUSING</div><div class="fzq">${queue.join("")}</div>${capd&&mkUp()?`<div class="fzs2">Max level! Pick ${evNeed()} ${TN[RI(FZ.k,FZ.i)].toLowerCase()} items (any kind) to fuse into <b style="color:#ffd24a">${K[FZ.k][evoN(FZ.k,FZ.i)].n}</b> (${cnt}/${evNeed()}). Level resets.</div>`:""}${fzAfUI(1)}`;
-    M=`<div class="fzrow"><div class="fzsl rt rt${RI(k,i)} ${cp.s?"shn":""}" data-slot="1" title="Click to remove">${ICO(k,it,cp.s,lcol,kv(cp,k,i))}${l0>=1?`<b class="clv">${lvBadge(l0)}</b>`:""}</div></div>
-    <div class="fzn" style="color:${RAR(it.cost)};margin-top:calc(var(--vh,1vh)*2);text-align:center">${it.n}</div><div class="fzs2" style="text-align:center">${TN[r]}${it.drone?"":" · "+(k=="t"?"Torso":k=="l"?"Legs":k=="w"?"Gun":it.kit?"Kit":"Module")}${EQU(FZ.u)?" · Equipped":""}</div>
-    <div class="fzst"><div class="fzinfo"><div class="fzlv" style="justify-content:center">Level ${l0}${l1>l0?` <i>&rarr;</i> <b style="color:#9fe870">${l1}</b>`:""} <span class="fzs2">/ ${CAPL[r]}</span> ${lvBadge(l1>l0?l1:l0)}</div>${rows}${fzKitUI(k,cp)}</div>
-        <div class="fzxb" id="fzbar"><i id="fzbi" style="width:${capd?"100%":pl(inLv)}"></i><u id="fzbu" style="left:${capd?"100%":pl(inLv)};width:${capd?0:pl(gl)}"></u><span id="fzbt">${capd?"MAX LEVEL":Math.round(inLv).toLocaleString()+" / "+seg.toLocaleString()}${gain&&!capd?` <b>+${gain.toLocaleString()}</b>`:""}</span></div>
+    L=`<div class="fzh2">FUSING</div><div class="fzq">${queue.join("")}</div><div class="fzsel">${cnt?cnt+" selected"+(gain&&!capd?" &middot; <b>+"+gain.toLocaleString()+"</b>":""):"Nothing selected"}</div>`;
+    M=`<div class="fzped" style="--rc:${RAR(it.cost)}"><div class="fzrow"><div class="fzsl rt rt${RI(k,i)} ${cp.s?"shn":""}" data-slot="1" title="Click to remove">${ICO(k,it,cp.s,lcol,kv(cp,k,i))}${l0>=1?`<b class="clv">${lvBadge(l0)}</b>`:""}</div></div>
+    <div class="fzn" style="color:${RAR(it.cost)};text-align:center">${it.n}</div><div class="fzs2" style="text-align:center">${TN[r]}${it.drone?"":" · "+(k=="t"?"Torso":k=="l"?"Legs":k=="w"?"Gun":it.kit?"Kit":"Module")}${EQU(FZ.u)?" · Equipped":""}</div>${capd&&mkUp()?`<div class="fzs2 fzevm">Max level! Pick ${evNeed()} ${TN[RI(FZ.k,FZ.i)].toLowerCase()} items (any kind) to fuse into <b style="color:#ffd24a">${K[FZ.k][evoN(FZ.k,FZ.i)].n}</b> (${cnt}/${evNeed()}). Level resets.</div>`:""}</div>
+    <div class="fzst"><div class="fzinfo"><div class="fzlh"><div class="fzlv">Level ${l0}${l1>l0?` <i>&rarr;</i> <b style="color:#9fe870">${l1}</b>`:""} <span class="fzs2">/ ${CAPL[r]}</span> ${lvBadge(l1>l0?l1:l0)}</div>
+        <div class="fzxb" id="fzbar"><i id="fzbi" style="width:${capd?"100%":pl(inLv)}"></i><u id="fzbu" style="left:${capd?"100%":pl(inLv)};width:${capd?0:pl(gl)}"></u><span id="fzbt">${capd?"MAX LEVEL":Math.round(inLv).toLocaleString()+" / "+seg.toLocaleString()}${gain&&!capd?` <b>+${gain.toLocaleString()}</b>`:""}</span></div></div><div class="fzsg">${rows}</div>${fzKitUI(k,cp)}</div>
     <div class="fzlb2"><span id="fzcost">${(()=>{const cs=mkUp()?0:Math.ceil((nx-xp)*FZCOST);return cs>0?`Cost <img src="${RES.coin}" alt="" style="height:1.1em;vertical-align:-.2em"> <b style="color:${S.cr>=cs?"#ffb02e":"#ff4a4a"}">${cs.toLocaleString()}</b>`:""})()}</span><span id="fzlbn">${capd?"":(gain>room?`<b style="color:#9fe870">+${l1-l0} level${l1-l0>1?"s":""}</b> &middot; `:"")+"Lv "+(l0+1)+" · "+room.toLocaleString()+" more needed"}</span></div>
     <div class="fzs2" style="text-align:center;line-height:1.5">${waste?`<span style="color:#ffb02e">&#9888; ${waste.toLocaleString()} power lost past max</span>`:""}</div>
-    <div style="display:flex;gap:10px;margin-top:10px;align-items:center;justify-content:center">${cnt?`<button class="fzb" data-fclr="1">Clear</button>`:""}<button class="fzgo" data-fgo="1" ${mkUp()?(cnt==evNeed()?"":"disabled"):(cnt&&!capd?"":"disabled")}>${mkUp()?"EVOLVE TO "+K[FZ.k][evoN(FZ.k,FZ.i)].n.toUpperCase():"UPGRADE"}</button></div></div>`}
-  else{L=`<div class="fzh2">FUSING</div>${fzAfUI(0)}`;
-    M=`<div class="fzrow"><div class="fzsl" data-slot="1"></div></div><div class="fzst"><div class="fzxb"></div><div style="display:flex;justify-content:center;margin-top:10px"><button class="fzgo" disabled>UPGRADE</button></div></div>`}
+    <div class="fzbt"><span class="fzcn"><img src="${RES.coin}" alt="">${S.cr.toLocaleString()}</span><span class="fzbb">${cnt?`<button class="fzb" data-fclr="1">Clear</button>`:""}<button class="fzgo" data-fgo="1" ${mkUp()?(cnt==evNeed()?"":"disabled"):(cnt&&!capd?"":"disabled")}>${mkUp()?"EVOLVE TO "+K[FZ.k][evoN(FZ.k,FZ.i)].n.toUpperCase():"UPGRADE"}</button></span></div></div>`}
+  else{L=`<div class="fzh2">FUSING</div><div class="fzq"></div><div class="fzsel">Nothing selected</div>`;
+    M=`<div class="fzped"><div class="fzrow"><div class="fzsl" data-slot="1"></div></div><div class="fzs2" style="text-align:center">Pick an item to upgrade</div></div><div class="fzst"><div class="fzinfo"></div><div class="fzbt"><span class="fzcn"><img src="${RES.coin}" alt="">${S.cr.toLocaleString()}</span><span class="fzbb"><button class="fzgo" disabled>UPGRADE</button></span></div></div>`}
   if(fast){const oi=document.querySelector("#fzm .fzsl img");$("fzl").innerHTML=L;$("fzm").innerHTML=`${M}`;{const ni=document.querySelector("#fzm .fzsl img");if(oi&&ni){const want=ni.getAttribute("src"),old=oi.getAttribute("src");if(want!==old){ni.setAttribute("src",old);swapSrc(ni,want)}}}const g=document.querySelector('#fzr .fzg .fzt[data-fa$=":'+tu+'"]');if(g)g.classList.toggle("gone",!!FZ.ix[tu]);$("fzcl").innerHTML=CL}
-  else{$("fz").innerHTML=`<div class="fzc" id="fzl">${L}</div><div class="fzc" id="fzm">${M}</div><div class="fzc" id="fzr"><input id="fzsr" class="fzsr" type="text" placeholder="Search items..." maxlength="32" autocomplete="off" spellcheck="false" value="${(FZ.q||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><div class="fzg" id="fzgs">${tiles.join("")}</div>${tiles.length?"":`<div class="fzs2 fzem">Nothing here.</div>`}<div class="fzsb" id="fzsb"><b class="u"></b><i></i><b class="d"></b></div><div class="fzpg"><button data-pg="-1" title="Previous page"></button><button class="nx" data-pg="1" title="Next page"></button></div><div class="fzcl" id="fzcl">${CL}</div></div>`;FZ._gk=has?k+":"+i+":"+FZ.u:null;FZ._gc=FZ.cat;{const gs=$("fzgs");gs.addEventListener("scroll",()=>isbSync(gs,$("fzsb")))}}
+  else{$("fz").innerHTML=`<div class="fzhd"><button class="fzbk" data-fcl="1" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>UPGRADE</div><div class="fzbd"><div class="fzw"><div class="fzc" id="fzm">${M}</div><div class="fzc" id="fzl">${L}</div></div><div class="fzc" id="fzr"><div class="fzar2">${fzAfUI(has)}<input id="fzsr" class="fzsr" type="text" placeholder="Search items..." maxlength="32" autocomplete="off" spellcheck="false" value="${(FZ.q||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"></div><div class="fzg" id="fzgs">${tiles.join("")}</div>${tiles.length?"":`<div class="fzs2 fzem">Nothing here.</div>`}<div class="fzsb" id="fzsb"><b class="u"></b><i></i><b class="d"></b></div><div class="fzpg"><button data-pg="-1" title="Previous page"></button><button class="nx" data-pg="1" title="Next page"></button></div><div class="fzcl" id="fzcl">${CL}</div></div></div>`;FZ._gk=has?k+":"+i+":"+FZ.u:null;FZ._gc=FZ.cat;{const gs=$("fzgs");gs.addEventListener("scroll",()=>isbSync(gs,$("fzsb")))}}
   fzLvArt();try{fzFit()}catch(e){}if(FZ.qf){FZ.qf=0;const si=$("fzsr");if(si){si.focus();try{si.setSelectionRange(si.value.length,si.value.length)}catch(e){}}}
   $("fz").classList.remove("hide");$("fzgs").scrollTop=sc;try{fzFit();requestAnimationFrame(()=>{try{fzFit()}catch(e){}})}catch(e){}isbSync($("fzgs"),$("fzsb"));FZ.gn=has&&gain>0&&!capd0()?gain:0;fzSync()}
 let _fzlv=null;function fzLvArt(){const f=x=>(x||"").replace(/^url\(["']?/,"").replace(/["']?\)$/,"");if(!_fzlv||!_fzlv.a){try{const e=document.getElementById("wx");_fzlv={a:f(getComputedStyle(e).backgroundImage),b:f(getComputedStyle(e,"::after").backgroundImage)}}catch(x){_fzlv={a:"",b:""}}}const z=$("fz");try{if(!_fzlv.f){const sl=document.querySelector("#work .slot");_fzlv.f=sl?f(getComputedStyle(sl,"::after").backgroundImage):""}if(_fzlv.f&&_fzlv.f!=="none")z.style.setProperty("--sf",'url("'+_fzlv.f+'")')}catch(x){}if(_fzlv.a&&_fzlv.a!=="none"){z.style.setProperty("--lv1",'url("'+_fzlv.a+'")');z.style.setProperty("--lv2",_fzlv.b&&_fzlv.b!=="none"?'url("'+_fzlv.b+'")':"none")}}
@@ -5728,7 +5780,7 @@ try{if(!S.gj7){S.gj7=1;if(!T[7].gone)addI("t",7,true);save();if(typeof head=="fu
 (function(){const lab=()=>{$("sm").textContent=S.mute?"Off":"On";$("sx").textContent=S.nosfx?"Off":"On";};
  const gear=()=>{const h=$("hangar").classList.contains("hide");$("gear").classList.toggle("hide",h);$("qbtn").classList.toggle("hide",h||document.body.classList.contains("inw")||$("menu").classList.contains("hide")||["camp","prof","arn","quest","store","work"].some(i=>!$(i).classList.contains("hide")))};window._gear=gear;setInterval(gear,300);
 $("qbtn").onclick=()=>{$("qbtn").classList.add("hide");show("quest")};{const qi=$("qbtn").querySelector("img");$("qbtn").onmouseenter=()=>qi.src=qi.dataset.h;$("qbtn").onmouseleave=()=>qi.src=qi.dataset.n}$("quest").onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.go)show(b.dataset.go)};
- $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b290 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
+ $("gear").onclick=()=>{lab();try{$("bld0").textContent="Build 2026-12-01 b291 · "+Object.keys(CAMPD).filter(k=>k[0]!="_").length+" enemy designs built in"}catch(_){}$("set").classList.remove("hide")};$("sc").onclick=()=>$("set").classList.add("hide");$("sev").onclick=()=>window.openEvoTree&&window.openEvoTree();
 {/* profile switch: your real save is never touched by the test profile; switching reloads the page */const pf=$("spf"),px=$("spx");let cf=0,ct=0;const lab2=()=>{pf.textContent=PFK?"Test (switch to Main)":"Main (switch to Test)";px.textContent="Reset";$("spr").style.display=PFK?"":"none"};const arm=(b,fn)=>{if(cf===b){clearTimeout(ct);cf=0;fn();return}cf=b;b.textContent="Tap again to confirm";clearTimeout(ct);ct=setTimeout(()=>{cf=0;lab2()},4000)};lab2();
  $("slo").onclick=()=>{try{localStorage.removeItem("fv_session"+PFK);sessionStorage.removeItem("fv_session"+PFK)}catch(e){}location.reload()};
  pf.onclick=()=>arm(pf,()=>{try{save();localStorage.setItem("fv_profile",PFK?"main":"test")}catch(e){}location.reload()});
