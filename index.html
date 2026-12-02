@@ -3716,13 +3716,13 @@ const SKFM=v=>String(+(+v).toFixed(2));
 /* skill bonuses are flat points, not percentages (percentages break the scaling): how many points one unit of each is worth */
 
 const SKTR=[
- {id:"hp",n:"HEALTH",c:"#43d98b",c2:"#b6ffd6",cn:"Last Bastion",cap:{gp:2,gf:2,ge:2,hp:25},
+ {id:"hp",n:"HEALTH",c:"#43d98b",c2:"#b6ffd6",cn:"Last Bastion",cap:{gp:2,gf:3,ge:2,hp:25},
   s:[["Plate Guard","gp",1,1,"Physical shield"],["Ion Barrier","ge",1,1,"Energy shield"],
      ["Impact Plate","gp",4,1,"Physical shield"],["Flame Ward","gf",4,1,"Fire shield"],["Static Ward","ge",4,1,"Energy shield"],
-     ["Kinetic Shell","gp",4,1,"Physical shield"],["Slag Guard","gf",4,1,"Fire shield"],["Field Damper","ge",4,1,"Energy shield"],
-     ["Double Guard",{gp:1,gf:1},3,1,"Shields"],["Faraday Plate",{gf:1,ge:1},3,1,"Shields"],
-     ["Hardened Plating","hp",4,10,"Max HP"],["Composite Plating",{gp:1,gf:1,ge:1},4,1,"All resistances"],
-     ["Titan Frame","hp",4,15,"Max HP"],["Bastion Hide",{gp:1,gf:1,ge:1},5,1,"All resistances"]]},
+     ["Hull Plating","hp",4,8,"Max HP"],["Reinforced Hull","hp",4,8,"Max HP"],["Structural Frame","hp",4,8,"Max HP"],
+     ["Double Guard",{gp:1,gf:1},3,1,"Shields"],["Faraday Plate","ge",3,1,"Shields"],
+     ["Hardened Plating","hp",4,10,"Max HP"],["Composite Plating","hp",4,10,"Max HP"],
+     ["Titan Frame","hp",4,15,"Max HP"],["Bastion Hide","hp",5,15,"Max HP"]]},
  {id:"ht",n:"HEAT",c:"#ff8a2a",c2:"#ffd0a0",cn:"Meltdown Protocol",cap:{hcd:1,cd:1,gbf:1,fdmg:3,hd:3},
   s:[["Heat Sink","hc",1,1,"Heat capacity"],["Coolant Lines","cool",1,1,"Cooling"],
      ["Thermal Mass","hc",4,1,"Heat capacity"],["Burning Core","fdmg",4,1,"Fire damage"],["Fan Array","cool",4,1,"Cooling"],
