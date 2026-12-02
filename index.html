@@ -4716,7 +4716,7 @@ function bossIntro(b0,DL){const FX=b0.e&&b0.e.fx&&BOSSFX[b0.e.fx];if(FX&&FX.m2&&
   setTimeout(()=>{const el=document.getElementById("cname");if(el)el.classList.add("out")},DRP?DL+DUR+DRP+350:END-500);
   setTimeout(()=>{document.body.classList.remove("bossin");b0.cine=0;document.body.classList.remove("cine");const el=document.getElementById("cname");if(el)el.remove();FX?bossMusic(b0,FX.m1,FX.g?{g:FX.g}:null):OVF?bossMusic(b0,"o1m",{g:.9}):arenaTrackStart(b0)},END);
   setTimeout(()=>{if(B===b0&&!b0.over){if(b0.pendEnd){b0.pendEnd=0;b0.busy=false;controls();endTurn();return}b0.busy=false;controls()}},END+450)}
-function startBattle(mi){document.body.classList.remove("bossin");playBuf("match");stopMusic(1);try{CAMB.stop()}catch(e){}arenaDuck();arenaPrep();startBattle0(mi);{document.body.classList.remove("cine");if(!document.getElementById("cine"))document.body.insertAdjacentHTML("beforeend",'<div id="cine"></div>');const b0=B;if(b0&&b0.e&&!b0.e.swarm&&b0.mi&&b0.mi.boss&&!(b0.wn>1))bossIntro(b0,3100)}
+function startBattle(mi){document.body.classList.remove("bossin");playBuf("match");stopMusic(1);try{CAMB.stop()}catch(e){}arenaDuck();arenaPrep();startBattle0(mi);{document.body.classList.remove("cine");if(!document.getElementById("cine"))document.body.insertAdjacentHTML("beforeend",'<div id="cine"></div>');const b0=B;if(b0&&b0.e&&!b0.e.swarm&&b0.mi&&b0.mi.boss&&!(b0.wn>1))bossIntro(b0,3100*(window.__spdGet?__spdGet():1))}
   const v=$("vs"),st=$("vst"),cl=$("vsM1").querySelector("canvas"),cr=$("vsM2").querySelector("canvas"),b=B,e1=$("vsM1"),e2=$("vsM2"),R=$("vsR"),L=$("vsL"),BB=$("vsB"),TT=$("vsT"),VV=$("vsV");
   v.classList.remove("hide");
   const fit=()=>{st.style.transform="scale("+Math.min(innerWidth/800,innerHeight/480)+")"};fit();
@@ -4725,9 +4725,9 @@ function startBattle(mi){document.body.classList.remove("bossin");playBuf("match
     g.save();g.scale(K2,K2);drawMech(g,c.width*(t2?(dir>0?.53:.47):(dir>0?.45:.55))/K2,(c.height*.97)/K2,dir,m,0);g.restore()};
   /* the APK's VS screen (BMScreenVS), timings and eases copied 1:1: the open slides, the VS badge pop, a 1.5 s hold, then the staggered close */
   const cp=x=>x<0?0:x>1?1:x,ein=p=>p*p,eout=p=>1-(1-p)*(1-p),bk=p=>{p-=1;return p*p*(2.70158*p+1.70158)+1};
-  const P=(t,d,u)=>cp((t-d)/u),T0=performance.now(),CL=1.8;let live=true,mus=false;try{if(window.vsStop)window.vsStop()}catch(x){}window.vsStop=()=>{live=false};
+  const P=(t,d,u)=>cp((t-d)/u),RN=window.__rn||(()=>performance.now()),T0=RN(),CL=1.8;/* real clock: the 2x battle speed must not speed the intro up */let live=true,mus=false;try{if(window.vsStop)window.vsStop()}catch(x){}window.vsStop=()=>{live=false};
   addEventListener("resize",fit);
-  (function lp(){if(!live)return;const t=(performance.now()-T0)/1000;
+  (function lp(){if(!live)return;const t=(RN()-T0)/1000;
     if(b.e.swarm){const g=cr.getContext("2d");g.clearRect(0,0,cr.width,cr.height);g.save();g.scale(2.2,2.2);drawSwarmCore(g,b.e,performance.now(),cr.width*.5/2.2,cr.height*.75/2.2,-1,0);g.restore()}else draw(cr,b.e,-1,b.t2&&b.t2.e[0]);
     draw(cl,b.p,1,b.t2&&b.t2.p[0]);
     const o=t<CL,c=t-CL;
