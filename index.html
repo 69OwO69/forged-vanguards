@@ -1874,7 +1874,7 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
 </section>
 <section id="prof" class="hide"><div id="skv">
  <div id="skvp"><div id="skttl"><div id="skpt" data-v="0"><img alt=""><b>0</b></div></div><button class="skab" id="skrs" type="button"><img class="rb" alt=""><img class="rm" alt=""><img class="rd" alt=""><span>Reset skills</span></button><div id="skbg"></div><div id="skw"><svg id="sksvg" viewBox="0 0 1700 1700"></svg><div id="skn"></div><div id="skfx"></div></div><div id="skbn"><div class="skbh">TOTAL BONUSES</div><div class="skbl"></div></div><div id="sktip"></div><div id="skmsg"></div>
-  <div id="skrm" class="hide"><div class="skp"><h3>RESET SKILL TREE</h3><p id="skrt"></p><div class="skpr"><button class="skab" id="skrc" type="button" data-pay="yes"><img class="rb" alt=""><img class="rm" alt=""><img class="rd" alt=""><span>Reset (free)</span></button></div><button class="skab" type="button" data-pay="no"><img class="rb" alt=""><img class="rm" alt=""><img class="rd" alt=""><span>Cancel</span></button></div></div></div></div>
+  <div id="skrm" class="hide"><div class="skp"><h3>RESET SKILL TREE</h3><div class="skpr"><button class="skab" id="skrc" type="button" data-pay="yes"><img class="rb" alt=""><img class="rm" alt=""><img class="rd" alt=""><span>Reset (free)</span></button></div><button class="skab" type="button" data-pay="no"><img class="rb" alt=""><img class="rm" alt=""><img class="rd" alt=""><span>Cancel</span></button></div></div></div></div>
  <button id="skx" type="button" data-go="menu" title="Close" aria-label="Close skill tree"></button>
 </section>
 <section id="quest" class="hide">
@@ -3840,7 +3840,7 @@ function skInit(){SKI_=1;{const R={btn:"data:image/svg+xml;base64,PHN2ZyB4bWxucz
  vp.addEventListener("dblclick",e=>{if(!nodeAt(e))skFit(true)});
  vp.addEventListener("wheel",e=>{e.preventDefault();let dy=e.deltaY*(e.deltaMode==1?33:e.deltaMode==2?400:1);const r=vp.getBoundingClientRect(),f=Math.exp(-dy*(e.ctrlKey?.012:.0016));
   SKCAM.seek=null;SKCAM.vx=SKCAM.vy=0;SKCAM.ax=e.clientX-r.left;SKCAM.ay=e.clientY-r.top;SKCAM.wx=(SKCAM.ax-SKCAM.x)/SKCAM.z;SKCAM.wy=(SKCAM.ay-SKCAM.y)/SKCAM.z;SKCAM.tz=skCl((SKCAM.zoomA?SKCAM.tz:SKCAM.z)*f,.2,2.8);SKCAM.zoomA=1;tip.classList.remove("on");skKick()},{passive:false});
- $("skrs").onclick=()=>{const n=skSpent();if(!n)return;$("skrt").textContent=`All ${n} skill${n>1?"s":""} will be refunded as skill points. Resetting is free.`;$("skrm").classList.remove("hide")};
+ $("skrs").onclick=()=>{const n=skSpent();if(!n)return;$("skrm").classList.remove("hide")};
  $("skrm").onclick=e=>{const b=e.target.closest("button"),m=$("skrm");if(e.target===m){m.classList.add("hide");return}if(!b)return;const p=b.dataset.pay;if(p=="no"){m.classList.add("hide");return}if(p){m.classList.add("hide");skReset(p)}};
  addEventListener("resize",()=>{if(!SKI_||$("prof").classList.contains("hide"))return;const v=$("skvp");SKCAM.vw=v.clientWidth;SKCAM.vh=v.clientHeight;const c=skClamp(SKCAM.x,SKCAM.y,SKCAM.z);SKCAM.x=c[0];SKCAM.y=c[1];skApplyCam()})}
 function skOpen(){if(!SKI_)skInit();const v=$("skvp");SKCAM.vw=v.clientWidth;SKCAM.vh=v.clientHeight;skDirty();skPaint(false);skFit(true)}
