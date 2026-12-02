@@ -1865,6 +1865,7 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
 <style id="tutcss">
 #tut{--Q:min(calc(100vw/900),calc(calc(var(--vh,1vh)*100)/620));position:fixed;inset:0;z-index:900;pointer-events:none;display:none;font-family:ACE,sans-serif;color:#fff}
 #tut.on{display:block}
+body:has(#bfp.on) #tut{display:none!important}/* the tutorial blockers must never cover the campaign "Choose a bonus" cards */
 #tut .tut-b{position:fixed;pointer-events:auto;background:rgba(0,0,0,.66)}
 #tut.free .tut-b{display:none}
 #tut .tut-b.clr{background:transparent}
