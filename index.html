@@ -3707,11 +3707,13 @@ const SKG={hp:'<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/>',arm:'<path d="M12 1.5l
 const SKSH='<path d="M12 1.5l9 3.2v7c0 5.4-3.8 8.8-9 10.8-5.2-2-9-5.4-9-10.8v-7z" fill="none" stroke="currentColor" stroke-width="2"/>';
 const SKIC=k=>({g:k=>'<svg viewBox="0 0 24 24">'+SKG[k]+'</svg>'}).g(k);
 const SKGD=k=>'<svg viewBox="0 0 24 24">'+SKSH+'<g transform="translate(6.2 6) scale(.52)">'+SKG[k]+'</g></svg>';
-const SKE={hp:[2,"Max HP",1],arm:[1,"Armor",1],gp:[1,"Physical resist",0],gf:[1,"Fire resist",0],ge:[1,"Energy resist",0],
- hc:[2,"Heat capacity",1],cool:[2,"Cooling",1],en:[2,"Energy capacity",1],enr:[2,"Energy regeneration",1],
- dmg:[.5,"Physical damage",1],fdmg:[1,"Fire damage",1],edmg:[1,"Energy damage",1],hd:[2,"Heat dealt",1],ed:[2,"Energy drain",1],gb:[1/3,"Guard break",0],gbf:[1,"Fire guard break",0],gbe:[1,"Electric guard break",0],
+const SKE={hp:[2,"Max HP",0],arm:[1,"Armor",0],gp:[1,"Physical resist",0],gf:[1,"Fire resist",0],ge:[1,"Energy resist",0],
+ hc:[2,"Heat capacity",0],cool:[2,"Cooling",0],en:[2,"Energy capacity",0],enr:[2,"Energy regeneration",0],
+ dmg:[.5,"Physical damage",0],fdmg:[1,"Fire damage",0],edmg:[1,"Energy damage",0],hd:[2,"Heat dealt",0],ed:[2,"Energy drain",0],gb:[1/3,"Guard break",0],gbf:[1,"Fire guard break",0],gbe:[1,"Electric guard break",0],
  hcd:[1,"Heat capacity damage",0],cd:[1,"Cooling damage",0],ecd:[1,"Energy capacity damage",0],erd:[1,"Energy regen damage",0]};
-const SKFM=v=>String(+(+v).toFixed(1));
+const SKFM=v=>String(+(+v).toFixed(2));
+/* skill bonuses are flat points, not percentages (percentages break the scaling): how many points one unit of each is worth */
+const SKF={hp:5,hc:1,cool:.5,en:2,enr:.5,dmg:.6,fdmg:1,edmg:1,hd:.25,ed:.25};
 const SKTR=[
  {id:"hp",n:"HEALTH",c:"#43d98b",c2:"#b6ffd6",cn:"Last Bastion",cap:{gp:2,gf:2,ge:2,hp:5},
   s:[["Plate Guard","gp",1,1,"Physical shield"],["Ion Barrier","ge",1,1,"Energy shield"],
@@ -3746,20 +3748,20 @@ const SKW=2400,SKC0=SKW/2,SKGX=104,SKGY=118,SKTX=430,SKY0=SKC0-400;
 const SKROW=[[-1,1],[-1,0,1],[-1,0,1],[-1,1],[-1,1],[-1,1]];
 const SKPAR=[[[],[]],[[0],[0,1],[1]],[[0],[1],[2]],[[0,1],[1,2]],[[0],[1]],[[0],[1]]];
 (function(){SKTR.forEach((T,ti)=>{T.x=SKC0+(ti-1.5)*SKTX;let si=0;const ids=[];
- for(let r=0;r<6;r++){ids[r]=[];SKROW[r].forEach((c,j)=>{const sp=T.s[si++],id=T.id+"-"+r+"-"+j,par=r?SKPAR[r][j].map(q=>ids[r-1][q]):[],eff=typeof sp[1]=="string"?{[sp[1]]:sp[3]}:Object.fromEntries(Object.entries(sp[1]).map(([k,v])=>[k,v*sp[3]]));
+ for(let r=0;r<6;r++){ids[r]=[];SKROW[r].forEach((c,j)=>{const sp=T.s[si++],id=T.id+"-"+r+"-"+j,par=r?SKPAR[r][j].map(q=>ids[r-1][q]):[],eff=typeof sp[1]=="string"?{[sp[1]]:sp[3]}:Object.fromEntries(Object.entries(sp[1]).map(([k,v])=>[k,v*sp[3]]));for(const k in eff)eff[k]*=SKF[k]||1;
   ids[r][j]=id;SKA.push(SKM[id]={id,tr:T,t:r,k:c,key:r==0||r==3,cap:0,e:Object.keys(eff)[0],nm:sp[0],ln:sp[4],x:T.x+c*SKGX,y:SKY0+r*SKGY,par,kids:[],eff,mx:sp[2],d:3})})}
- const id=T.id+"-6-0";SKA.push(SKM[id]={id,tr:T,t:6,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:T.x,y:SKY0+6*SKGY+20,par:ids[5].slice(),kids:[],eff:{...T.cap},mx:1,d:3});
+ const id=T.id+"-6-0";SKA.push(SKM[id]={id,tr:T,t:6,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:T.x,y:SKY0+6*SKGY+20,par:ids[5].slice(),kids:[],eff:Object.fromEntries(Object.entries(T.cap).map(([k,v])=>[k,v*(SKF[k]||1)])),mx:1,d:3});
  T.tot=SKA.filter(n=>n.tr==T).reduce((a,n)=>a+n.mx,0)});
  for(const n of SKA)for(const p of n.par)if(SKM[p])SKM[p].kids.push(n.id)})();
 let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==4)skMig();return Math.max(0,plv()-skSpent()-SKPEND)},skDirty=()=>{SKC=null};
-const SKQ=(v,p)=>v+Math.max(Math.round(v*p/100),Math.floor(p/8));
+const SKQ=(v,p)=>v+Math.round(p);
 const skTy=ty=>ty==="heat"?"fire":ty;
-function skRg(rg,ty,n){const t=skTot(),y=skTy(ty),p=y==="phys"?t.dmg:y==="fire"?t.fdmg:y==="energy"?t.edmg:0;if(!p)return rg;const k=1+p/100;return rg.map(v=>n>1?v*k:Math.max(1,Math.round(v*k)))}
+function skRg(rg,ty,n){const t=skTot(),y=skTy(ty),p=y==="phys"?t.dmg:y==="fire"?t.fdmg:y==="energy"?t.edmg:0;if(!p)return rg;return rg.map(v=>n>1?v+p/n:Math.max(1,Math.round(v+p)))}
 const skAdd=(it,key)=>{const t=skTot(),y=skTy(it.ty);return(key==="hcd"||key==="cd")&&y==="fire"?t[key]:(key==="ecd"||key==="erd")&&y==="energy"?t[key]:0};
 const skGb=(it,kk)=>{const y=skTy(it.ty),t=skTot();return(kk||"p")=="p"&&y==="phys"?t.gb:kk=="f"&&y==="fire"?t.gbf:kk=="e"&&y==="energy"?t.gbe:0};
 function skMig(){if(S.skv===4)return;const n=skSpent();S.skv=4;if(n){window.SKMIG=n;S.sk={}}try{save()}catch(e){}}
-function skTot(){if(S.skv!==4){skMig();SKC=null}if(SKC)return SKC;const t={n:0},B=S.sk||{};for(const k in SKE)t[k]=0;for(const n of SKA)if(B[n.id]){t.n+=B[n.id];for(const k in n.eff)t[k]+=n.eff[k]*B[n.id]}t.gb=Math.floor(t.gb+1e-6);return SKC=t}
-function skApply(m){try{const t=skTot();if(!m||!t.n)return m;const P=(v,p)=>Math.max(1,Math.round(v*(100+p)/100)),Q=(v,p)=>v+Math.max(Math.round(v*p/100),Math.floor(p/8));/* cooling, regeneration, heat dealt and drain are small numbers: every few skills still give at least +1 */
+function skTot(){if(S.skv!==4){skMig();SKC=null}if(SKC)return SKC;const t={n:0},B=S.sk||{};for(const k in SKE)t[k]=0;for(const n of SKA)if(B[n.id]){t.n+=B[n.id];for(const k in n.eff)t[k]+=n.eff[k]*B[n.id]}t.gb=Math.floor(t.gb+1e-6);for(const k of["gp","gf","ge"])t[k]=Math.round(t[k]);return SKC=t}
+function skApply(m){try{const t=skTot();if(!m||!t.n)return m;const P=(v,p)=>Math.max(1,v+Math.round(p)),Q=P;/* cooling, regeneration, heat dealt and drain are small numbers: every few skills still give at least +1 */
  if(t.hp){m.max=m.hp=P(m.max,t.hp);if(m.thp!=null)m.thp=m.hp}
  if(t.arm)m.res=(m.res||0)+t.arm;
  if(t.hc)m.hc=P(m.hc,t.hc);
@@ -3767,7 +3769,7 @@ function skApply(m){try{const t=skTot();if(!m||!t.n)return m;const P=(v,p)=>Math
  if(t.en){m.enCap=P(m.enCap,t.en);if(m.en>m.enCap)m.en=m.enCap}
  if(t.enr){const same=m.en===m.enMax;m.enMax=Q(m.enMax,t.enr);if(same)m.en=m.enMax}
  if(t.dmg||t.fdmg||t.edmg||t.hd||t.ed||t.gb||t.gbf||t.gbe||t.hcd||t.cd||t.ecd||t.erd)m.weps=m.weps.map(w=>{if(!w)return w;const o={...w},ty=skTy(w.ty),pc=ty==="phys"?t.dmg:ty==="fire"?t.fdmg:ty==="energy"?t.edmg:0;
-  if(pc){const k=1+pc/100,mul=w.shots>1,f=v=>mul?v*k:Math.max(1,Math.round(v*k));o.dmg=f(w.dmg);if(w.dr)o.dr=w.dr.map(f)}/* multi-shot damage is never rounded per shot */
+  if(pc){const mul=w.shots>1,f=v=>mul?v+pc/w.shots:Math.max(1,Math.round(v+pc));o.dmg=f(w.dmg);if(w.dr)o.dr=w.dr.map(f)}/* multi-shot damage is never rounded per shot */
   if(t.hd&&w.hd)o.hd=Q(w.hd,t.hd);
   if(t.ed&&w.ed)o.ed=Q(w.ed,t.ed);
   {const gk=ty==="phys"?"p":ty==="fire"?"f":ty==="energy"?"e":"",gv=ty==="phys"?t.gb:ty==="fire"?t.gbf:ty==="energy"?t.gbe:0;if(gk&&gv)o.brk={...(w.brk||{}),[gk]:((w.brk&&w.brk[gk])||0)+gv}}
