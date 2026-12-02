@@ -1447,7 +1447,7 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 .skn.av::before{opacity:.95}.skn.av .ski{color:#fff}.skn.av:not(.np) .skr{animation:skpl 1.5s ease-in-out infinite}@keyframes skpl{0%,100%{opacity:0;transform:scale(1)}50%{opacity:.5;transform:scale(1.14)}}
 .skn.av.np{filter:saturate(.55) brightness(.8)}
 .skn.lk{filter:grayscale(.75) brightness(.6)}.skn.lk .ski{opacity:.7}
-.skn.fg{filter:brightness(.4) grayscale(1)}.skn.fg .ski{opacity:0}
+.skn.fg{filter:grayscale(1) brightness(.5)}.skn.fg .ski{opacity:.85}
 .skn.av:hover,.skn.own:hover{transform:scale(1.1)}
 .skn.chg{z-index:2;animation:skchg .64s cubic-bezier(.5,0,1,.55) forwards,skjit .05s linear infinite;filter:brightness(1.9) saturate(1.6)!important}
 .skn.chg::before{opacity:1}.skn.chg .skg{opacity:.9}
@@ -3746,8 +3746,8 @@ function skFit(anim){const vp=$("skvp");SKCAM.vw=vp.clientWidth;SKCAM.vh=vp.clie
 function skSnd(){let k;do{k=1+Math.floor(Math.random()*4)}while(k==SKL);SKL=k;return"sk"+k}
 function skMsg(t){const m=$("skmsg");if(!m)return;m.textContent=t;m.classList.add("on");clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove("on"),1800)}
 function skTipHTML(n){const e=SKE[n.e],B=S.sk||{},own=!!B[n.id],tr=n.tr;let st;
- if(own)st='<b class="ok">UNLOCKED</b>';else if(n.d>1)st='<b class="no">LOCKED</b> Unlock a connected skill first.';else st=skPts()>0?'<b class="go">CLICK TO UNLOCK</b> 1 skill point':'<b class="no">NO SKILL POINTS</b> Gain a level to earn one.';
- const nm=n.d>=3&&!own?"???":n.nm,ef=n.d>=3&&!own?"Hidden":"+"+e[0]+(e[2]?"% ":" ")+e[1];
+ if(own)st='<b class="ok">UNLOCKED</b>';else if(n.d>1){const c=skPath(n).length;st=skPts()>=c?'<b class="go">CLICK TO UNLOCK</b> this and the '+(c-1)+' skill'+(c>2?'s':'')+' leading to it ('+c+' points)':'<b class="no">NEEDS '+c+' POINTS</b> '+(c-1)+' skill'+(c>2?'s':'')+' lead to it.'}else st=skPts()>0?'<b class="go">CLICK TO UNLOCK</b> 1 skill point':'<b class="no">NO SKILL POINTS</b> Gain a level to earn one.';
+ const nm=n.nm,ef="+"+e[0]+(e[2]?"% ":" ")+e[1];
  return `<div class="skth" style="color:${tr.c2}">${tr.n} · TIER ${n.t+1}${n.key?" · GUARD":""}</div><div class="skt2">${nm}</div><div class="skt3" style="color:${tr.c2}">${ef}</div>${n.e=="cool"||n.e=="enr"?'<div class="skt4">At least +1 for every 4 skills of this kind.</div>':""}<div class="skt5">${st}</div>`}
 function skPaint(anim){const B=S.sk||{},pts=skPts(),dist={hub:0};let ri=0;
  const bo=id=>B[id]||(SKM[id]&&SKM[id].busy);/* a skill that is charging already counts as unlocked, so the next ones can be clicked straight away */
@@ -3775,11 +3775,18 @@ function skPop(n){const R=n.key?1.25:1,e=SKE[n.e];
   const x=Math.cos(a)*d,y=Math.sin(a)*d+30*Math.random();s.animate([{transform:"translate(0,0) scale(1.2)",opacity:1},{transform:`translate(${x}px,${y}px) scale(.1)`,opacity:0}],{duration:600+Math.random()*500,easing:"cubic-bezier(.1,.7,.3,1)",fill:"both"}).onfinish=()=>s.remove()}
  const t=skFxAt(n,"skt");t.textContent="+"+e[0]+(e[2]?"% ":" ")+e[1];t.animate([{transform:"translate(-50%,-30%) scale(.5)",opacity:0},{transform:"translate(-50%,-110%) scale(1.15)",opacity:1,offset:.25},{transform:"translate(-50%,-260%) scale(1)",opacity:0}],{duration:1300,easing:"ease-out",fill:"both"}).onfinish=()=>t.remove();
  const vp=$("skvp"),m=n.key?7:4;vp.animate([{transform:"translate(0,0)"},{transform:`translate(${m}px,${-m*.6}px)`},{transform:`translate(${-m*.8}px,${m*.5}px)`},{transform:`translate(${m*.4}px,${m*.3}px)`},{transform:"translate(0,0)"}],{duration:300,easing:"ease-out"})}
+function skPath(n){const B=S.sk||{},memo={};/* cheapest chain of locked skills from what is unlocked (or the hub) up to n */
+ const f=id=>{if(id=="hub"||B[id])return[0,null];if(memo[id])return memo[id];const m=SKM[id];let best=null;for(const p of m.par){const r=f(p);if(!best||r[0]<best[0])best=[r[0],p]}return memo[id]=[best[0]+1,best[1]]};
+ const out=[];let id=n.id;f(id);while(id&&id!="hub"&&!B[id]){out.push(SKM[id]);id=memo[id][1]}return out.reverse()}
+function skChain(n,no){const path=skPath(n).filter(m=>!m.busy);if(!path.length)return;const k=Math.min(path.length,skPts());if(k<1)return no("No skill points. Gain a level to earn one.");
+ SKPEND+=k;skUi();if(k<path.length)skMsg("Not enough points: unlocking "+k+" of "+path.length+" skills.");
+ path.slice(0,k).forEach((m,i)=>setTimeout(()=>skGo(m,1,.55),i*100))}
+function skGo(n,pre,vol){const B=S.sk=S.sk||{};if(n.busy||B[n.id]){if(pre)SKPEND=Math.max(0,SKPEND-1);return}const el=n.el;if(!pre)SKPEND++;n.busy=1;skPaint(true);playBuf(skSnd(),vol||.95);skCharge(n);
+ setTimeout(()=>{n.busy=0;SKPEND=Math.max(0,SKPEND-1);B[n.id]=1;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)},640)}
 function skBuy(n){if(!n||n.busy)return;const B=S.sk=S.sk||{};if(B[n.id])return;const el=n.el;
  const no=m=>{playBuf("err",.5);skMsg(m);try{el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
- if(n.d>1)return no("Unlock a connected skill first.");if(skPts()<1)return no("No skill points. Gain a level to earn one.");
- n.busy=1;SKPEND++;skPaint(true);playBuf(skSnd(),.95);skCharge(n);
- setTimeout(()=>{n.busy=0;SKPEND=Math.max(0,SKPEND-1);B[n.id]=1;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)},640)}
+ if(n.d>1)return skChain(n,no);if(skPts()<1)return no("No skill points. Gain a level to earn one.");
+ skGo(n)}
 function skReset(pay){const n=skSpent();if(!n)return;if(pay=="cr"){if(S.cr<50000)return skMsg("Not enough coins.");S.cr-=50000;try{msAdd("cr",50000)}catch(e){}}else if(pay=="tk"){if((S.tk||0)<50)return skMsg("Not enough tokens.");S.tk-=50;try{msAdd("tk",50)}catch(e){}}else return;
  S.sk={};skDirty();save();try{head()}catch(e){}playBuf("equip",.6);playBuf("sk4",.7,.75);skPaint(false);$("skw").classList.remove("rst");void $("skw").offsetWidth;$("skw").classList.add("rst");skMsg("Skill tree reset: "+n+" skill point"+(n>1?"s":"")+" refunded.");
  const f=$("skvp").animate([{filter:"brightness(2)"},{filter:"none"}],{duration:420,easing:"ease-out"})}
