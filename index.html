@@ -1431,6 +1431,7 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 #sksvg path{fill:none;stroke-linecap:round}
 #sksvg .eb{stroke:#18233b;stroke-width:7}#sksvg .eg{stroke:var(--c);stroke-width:20;opacity:0;transition:opacity .5s}#sksvg .ec{stroke:var(--c2);stroke-width:4;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .55s cubic-bezier(.3,.7,.2,1)}
 #sksvg .e1 .eb{stroke:var(--c);opacity:.7;stroke-dasharray:12 12;animation:skfl 1s linear infinite}@keyframes skfl{to{stroke-dashoffset:-24}}
+#sksvg .hl .eb{stroke:#fff;opacity:.9}#sksvg .hl .eg{stroke:#fff;opacity:.45}.skn.hl{filter:drop-shadow(0 0 9px #fff)brightness(1.35)!important;z-index:5}
 #sksvg .e2 .eb{stroke:var(--c);opacity:.5}#sksvg .e2 .eg{opacity:.3}#sksvg .e2 .ec{stroke-dashoffset:0}
 #skw.rst #sksvg .ec{transition:none}
 #skn,#skfx{position:absolute;left:0;top:0;width:0;height:0}#skfx{pointer-events:none;z-index:3}
@@ -3709,48 +3710,48 @@ const SKIC=k=>({g:k=>'<svg viewBox="0 0 24 24">'+SKG[k]+'</svg>'}).g(k);
 const SKGD=k=>'<svg viewBox="0 0 24 24">'+SKSH+'<g transform="translate(6.2 6) scale(.52)">'+SKG[k]+'</g></svg>';
 const SKE={hp:[2,"Max HP",0],arm:[1,"Armor",0],gp:[1,"Physical resist",0],gf:[1,"Fire resist",0],ge:[1,"Energy resist",0],
  hc:[2,"Heat capacity",0],cool:[2,"Cooling",0],en:[2,"Energy capacity",0],enr:[2,"Energy regeneration",0],
- dmg:[.5,"Physical damage",0],fdmg:[1,"Fire damage",0],edmg:[1,"Energy damage",0],hd:[2,"Heat dealt",0],ed:[2,"Energy drain",0],gb:[1/3,"Guard break",0],gbf:[1,"Fire guard break",0],gbe:[1,"Electric guard break",0],
+ dmg:[.5,"Physical damage",0],fdmg:[1,"Fire damage",0],edmg:[1,"Energy damage",0],hd:[2,"Heat dealt",0],ed:[2,"Energy drain",0],gb:[1,"Guard break",0],gbf:[1,"Fire guard break",0],gbe:[1,"Electric guard break",0],
  hcd:[1,"Heat capacity damage",0],cd:[1,"Cooling damage",0],ecd:[1,"Energy capacity damage",0],erd:[1,"Energy regen damage",0]};
 const SKFM=v=>String(+(+v).toFixed(2));
 /* skill bonuses are flat points, not percentages (percentages break the scaling): how many points one unit of each is worth */
-const SKF={hp:5,hc:1,cool:.5,en:2,enr:.5,dmg:.6,fdmg:1,edmg:1,hd:.25,ed:.25};
+
 const SKTR=[
- {id:"hp",n:"HEALTH",c:"#43d98b",c2:"#b6ffd6",cn:"Last Bastion",cap:{gp:2,gf:2,ge:2,hp:5},
+ {id:"hp",n:"HEALTH",c:"#43d98b",c2:"#b6ffd6",cn:"Last Bastion",cap:{gp:2,gf:2,ge:2,hp:25},
   s:[["Plate Guard","gp",1,1,"Physical shield"],["Ion Barrier","ge",1,1,"Energy shield"],
      ["Impact Plate","gp",4,1,"Physical shield"],["Flame Ward","gf",4,1,"Fire shield"],["Static Ward","ge",4,1,"Energy shield"],
-     ["Kinetic Shell","gp",4,1.5,"Physical shield"],["Slag Guard","gf",4,1.5,"Fire shield"],["Field Damper","ge",4,1.5,"Energy shield"],
-     ["Double Guard",{gp:.5,gf:.5},3,1,"Shields"],["Faraday Plate",{gf:.5,ge:.5},3,1,"Shields"],
-     ["Hardened Plating","hp",4,2,"Max HP"],["Composite Plating",{gp:1,gf:1,ge:1},4,.5,"All resistances"],
-     ["Titan Frame","hp",4,3,"Max HP"],["Bastion Hide",{gp:1,gf:1,ge:1},5,.75,"All resistances"]]},
- {id:"ht",n:"HEAT",c:"#ff8a2a",c2:"#ffd0a0",cn:"Meltdown Protocol",cap:{hcd:1,cd:1,gbf:1,fdmg:3,hd:5},
-  s:[["Heat Sink","hc",1,2,"Heat capacity"],["Coolant Lines","cool",1,1,"Cooling"],
-     ["Thermal Mass","hc",4,2,"Heat capacity"],["Burning Core","fdmg",4,.5,"Fire damage"],["Fan Array","cool",4,1.5,"Cooling"],
-     ["Radiator Fins","hc",4,2.5,"Heat capacity"],["Flame Edge","fdmg",4,1,"Fire damage"],["Cryo Flush","cool",4,2.5,"Cooling"],
-     ["Inferno Core","fdmg",3,1,"Fire damage"],["Frost Bite","cool",3,1.5,"Cooling"],
-     ["Searing Rounds","hd",4,1.5,"Heat dealt"],["Incendiary Tips","hd",4,2,"Heat dealt"],
-     ["Scorch Coils","hd",4,2.5,"Heat dealt"],["Meltdown Charges","hd",5,3,"Heat dealt"]]},
- {id:"en",n:"ENERGY",c:"#36b4ff",c2:"#b4e4ff",cn:"Blackout Protocol",cap:{ecd:3,erd:3,gbe:1,edmg:3,ed:5},
+     ["Kinetic Shell","gp",4,1,"Physical shield"],["Slag Guard","gf",4,1,"Fire shield"],["Field Damper","ge",4,1,"Energy shield"],
+     ["Double Guard",{gp:1,gf:1},3,1,"Shields"],["Faraday Plate",{gf:1,ge:1},3,1,"Shields"],
+     ["Hardened Plating","hp",4,10,"Max HP"],["Composite Plating",{gp:1,gf:1,ge:1},4,1,"All resistances"],
+     ["Titan Frame","hp",4,15,"Max HP"],["Bastion Hide",{gp:1,gf:1,ge:1},5,1,"All resistances"]]},
+ {id:"ht",n:"HEAT",c:"#ff8a2a",c2:"#ffd0a0",cn:"Meltdown Protocol",cap:{hcd:1,cd:1,gbf:1,fdmg:3,hd:3},
+  s:[["Heat Sink","hc",1,1,"Heat capacity"],["Coolant Lines","cool",1,1,"Cooling"],
+     ["Thermal Mass","hc",4,1,"Heat capacity"],["Burning Core","fdmg",4,1,"Fire damage"],["Fan Array","cool",4,1,"Cooling"],
+     ["Radiator Fins","hc",4,2,"Heat capacity"],["Flame Edge","fdmg",4,1,"Fire damage"],["Cryo Flush","cool",4,2,"Cooling"],
+     ["Inferno Core","fdmg",3,1,"Fire damage"],["Frost Bite","cool",3,1,"Cooling"],
+     ["Searing Rounds","hd",4,1,"Heat dealt"],["Incendiary Tips","hd",4,1,"Heat dealt"],
+     ["Scorch Coils","hd",4,1,"Heat dealt"],["Meltdown Charges","hd",5,1,"Heat dealt"]]},
+ {id:"en",n:"ENERGY",c:"#36b4ff",c2:"#b4e4ff",cn:"Blackout Protocol",cap:{ecd:3,erd:3,gbe:1,edmg:3,ed:3},
   s:[["Capacitor","en",1,2,"Energy capacity"],["Power Relay","enr",1,1,"Regeneration"],
-     ["Battery Cell","en",4,2,"Energy capacity"],["Arc Emitters","edmg",4,.5,"Energy damage"],["Dynamo","enr",4,1.5,"Regeneration"],
-     ["Supercap","en",4,2.5,"Energy capacity"],["Plasma Edge","edmg",4,1,"Energy damage"],["Surge Bus","enr",4,2.5,"Regeneration"],
-     ["Arc Reactor","edmg",3,1,"Energy damage"],["Regen Jammer","enr",3,1.5,"Regeneration"],
-     ["Power Siphon","ed",4,1.5,"Energy drain"],["Leech Coils","ed",4,2,"Energy drain"],
-     ["Draining Field","ed",4,2.5,"Energy drain"],["Flux Tap","ed",5,3,"Energy drain"]]},
- {id:"ph",n:"PHYSICAL",c:"#ffcf2e",c2:"#fff0a8",cn:"Total Breach",cap:{gb:3,dmg:5},
-  s:[["Armor Piercer","gb",1,1/3,"Guard break"],["Heavy Hitter","dmg",1,.5,"Execution"],
-     ["Hardened Rounds","dmg",4,.5,"Damage"],["Plate Crusher","gb",4,1/3,"Guard break"],["Steel Slugs","dmg",4,.5,"Execution"],
-     ["Polished Barrels","dmg",4,.75,"Damage"],["Guard Splitter","gb",4,1/3,"Guard break"],["Sharp Edges","dmg",4,.75,"Execution"],
-     ["Shield Cracker","gb",3,1/3,"Guard break"],["Brute Force","dmg",3,1,"Execution"],
-     ["Hollow Points","dmg",4,.75,"Heavy damage"],["Kinetic Coil","dmg",4,.75,"Heavy damage"],
+     ["Battery Cell","en",4,2,"Energy capacity"],["Arc Emitters","edmg",4,1,"Energy damage"],["Dynamo","enr",4,1,"Regeneration"],
+     ["Supercap","en",4,3,"Energy capacity"],["Plasma Edge","edmg",4,1,"Energy damage"],["Surge Bus","enr",4,2,"Regeneration"],
+     ["Arc Reactor","edmg",3,1,"Energy damage"],["Regen Jammer","enr",3,1,"Regeneration"],
+     ["Power Siphon","ed",4,1,"Energy drain"],["Leech Coils","ed",4,1,"Energy drain"],
+     ["Draining Field","ed",4,1,"Energy drain"],["Flux Tap","ed",5,1,"Energy drain"]]},
+ {id:"ph",n:"PHYSICAL",c:"#ffcf2e",c2:"#fff0a8",cn:"Total Breach",cap:{gb:1,dmg:3},
+  s:[["Armor Piercer","gb",1,1,"Guard break"],["Heavy Hitter","dmg",1,1,"Execution"],
+     ["Hardened Rounds","dmg",5,1,"Damage"],["Plate Crusher","gb",2,1,"Guard break"],["Steel Slugs","dmg",5,1,"Execution"],
+     ["Polished Barrels","dmg",5,1,"Damage"],["Guard Splitter","gb",2,1,"Guard break"],["Sharp Edges","dmg",5,1,"Execution"],
+     ["Shield Cracker","gb",1,1,"Guard break"],["Brute Force","dmg",4,1,"Execution"],
+     ["Hollow Points","dmg",5,1,"Heavy damage"],["Kinetic Coil","dmg",4,1,"Heavy damage"],
      ["Tungsten Tips","dmg",4,1,"Heavy damage"],["Impact Studs","dmg",5,1,"Heavy damage"]]}];
 /* every tree is a narrowing V of 14 skills and one final skill = exactly 50 points. Columns are designated (left / middle / right lanes), and the lower half is one section. A skill opens when ANY skill connected above it is maxed out; the cheapest way to the final skill is 21 points. Every rank in a lane is worth a little more the deeper it is */
 const SKW=2400,SKC0=SKW/2,SKGX=104,SKGY=118,SKTX=430,SKY0=SKC0-400;
 const SKROW=[[-1,1],[-1,0,1],[-1,0,1],[-1,1],[-1,1],[-1,1]];
 const SKPAR=[[[],[]],[[0],[0,1],[1]],[[0],[1],[2]],[[0,1],[1,2]],[[0],[1]],[[0],[1]]];
 (function(){SKTR.forEach((T,ti)=>{T.x=SKC0+(ti-1.5)*SKTX;let si=0;const ids=[];
- for(let r=0;r<6;r++){ids[r]=[];SKROW[r].forEach((c,j)=>{const sp=T.s[si++],id=T.id+"-"+r+"-"+j,par=r?SKPAR[r][j].map(q=>ids[r-1][q]):[],eff=typeof sp[1]=="string"?{[sp[1]]:sp[3]}:Object.fromEntries(Object.entries(sp[1]).map(([k,v])=>[k,v*sp[3]]));for(const k in eff)eff[k]*=SKF[k]||1;
+ for(let r=0;r<6;r++){ids[r]=[];SKROW[r].forEach((c,j)=>{const sp=T.s[si++],id=T.id+"-"+r+"-"+j,par=r?SKPAR[r][j].map(q=>ids[r-1][q]):[],eff=typeof sp[1]=="string"?{[sp[1]]:sp[3]}:Object.fromEntries(Object.entries(sp[1]).map(([k,v])=>[k,v*sp[3]]));;
   ids[r][j]=id;SKA.push(SKM[id]={id,tr:T,t:r,k:c,key:r==0||r==3,cap:0,e:Object.keys(eff)[0],nm:sp[0],ln:sp[4],x:T.x+c*SKGX,y:SKY0+r*SKGY,par,kids:[],eff,mx:sp[2],d:3})})}
- const id=T.id+"-6-0";SKA.push(SKM[id]={id,tr:T,t:6,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:T.x,y:SKY0+6*SKGY+20,par:ids[5].slice(),kids:[],eff:Object.fromEntries(Object.entries(T.cap).map(([k,v])=>[k,v*(SKF[k]||1)])),mx:1,d:3});
+ const id=T.id+"-6-0";SKA.push(SKM[id]={id,tr:T,t:6,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:T.x,y:SKY0+6*SKGY+20,par:ids[5].slice(),kids:[],eff:{...T.cap},mx:1,d:3});
  T.tot=SKA.filter(n=>n.tr==T).reduce((a,n)=>a+n.mx,0)});
  for(const n of SKA)for(const p of n.par)if(SKM[p])SKM[p].kids.push(n.id)})();
 let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==4)skMig();return Math.max(0,plv()-skSpent()-SKPEND)},skDirty=()=>{SKC=null};
@@ -3802,12 +3803,10 @@ const skRow=(h,v,l,c)=>`<div class="ir"><i class="ii">${h}</i><b${c?` style="col
 function skTipHTML(n){const B=S.sk||{},r=B[n.id]||0,tr=n.tr;
  let h=`<div class="in" style="color:${tr.c2}">${n.nm}</div>`;for(const k in n.eff)h+=skRow(skIcon(k),"+"+SKFM(n.eff[k])+(SKE[k][2]?"%":"")+(n.mx>1?" per rank":""),SKE[k][1],SKCOL[k]);
  h+=`<div class="in2" style="color:${tr.c}">${tr.n[0]+tr.n.slice(1).toLowerCase()} · ${n.ln[0]+n.ln.slice(1).toLowerCase()}${n.key&&!n.cap?" · Key skill":""}</div>`;
- if(n.eff.gb&&n.mx>1)h+=`<div class="in2" style="font-size:14px;color:#8f97a3">+1 guard break for every 3 ranks</div>`;
- else if(n.eff.cool||n.eff.enr||n.eff.hd||n.eff.ed)h+=`<div class="in2" style="font-size:14px;color:#8f97a3">At least +1 for every 8% gained</div>`;
- h+='<div class="ig"></div>';
+  h+='<div class="ig"></div>';
  h+=`<div class="ir"><b style="color:${r>=n.mx?"#5ad1a0":"#fff"}">Rank ${r} / ${n.mx}</b></div>`;
  if(r>=n.mx)h+=`<div class="ir"><b style="color:#5ad1a0">Maxed</b></div>`;
- else if(!n.un)h+=`<div class="ir"><b style="color:#ff8a7a">Locked</b> <span>max out a connected skill above</span></div>`;
+ else if(!n.un){const c=skPlan(n).cost;h+=skPts()>=c?`<div class="ir"><b style="color:#ffd36a">Click to buy the whole path</b> <span>${c} skill points</span></div>`:`<div class="ir"><b style="color:#ff8a7a">Locked</b> <span>needs ${c} skill points to reach</span></div>`}
  else h+=skPts()>0?`<div class="ir"><b style="color:#ffd36a">Click to rank up</b> <span>1 skill point</span></div>`:`<div class="ir"><b style="color:#ff8a7a">No skill points</b> <span>Gain a level</span></div>`;
  return h}
 function skPaint(anim){const B=S.sk||{},pts=skPts();
@@ -3841,9 +3840,17 @@ function skGo(n){const B=S.sk=S.sk||{};if(n.busy)return;const r=B[n.id]||0;if(r>
  if(r>0){B[n.id]=r+1;skDirty();save();try{head()}catch(e){}playBuf(skSnd(),.75);n.pp=1;skPaint(true);skPop(n,r+1<n.mx);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700);return}
  SKPEND++;n.busy=1;skPaint(true);playBuf(skSnd(),.95);skCharge(n);
  setTimeout(()=>{n.busy=0;SKPEND=Math.max(0,SKPEND-1);B[n.id]=1;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n,n.mx>1);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)},640)}
+/* cheapest way to reach a locked skill: max out the connected skills above it, then take one rank of it */
+function skPlan(n){const B=S.sk||{},rk=m=>B[m.id]||0,go=m=>{if(!m.par.length||m.par.some(p=>rk(SKM[p])>=SKM[p].mx))return{cost:0,list:[]};let b=null;for(const p of m.par){const q=SKM[p],pl=go(q),c=pl.cost+q.mx-rk(q);if(!b||c<b.cost)b={cost:c,list:pl.list.concat([[q,q.mx-rk(q)]])}}return b},pl=go(n);return{cost:pl.cost+1,list:pl.list}}
+let SKHL=null;
+function skHl(n){const on=n&&!n.un&&(S.sk&&S.sk[n.id]||0)<n.mx?skPlan(n):null,set=new Set(on?on.list.map(a=>a[0]).concat([n]):[]);if(SKHL&&SKHL.n===n&&SKHL.k===set.size)return;SKHL={n,k:set.size};for(const m of SKA)m.el.classList.toggle("hl",set.has(m));for(const e of SKED)e.g.classList.toggle("hl",set.has(e.c)&&set.has(SKM[e.p]))}
+function skBuyPath(n){const B=S.sk=S.sk||{},pl=skPlan(n),pts=skPts(),no=m=>{playBuf("err",.5);skMsg(m);try{n.el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
+ if(pts<pl.cost)return no("Needs "+pl.cost+" skill points to reach it ("+pts+" available).");
+ for(const [m,a] of pl.list)B[m.id]=(B[m.id]||0)+a;B[n.id]=(B[n.id]||0)+1;skDirty();save();try{head()}catch(e){}playBuf(skSnd(),.8);
+ const all=pl.list.map(a=>a[0]).concat([n]);all.forEach(m=>m.pp=1);skPaint(true);all.forEach((m,i)=>setTimeout(()=>skPop(m,true),i*90));setTimeout(()=>{all.forEach(m=>{m.pp=0;m.el.classList.remove("pop")});skHl(null)},900+all.length*90);skMsg("Bought "+pl.cost+" skill points: "+all.map(m=>m.nm).join(" > "))}
 function skBuy(n){if(!n||n.busy)return;const B=S.sk=S.sk||{};if((B[n.id]||0)>=n.mx)return;const el=n.el;
  const no=m=>{playBuf("err",.5);skMsg(m);try{el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
- if(!n.un)return no("Max out a connected skill above it first.");if(skPts()<1)return no("No skill points. Gain a level to earn one.");
+ if(!n.un)return skBuyPath(n);if(skPts()<1)return no("No skill points. Gain a level to earn one.");
  skGo(n)}
 function skReset(pay){const n=skSpent();if(!n)return;if(pay!="yes")return;
  S.sk={};skDirty();save();try{head()}catch(e){}playBuf("equip",.6);playBuf("sk4",.7,.75);skPaint(false);$("skw").classList.remove("rst");void $("skw").offsetWidth;$("skw").classList.add("rst");skMsg("Skill tree reset: "+n+" skill point"+(n>1?"s":"")+" refunded.");
@@ -3861,7 +3868,7 @@ function skInit(){SKI_=1;{const R={btn:"data:image/svg+xml;base64,PHN2ZyB4bWxucz
   e.animate([{transform:"translate(0,0)",opacity:0},{opacity:.7,offset:.3},{transform:`translate(${-30+Math.random()*60}px,${-90-Math.random()*120}px)`,opacity:0}],{duration:5000+Math.random()*6000,delay:-Math.random()*9000,iterations:Infinity})}
  const vp=$("skvp"),PT=new Map();let DR=null,PN=null;const tip=$("sktip");
  const nodeAt=e=>{const el=e.target.closest&&e.target.closest(".skn");return el?(el.dataset.id=="hub"?null:SKM[el.dataset.id]):null};
- const showTip=(n,e)=>{if(!n){tip.classList.remove("on");return}tip.innerHTML=skTipHTML(n);tip.style.setProperty("--c",n.tr.c);tip.classList.add("on");const r=vp.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;let x=e.clientX-r.left+18,y=e.clientY-r.top+16;if(x+tw>r.width-6)x=e.clientX-r.left-tw-18;if(y+th>r.height-6)y=r.height-th-6;tip.style.left=Math.max(6,x)+"px";tip.style.top=Math.max(6,y)+"px"};
+ const showTip=(n,e)=>{skHl(n);if(!n){tip.classList.remove("on");return}tip.innerHTML=skTipHTML(n);tip.style.setProperty("--c",n.tr.c);tip.classList.add("on");const r=vp.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;let x=e.clientX-r.left+18,y=e.clientY-r.top+16;if(x+tw>r.width-6)x=e.clientX-r.left-tw-18;if(y+th>r.height-6)y=r.height-th-6;tip.style.left=Math.max(6,x)+"px";tip.style.top=Math.max(6,y)+"px"};
  vp.addEventListener("pointerdown",e=>{if(e.pointerType=="mouse"&&e.button!==0)return;PT.set(e.pointerId,[e.clientX,e.clientY]);tip.classList.remove("on");
   if(PT.size==1){SKCAM.vx=SKCAM.vy=0;SKCAM.seek=null;SKCAM.zoomA=0;DR={x:e.clientX,y:e.clientY,cx:SKCAM.x,cy:SKCAM.y,id:e.pointerId,on:0,lt:performance.now(),lx:e.clientX,ly:e.clientY}}
   else if(PT.size==2){const p=[...PT.values()],r=vp.getBoundingClientRect(),mx=(p[0][0]+p[1][0])/2-r.left,my=(p[0][1]+p[1][1])/2-r.top;PN={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1,z:SKCAM.z,wx:(mx-SKCAM.x)/SKCAM.z,wy:(my-SKCAM.y)/SKCAM.z};DR=null;SKCAM.drag=1;SKSUP=true;skKick()}});
@@ -3873,7 +3880,7 @@ function skInit(){SKI_=1;{const R={btn:"data:image/svg+xml;base64,PHN2ZyB4bWxucz
    const rx=DR.cx+dx,ry=DR.cy+dy,c=skClamp(rx,ry,SKCAM.z);SKCAM.x=c[0]+(rx-c[0])*.4;SKCAM.y=c[1]+(ry-c[1])*.4;SKCAM.zoomA=0;skKick()}});
  const up=e=>{if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(PN){if(PT.size<2){PN=null;SKCAM.drag=0;SKCAM.vx=SKCAM.vy=0;setTimeout(()=>{SKSUP=false},60);skKick()}return}
   if(DR&&e.pointerId==DR.id){if(DR.on){SKSUP=true;setTimeout(()=>{SKSUP=false},0);if(performance.now()-DR.lt>90)SKCAM.vx=SKCAM.vy=0;try{vp.releasePointerCapture(e.pointerId)}catch(_){}}vp.classList.remove("drg");SKCAM.drag=0;DR=null;skKick()}};
- vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);vp.addEventListener("pointerleave",e=>{if(!DR)tip.classList.remove("on")});
+ vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);vp.addEventListener("pointerleave",e=>{if(!DR){tip.classList.remove("on");skHl(null)}});
  vp.addEventListener("click",e=>{if(SKSUP){e.stopPropagation();return}const n=nodeAt(e);if(n)skBuy(n)},true);
  vp.addEventListener("dblclick",e=>{if(!nodeAt(e))skFit(true)});
  vp.addEventListener("wheel",e=>{e.preventDefault();let dy=e.deltaY*(e.deltaMode==1?33:e.deltaMode==2?400:1);const r=vp.getBoundingClientRect(),f=Math.exp(-dy*(e.ctrlKey?.012:.0016));
