@@ -3715,7 +3715,7 @@ const SKDY=120,SKDX=88,SKR0=132,SKW=1700,SKC0=SKW/2;
  const par=t?[k-2,k-1,k].filter(j=>j>=0&&j<=2*(t-1)).map(j=>T.id+(t-1)+"-"+j):["hub"];
  SKA.push(SKM[id]={id,tr:T,t,k,key,e,nm,x,y,par,kids:[],eff:{[e]:SKE[e][0]},d:3})}}
  for(const n of SKA)for(const p of n.par)if(SKM[p])SKM[p].kids.push(n.id)})();
-const skSpent=()=>Object.keys(S.sk||{}).length,skPts=()=>Math.max(0,plv()-1-skSpent()),skDirty=()=>{SKC=null};
+let SKPEND=0;const skSpent=()=>Object.keys(S.sk||{}).length,skPts=()=>Math.max(0,plv()-1-skSpent()-SKPEND),skDirty=()=>{SKC=null};
 function skTot(){if(SKC)return SKC;const t={n:0,hp:0,arm:0,hc:0,cool:0,en:0,enr:0,dmg:0,gp:0,gf:0,ge:0},B=S.sk||{};for(const n of SKA)if(B[n.id]){t.n++;for(const k in n.eff)t[k]+=n.eff[k]}return SKC=t}
 function skApply(m){try{const t=skTot();if(!m||!t.n)return m;const P=(v,p)=>Math.max(1,Math.round(v*(100+p)/100)),Q=(v,p)=>v+Math.max(Math.round(v*p/100),Math.floor(p/8));/* cooling and regeneration are small numbers: every 4 skills still give at least +1 */
  if(t.hp){m.max=m.hp=P(m.max,t.hp);if(m.thp!=null)m.thp=m.hp}
@@ -3751,7 +3751,7 @@ function skTipHTML(n){const e=SKE[n.e],B=S.sk||{},own=!!B[n.id],tr=n.tr;let st;
  return `<div class="skth" style="color:${tr.c2}">${tr.n} · TIER ${n.t+1}${n.key?" · GUARD":""}</div><div class="skt2">${nm}</div><div class="skt3" style="color:${tr.c2}">${ef}</div>${n.e=="cool"||n.e=="enr"?'<div class="skt4">At least +1 for every 4 skills of this kind.</div>':""}<div class="skt5">${st}</div>`}
 function skPaint(anim){const B=S.sk||{},pts=skPts(),dist={hub:0};let ri=0;
  for(const n of SKA){const d=B[n.id]?0:n.par.some(p=>p=="hub"||B[p])?1:n.par.some(p=>dist[p]==1)?2:3;dist[n.id]=d;const o=n.d;n.d=d;const el=n.el;
-  el.className="skn"+(n.key?" key":"")+" "+(d==0?"own":d==1?(pts>0?"av":"av np"):d==2?"lk":"fg");
+  el.className="skn"+(n.key?" key":"")+" "+(d==0?"own":d==1?(pts>0?"av":"av np"):d==2?"lk":"fg")+(n.busy?" chg":"")+(n.pp?" pop":"");
   if(anim&&o>d&&d>0){el.classList.add("rv");el.style.animationDelay=(d==1?120:280)+n.k*35+"ms";el.addEventListener("animationend",()=>{el.classList.remove("rv");el.style.animationDelay=""},{once:true})}}
  for(const e of SKED){const c=e.c,lit=B[c.id]&&(e.p=="hub"||B[e.p]),rdy=!B[c.id]&&dist[c.id]==1&&(e.p=="hub"||B[e.p]);e.g.setAttribute("class","ed"+(lit?" e2":rdy?" e1":""))}
  for(const T of SKTR){const c=SKA.filter(n=>n.tr==T&&B[n.id]).length;T.lb.querySelector("b").textContent=c+" / 25"}
@@ -3774,11 +3774,11 @@ function skPop(n){const R=n.key?1.25:1,e=SKE[n.e];
   const x=Math.cos(a)*d,y=Math.sin(a)*d+30*Math.random();s.animate([{transform:"translate(0,0) scale(1.2)",opacity:1},{transform:`translate(${x}px,${y}px) scale(.1)`,opacity:0}],{duration:600+Math.random()*500,easing:"cubic-bezier(.1,.7,.3,1)",fill:"both"}).onfinish=()=>s.remove()}
  const t=skFxAt(n,"skt");t.textContent="+"+e[0]+(e[2]?"% ":" ")+e[1];t.animate([{transform:"translate(-50%,-30%) scale(.5)",opacity:0},{transform:"translate(-50%,-110%) scale(1.15)",opacity:1,offset:.25},{transform:"translate(-50%,-260%) scale(1)",opacity:0}],{duration:1300,easing:"ease-out",fill:"both"}).onfinish=()=>t.remove();
  const vp=$("skvp"),m=n.key?7:4;vp.animate([{transform:"translate(0,0)"},{transform:`translate(${m}px,${-m*.6}px)`},{transform:`translate(${-m*.8}px,${m*.5}px)`},{transform:`translate(${m*.4}px,${m*.3}px)`},{transform:"translate(0,0)"}],{duration:300,easing:"ease-out"})}
-function skBuy(n){if(SKB||!n)return;const B=S.sk=S.sk||{};if(B[n.id])return;const el=n.el;
+function skBuy(n){if(!n||n.busy)return;const B=S.sk=S.sk||{};if(B[n.id])return;const el=n.el;
  const no=m=>{playBuf("err",.5);skMsg(m);try{el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
  if(n.d>1)return no("Unlock a connected skill first.");if(skPts()<1)return no("No skill points. Gain a level to earn one.");
- SKB=1;playBuf(skSnd(),.95);el.classList.add("chg");skCharge(n);
- setTimeout(()=>{B[n.id]=1;skDirty();save();try{head()}catch(e){}skPaint(true);el.classList.add("pop");skPop(n);setTimeout(()=>el.classList.remove("pop"),700);SKB=0},640)}
+ n.busy=1;SKPEND++;skUi();playBuf(skSnd(),.95);el.classList.add("chg");skCharge(n);
+ setTimeout(()=>{n.busy=0;SKPEND=Math.max(0,SKPEND-1);B[n.id]=1;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)},640)}
 function skReset(pay){const n=skSpent();if(!n)return;if(pay=="cr"){if(S.cr<50000)return skMsg("Not enough coins.");S.cr-=50000;try{msAdd("cr",50000)}catch(e){}}else if(pay=="tk"){if((S.tk||0)<50)return skMsg("Not enough tokens.");S.tk-=50;try{msAdd("tk",50)}catch(e){}}else return;
  S.sk={};skDirty();save();try{head()}catch(e){}playBuf("equip",.6);playBuf("sk4",.7,.75);skPaint(false);$("skw").classList.remove("rst");void $("skw").offsetWidth;$("skw").classList.add("rst");skMsg("Skill tree reset: "+n+" skill point"+(n>1?"s":"")+" refunded.");
  const f=$("skvp").animate([{filter:"brightness(2)"},{filter:"none"}],{duration:420,easing:"ease-out"})}
