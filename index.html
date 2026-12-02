@@ -3834,7 +3834,7 @@ function skPop(n,lite){const R=n.key?1.25:1;
  const f=skFxAt(n,"skfl");f.animate([{transform:"scale(.4)",opacity:1},{transform:`scale(${2.2*R})`,opacity:0}],{duration:420,easing:"ease-out"}).onfinish=()=>f.remove();
  for(let i=0;i<(lite?9:34);i++){const s=skFxAt(n,"sks"+(i%3?"":" w")),a=Math.random()*6.283,d=(70+Math.random()*150)*R,sz=3+Math.random()*7;s.style.width=s.style.height=sz+"px";s.style.margin=-sz/2+"px";
   const x=Math.cos(a)*d,y=Math.sin(a)*d+30*Math.random();s.animate([{transform:"translate(0,0) scale(1.2)",opacity:1},{transform:`translate(${x}px,${y}px) scale(.1)`,opacity:0}],{duration:600+Math.random()*500,easing:"cubic-bezier(.1,.7,.3,1)",fill:"both"}).onfinish=()=>s.remove()}
- const t=skFxAt(n,"skt");t.textContent=Object.keys(n.eff).map(k=>"+"+SKFM(n.eff[k])+(SKE[k][2]?"% ":" ")+SKE[k][1]).join("  ");t.animate([{transform:"translate(-50%,-30%) scale(.5)",opacity:0},{transform:"translate(-50%,-110%) scale(1.15)",opacity:1,offset:.25},{transform:"translate(-50%,-260%) scale(1)",opacity:0}],{duration:1300,easing:"ease-out",fill:"both"}).onfinish=()=>t.remove();
+ const t=skFxAt(n,"skt");t.textContent=Object.keys(n.eff).map(k=>"+"+SKFM(n.eff[k]*Math.max(1,(S.sk&&S.sk[n.id])||1))+" "+SKE[k][1]).join("  ");t.animate([{transform:"translate(-50%,-30%) scale(.5)",opacity:0},{transform:"translate(-50%,-110%) scale(1.15)",opacity:1,offset:.25},{transform:"translate(-50%,-260%) scale(1)",opacity:0}],{duration:1300,easing:"ease-out",fill:"both"}).onfinish=()=>t.remove();
  const vp=$("skvp"),m=lite?0:n.key?7:4;if(m)vp.animate([{transform:"translate(0,0)"},{transform:`translate(${m}px,${-m*.6}px)`},{transform:`translate(${-m*.8}px,${m*.5}px)`},{transform:`translate(${m*.4}px,${m*.3}px)`},{transform:"translate(0,0)"}],{duration:300,easing:"ease-out"})}
 function skGo(n){const B=S.sk=S.sk||{};if(n.busy)return;const r=B[n.id]||0;if(r>=n.mx)return;const el=n.el;
  if(r>0){B[n.id]=r+1;skDirty();save();try{head()}catch(e){}playBuf(skSnd(),.75);n.pp=1;skPaint(true);skPop(n,r+1<n.mx);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700);return}
@@ -3842,13 +3842,13 @@ function skGo(n){const B=S.sk=S.sk||{};if(n.busy)return;const r=B[n.id]||0;if(r>
  setTimeout(()=>{n.busy=0;SKPEND=Math.max(0,SKPEND-1);B[n.id]=1;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n,n.mx>1);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)},640)}
 /* cheapest way to reach a locked skill: max out the connected skills above it, then take one rank of it */
 function skPlan(n){const B=S.sk||{},rk=m=>B[m.id]||0,go=m=>{if(!m.par.length||m.par.some(p=>rk(SKM[p])>=SKM[p].mx))return{cost:0,list:[]};let b=null;for(const p of m.par){const q=SKM[p],pl=go(q),c=pl.cost+q.mx-rk(q);if(!b||c<b.cost)b={cost:c,list:pl.list.concat([[q,q.mx-rk(q)]])}}return b},pl=go(n);return{cost:pl.cost+1,list:pl.list}}
-let SKHL=null;
-function skHl(n){const on=n&&!n.un&&(S.sk&&S.sk[n.id]||0)<n.mx?skPlan(n):null,set=new Set(on?on.list.map(a=>a[0]).concat([n]):[]);if(SKHL&&SKHL.n===n&&SKHL.k===set.size)return;SKHL={n,k:set.size};for(const m of SKA)m.el.classList.toggle("hl",set.has(m));for(const e of SKED)e.g.classList.toggle("hl",set.has(e.c)&&set.has(SKM[e.p]))}
+let SKHL=null,SKSEQ=0;
+function skHl(n){if(SKSEQ)n=null;const on=n&&!n.un&&(S.sk&&S.sk[n.id]||0)<n.mx?skPlan(n):null,set=new Set(on?on.list.map(a=>a[0]).concat([n]):[]);if(SKHL&&SKHL.n===n&&SKHL.k===set.size)return;SKHL={n,k:set.size};for(const m of SKA)m.el.classList.toggle("hl",set.has(m));for(const e of SKED)e.g.classList.toggle("hl",set.has(e.c)&&set.has(SKM[e.p]))}
 function skBuyPath(n){const B=S.sk=S.sk||{},pl=skPlan(n),pts=skPts(),no=m=>{playBuf("err",.5);skMsg(m);try{n.el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
  if(pts<pl.cost)return no("Needs "+pl.cost+" skill points to reach it ("+pts+" available).");
- for(const [m,a] of pl.list)B[m.id]=(B[m.id]||0)+a;B[n.id]=(B[n.id]||0)+1;skDirty();save();try{head()}catch(e){}playBuf(skSnd(),.8);
- const all=pl.list.map(a=>a[0]).concat([n]);all.forEach(m=>m.pp=1);skPaint(true);all.forEach((m,i)=>setTimeout(()=>skPop(m,true),i*90));setTimeout(()=>{all.forEach(m=>{m.pp=0;m.el.classList.remove("pop")});skHl(null)},900+all.length*90);skMsg("Bought "+pl.cost+" skill points: "+all.map(m=>m.nm).join(" > "))}
-function skBuy(n){if(!n||n.busy)return;const B=S.sk=S.sk||{};if((B[n.id]||0)>=n.mx)return;const el=n.el;
+ SKSEQ=1;const steps=[];for(const [m,a] of pl.list)for(let q=0;q<a;q++)steps.push(m);steps.push(n);skHl(null);
+ (async()=>{try{for(const m of steps){const first=!(B[m.id]>0);skGo(m);await new Promise(r=>setTimeout(r,first?800:130))}}catch(e){console.error(e)}SKSEQ=0;skMsg("Bought "+pl.cost+" skill points: "+pl.list.map(a=>a[0].nm).concat([n.nm]).join(" > "))})()}
+function skBuy(n){if(!n||n.busy||SKSEQ)return;const B=S.sk=S.sk||{};if((B[n.id]||0)>=n.mx)return;const el=n.el;
  const no=m=>{playBuf("err",.5);skMsg(m);try{el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
  if(!n.un)return skBuyPath(n);if(skPts()<1)return no("No skill points. Gain a level to earn one.");
  skGo(n)}
