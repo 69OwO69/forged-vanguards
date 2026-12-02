@@ -3751,7 +3751,7 @@ const SKPAR=[[[],[]],[[0],[0,1],[1]],[[0],[1],[2]],[[0,1],[1,2]],[[0],[1]],[[0],
  const id=T.id+"-6-0";SKA.push(SKM[id]={id,tr:T,t:6,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:T.x,y:SKY0+6*SKGY+20,par:ids[5].slice(),kids:[],eff:{...T.cap},mx:1,d:3});
  T.tot=SKA.filter(n=>n.tr==T).reduce((a,n)=>a+n.mx,0)});
  for(const n of SKA)for(const p of n.par)if(SKM[p])SKM[p].kids.push(n.id)})();
-let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==4)skMig();return Math.max(0,plv()-1+(plv()>=100?1:0)-skSpent()-SKPEND)},skDirty=()=>{SKC=null};
+let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==4)skMig();return Math.max(0,plv()-skSpent()-SKPEND)},skDirty=()=>{SKC=null};
 const SKQ=(v,p)=>v+Math.max(Math.round(v*p/100),Math.floor(p/8));
 const skTy=ty=>ty==="heat"?"fire":ty;
 function skRg(rg,ty,n){const t=skTot(),y=skTy(ty),p=y==="phys"?t.dmg:y==="fire"?t.fdmg:y==="energy"?t.edmg:0;if(!p)return rg;const k=1+p/100;return rg.map(v=>n>1?v*k:Math.max(1,Math.round(v*k)))}
