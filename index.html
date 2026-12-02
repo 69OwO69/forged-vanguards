@@ -3852,8 +3852,8 @@ let SKHL=null,SKRSV=0,SKGEN=0;
 function skHl(n){const on=n&&!n.un&&(S.sk&&S.sk[n.id]||0)<n.mx?skPlan(n):null,set=new Set(on?on.list.map(a=>a[0]).concat([n]):[]);if(SKHL&&SKHL.n===n&&SKHL.k===set.size)return;SKHL={n,k:set.size};for(const m of SKA)m.el.classList.toggle("hl",set.has(m));for(const e of SKED)e.g.classList.toggle("hl",set.has(e.c)&&set.has(SKM[e.p]))}
 function skBuyPath(n){const B=S.sk=S.sk||{},pl=skPlan(n),pts=skPts(),no=m=>{playBuf("err",.5);skMsg(m);try{n.el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
  if(pts<pl.cost)return no("Needs "+pl.cost+" skill points to reach it ("+pts+" available).");
- SKRSV+=pl.cost;const steps=[];for(const [m,a] of pl.list)for(let q=0;q<a;q++)steps.push(m);steps.push(n);skHl(null);
- const gen=SKGEN;(async()=>{try{for(const m of steps){while(m.busy&&gen===SKGEN)await new Promise(r=>setTimeout(r,60));if(gen!==SKGEN)return;if((S.sk[m.id]||0)>=m.mx){SKRSV=Math.max(0,SKRSV-1);continue}skGo(m,1);await new Promise(r=>setTimeout(r,760))}}catch(e){console.error(e)}})()}
+ for(const [m,a] of pl.list)B[m.id]=(B[m.id]||0)+a;B[n.id]=(B[n.id]||0)+1;skDirty();save();try{head()}catch(e){}playBuf(skSnd(),.8);skHl(null);
+ const all=pl.list.map(a=>a[0]).concat([n]),g=SKGEN;all.forEach(m=>m.pp=1);skPaint(true);all.forEach((m,i)=>setTimeout(()=>{if(g===SKGEN)skPop(m,true)},i*70));setTimeout(()=>{all.forEach(m=>{m.pp=0;m.el.classList.remove("pop")})},700+all.length*70)}
 function skBuy(n){if(!n||n.busy)return;const B=S.sk=S.sk||{};if((B[n.id]||0)>=n.mx)return;const el=n.el;
  const no=m=>{playBuf("err",.5);skMsg(m);try{el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
  if(!n.un)return skBuyPath(n);if(skPts()<1)return no("No skill points. Gain a level to earn one.");
