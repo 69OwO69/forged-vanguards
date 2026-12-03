@@ -3745,22 +3745,22 @@ const SKTR=[
      ["Hollow Points","dmg",5,1,"Heavy damage"],["Kinetic Coil","dmg",4,1,"Heavy damage"],
      ["Tungsten Tips","dmg",4,1,"Heavy damage"],["Impact Studs","dmg",5,1,"Heavy damage"]]}];
 /* every tree is a narrowing V of 14 skills and one final skill = exactly 50 points. Columns are designated (left / middle / right lanes), and the lower half is one section. A skill opens when ANY skill connected above it is maxed out; the cheapest way to the final skill is 21 points. Every rank in a lane is worth a little more the deeper it is */
-const SKW=2800,SKC0=SKW/2,SKST=80;
+const SKW=3800,SKC0=SKW/2,SKST=112;
 const SKRN=["I","II","III","IV","V"];
 /* radial layout: every tree starts at the hub with one skill, a trunk skill, then 3 branches. The left and right branches each fork into 2 and every fork grows a leaf strand; the middle branch is one straight line to the final skill. Every rank is its own skill: a skill with N ranks is a chain of N single skills. Exactly 50 points per tree (49 ranks + the final) */
-(function(){const AX=[-3*Math.PI/4,-Math.PI/4,Math.PI/4,3*Math.PI/4],CF={sb:.34,fk:.24,lf:.12,o1:1,o2:.6,o3:.6};
+(function(){const AX=[-3*Math.PI/4,-Math.PI/4,Math.PI/4,3*Math.PI/4],CF={sb:.38,fk:.26,lf:.13,o1:1,o2:.6,o3:.6};
  SKTR.forEach((T,ti)=>{const ax=AX[ti],pol=(r,a)=>[SKC0+r*Math.cos(a),SKC0+r*Math.sin(a)];
   const mk=(si,q,x,y,par,key)=>{const sp=T.s[si],eff=typeof sp[1]=="string"?{[sp[1]]:sp[3]}:Object.fromEntries(Object.entries(sp[1]).map(([k,v])=>[k,v*sp[3]])),id=T.id+"-"+si+"-"+q;
    SKA.push(SKM[id]={id,tr:T,t:si,k:0,key:!!key,cap:0,e:Object.keys(eff)[0],nm:sp[0]+(sp[2]>1?" "+SKRN[q]:""),ln:sp[4],x,y,par,kids:[],eff:{...eff},mx:1,d:3,hub:si==0&&q==0});return id};
   /* one strand = the ranks of one skill, in a line, each hanging off the one before it */
   const chain=(si,from,ang,a0)=>{let[x,y]=from.xy,prev=from.id;const n=T.s[si][2];for(let q=0;q<n;q++){const g=q==0&&a0!=null?a0:ang;x+=Math.cos(g)*SKST;y+=Math.sin(g)*SKST;prev=mk(si,q,x,y,prev?[prev]:[],0)}return{id:prev,xy:[x,y]}};
-  const s0xy=pol(190,ax),s0={id:mk(0,0,s0xy[0],s0xy[1],[],1),xy:s0xy};
+  const s0xy=pol(240,ax),s0={id:mk(0,0,s0xy[0],s0xy[1],[],1),xy:s0xy};
   const tr=chain(1,s0,ax);
   [-1,1].forEach(sd=>{const a=ax+sd*CF.sb,o=sd<0?2:7,st=chain(o,tr,a,ax+sd*CF.o1);
    [-1,1].forEach((f,j)=>{const af=a+f*CF.fk,fk=chain(o+1+j*2,st,af,a+f*CF.o2);chain(o+2+j*2,fk,af+f*CF.lf,af+f*CF.o3)})});
-  const m1=chain(12,tr,ax),m2=chain(13,m1,ax),fr=Math.hypot(m2.xy[0]-SKC0,m2.xy[1]-SKC0)+110,fx=pol(fr,ax),id=T.id+"-fin";
+  const m1=chain(12,tr,ax),m2=chain(13,m1,ax),fr=Math.hypot(m2.xy[0]-SKC0,m2.xy[1]-SKC0)+150,fx=pol(fr,ax),id=T.id+"-fin";
   SKA.push(SKM[id]={id,tr:T,t:14,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:fx[0],y:fx[1],par:[m2.id],kids:[],eff:{...T.cap},mx:1,d:3});
-  const lp=pol(fr+150,ax);T.lx=lp[0];T.ly=lp[1];
+  const lp=pol(fr+190,ax);T.lx=lp[0];T.ly=lp[1];
   T.tot=SKA.filter(n=>n.tr==T).reduce((a,n)=>a+n.mx,0)});
  for(const n of SKA)for(const p of n.par)if(SKM[p])SKM[p].kids.push(n.id)})();
 let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==6)skMig();return Math.max(0,plv()-skSpent()-SKPEND-SKRSV)},skDirty=()=>{SKC=null};
@@ -3807,7 +3807,7 @@ function skFrame(now){SKCAM.raf=0;if($("prof").classList.contains("hide"))return
   const c=skClamp(SKCAM.x,SKCAM.y,SKCAM.z);if(Math.abs(c[0]-SKCAM.x)+Math.abs(c[1]-SKCAM.y)>.3){const k=1-Math.exp(-dt/110);SKCAM.x+=(c[0]-SKCAM.x)*k;SKCAM.y+=(c[1]-SKCAM.y)*k;SKCAM.vx*=.7;SKCAM.vy*=.7;act=true}}
  skApplyCam();if(act||SKCAM.drag)SKCAM.raf=requestAnimationFrame(skFrame)}
 function skSeek(wx,wy,z,instant){z=skCl(z,.2,2.8);const c=skClamp(SKCAM.vw/2-wx*z,SKCAM.vh/2-wy*z,z);if(instant){SKCAM.x=c[0];SKCAM.y=c[1];SKCAM.z=SKCAM.tz=z;SKCAM.seek=null;skApplyCam();return}SKCAM.seek={x:c[0],y:c[1],z};SKCAM.zoomA=0;SKCAM.vx=SKCAM.vy=0;skKick()}
-function skFit(anim){const vp=$("skvp");SKCAM.vw=vp.clientWidth;SKCAM.vh=vp.clientHeight;const z=skCl(Math.min(SKCAM.vw/2500,SKCAM.vh/2500),.2,1.15),cy=SKC0,cx=SKC0-SKCAM.vw*.075/z;/* the points box and the bonus list sit over the left edge, so the trees are shifted right */if(anim){const z0=z*.55,c=skClamp(SKCAM.vw/2-cx*z0,SKCAM.vh/2-cy*z0,z0);SKCAM.z=SKCAM.tz=z0;SKCAM.x=c[0];SKCAM.y=c[1];skApplyCam()}skSeek(cx,cy,z,!anim)}
+function skFit(anim){const vp=$("skvp");SKCAM.vw=vp.clientWidth;SKCAM.vh=vp.clientHeight;const z=skCl(Math.min(SKCAM.vw/3000,SKCAM.vh/3000),.2,1.15),cy=SKC0,cx=SKC0-SKCAM.vw*.075/z;/* the points box and the bonus list sit over the left edge, so the trees are shifted right */if(anim){const z0=z*.55,c=skClamp(SKCAM.vw/2-cx*z0,SKCAM.vh/2-cy*z0,z0);SKCAM.z=SKCAM.tz=z0;SKCAM.x=c[0];SKCAM.y=c[1];skApplyCam()}skSeek(cx,cy,z,!anim)}
 function skSnd(){let k;do{k=1+Math.floor(Math.random()*4)}while(k==SKL);SKL=k;return"sk"+k}
 function skMsg(t){const m=$("skmsg");if(!m)return;m.textContent=t;m.classList.add("on");clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove("on"),1800)}
 function skIcon(k){const im=s=>`<img src="${s}" alt="" style="width:100%;height:100%;object-fit:contain">`;return({hp:()=>HPI.replace("height:1.1em;width:auto;vertical-align:-.2em","height:100%;width:100%;object-fit:contain"),arm:()=>SVGI.shield(),hc:()=>SVGI.flame(),cool:()=>SVGI.snow(),en:()=>SVGI.bolt("#46d46a"),enr:()=>SVGI.regen(),dmg:()=>SVGI.dmg(TIPC.phys),fdmg:()=>SVGI.dmg(TIPC.fire),edmg:()=>SVGI.dmg(TIPC.energy),hd:()=>SVGI.flame(),ed:()=>SVGI.bolt("#46d46a"),gb:()=>SVGI.shield(1,"p"),gbf:()=>SVGI.shield(1,"f"),gbe:()=>SVGI.shield(1,"e"),gp:()=>SVGI.shield(0,"p"),gf:()=>SVGI.shield(0,"f"),ge:()=>SVGI.shield(0,"e"),hcd:()=>im(APKI.damageHeatBase),cd:()=>im(APKI.damageHeatAddon),ecd:()=>im(APKI.damageEnergyBase),erd:()=>im(APKI.damageEnergyAddon)})[k]()}
