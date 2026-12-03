@@ -1476,7 +1476,7 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 
 .skn::before,.skn::after{display:none!important}.skn .skr{display:none!important}
 .skn.av.np,.skn.lk,.skn.fg{filter:none!important}.skn.lk .ski{opacity:.45}.skn.fg .ski{opacity:.35}
-.skn{width:64px;height:74px;margin:-37px 0 0 -32px;--skgl:brightness(1)}.skn.key{width:96px;height:111px;margin:-55px 0 0 -48px;--skgl:drop-shadow(0 0 9px rgba(255,210,74,.9))}
+.skn{width:64px;height:74px;margin:-37px 0 0 -32px;--skgl:brightness(1)}.skn.key{width:115px;height:133px;margin:-66px 0 0 -57px;--skgl:drop-shadow(0 0 10px rgba(255,210,74,.9))}.skn.key[data-t=ht]{--skgl:drop-shadow(0 0 10px rgba(255,59,46,.95))}.skn.key[data-t=en]{--skgl:drop-shadow(0 0 10px rgba(47,167,255,.95))}.skn.key[data-t=hp]{--skgl:drop-shadow(0 0 10px rgba(61,255,122,.95))}
 .skn[data-t=hp]{--tile:var(--sf-hp)}.skn[data-t=ht]{--tile:var(--sf-ht)}.skn[data-t=en]{--tile:var(--sf-en)}.skn[data-t=ph]{--tile:var(--sf-ph)}
 .skf{position:absolute;inset:0;background:var(--tile) center/100% 100% no-repeat;pointer-events:none;filter:grayscale(1) brightness(.16) var(--skgl);transition:filter .3s}
 .skn.fg .skf{filter:grayscale(1) brightness(.13) var(--skgl)}.skn.lk .skf{filter:grayscale(1) brightness(.18) var(--skgl)}.skn.av.np .skf{filter:grayscale(.8) brightness(.26) var(--skgl)}
@@ -3760,13 +3760,13 @@ const SKFL={/* every limb has one theme: s[lane]=[main stat],[2nd stat, count, "
  /* one petal in (u along the axis, v across) pitch units: stem, ring, centre limb, 2 side limbs with a diamond, a ring and 3 spurs each */
  const st=[add(2,0,0),add(3,0,0),add(4,0,0)];lk(st[0],st[1]);lk(st[1],st[2]);
  const ra=[[5,0],[5.75,1.3],[7.25,1.3],[8,0],[7.25,-1.3],[5.75,-1.3]].map(p=>add(p[0],p[1],0));lk(st[2],ra[0]);for(let i=0;i<6;i++)lk(ra[i],ra[(i+1)%6]);
- const n9=add(9,0,0);lk(ra[3],n9);const F=add(10,0,0);lk(n9,F);const c1=add(11,0,0),c2=add(12,0,0),M1=add(13.4,0,0,1);lk(F,c1);lk(c1,c2);lk(c2,M1);
+ const n9=add(9,0,0);lk(ra[3],n9);const F=add(10,0,0);lk(n9,F);const c1=add(11,0,0),c2=add(12,0,0),M1=add(13.6,0,0,1);lk(F,c1);lk(c1,c2);lk(c2,M1);
  for(const[sd,ln]of[[1,1],[-1,2]]){const a=add(9,1.4*sd,ln),b=add(9,2.8*sd,ln);lk(n9,a);lk(a,b);
   const d0=add(9,4.2*sd,ln),d1=add(8,5.18*sd,ln),d2=add(10,5.18*sd,ln),d3=add(9,6.16*sd,ln);lk(b,d0);lk(d0,d1);lk(d0,d2);lk(d1,d3);lk(d2,d3);
   const a1=add(10.8,1.4*sd,ln),a2=add(11.6,2.8*sd,ln);lk(F,a1);lk(a1,a2);
   const ph=60*RD,Cu=12.4+1.5*Math.cos(ph),Cv=4.2+1.5*Math.sin(ph),vt=[];for(let k=0;k<6;k++){const an=(240+60*k)*RD;vt.push([Cu+1.5*Math.cos(an),Cv+1.5*Math.sin(an)])}
   const rb=vt.map(p=>add(p[0],p[1]*sd,ln));lk(a2,rb[0]);for(let k=0;k<6;k++)lk(rb[k],rb[(k+1)%6]);
-  const M=add(Cu+2.9*Math.cos(ph),(Cv+2.9*Math.sin(ph))*sd,ln,1);lk(rb[3],M);
+  const M=add(Cu+3.1*Math.cos(ph),(Cv+3.1*Math.sin(ph))*sd,ln,1);lk(rb[3],M);
   for(const k of[1,2,4]){const an=(240+60*k)*RD,p=vt[k],sp=add(p[0]+1.3*Math.cos(an),(p[1]+1.3*Math.sin(an))*sd,ln);lk(rb[k],sp)}}
  /* depth from the first tile; a tile's parents are its joined neighbours that come before it (depth, then number) */
  const nb=nd.map(()=>[]);for(const[a,b]of ed){nb[a].push(b);nb[b].push(a)}
