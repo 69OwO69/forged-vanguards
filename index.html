@@ -3762,7 +3762,7 @@ const SKRN=["I","II","III","IV","V"];
   const m1=chain(12,tr,ax),m2=chain(13,m1,ax),fr=Math.hypot(m2.xy[0]-SKC0,m2.xy[1]-SKC0)+170,fx=pol(fr,ax),id=T.id+"-fin";
   SKA.push(SKM[id]={id,tr:T,t:14,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:fx[0],y:fx[1],par:[m2.id],kids:[],eff:{...T.cap},mx:1,d:3,need:40});
   const lp=pol(fr+200,ax);T.lx=lp[0];T.ly=lp[1];
-  T.tot=SKA.filter(n=>n.tr==T).reduce((a,n)=>a+n.mx,0)});
+  T.tot=SKA.filter(n=>n.tr==T).length});
  for(const n of SKA)for(const p of n.par)if(SKM[p])SKM[p].kids.push(n.id)})();
 let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==7)skMig();return Math.max(0,plv()-skSpent()-SKPEND-SKRSV)},skDirty=()=>{SKC=null};
 const SKQ=(v,p)=>v+Math.round(p);
@@ -3831,7 +3831,7 @@ function skPaint(anim){const B=S.sk||{},pts=skPts();
   el.querySelector(".skrk").textContent=(r+(n.busy?1:0))+"/"+n.mx;
   if(anim&&o>d&&d>0&&!n.busy){el.classList.add("rv");el.style.animationDelay=(d==1?120:280)+Math.abs(n.k)*35+"ms";el.addEventListener("animationend",()=>{el.classList.remove("rv");el.style.animationDelay=""},{once:true})}}
  for(const e of SKED){const c=e.c,pm=mxd(e.p),lit=rk(c)>0&&pm,rdy=rk(c)==0&&pm;e.g.setAttribute("class","ed"+(lit?" e2":rdy?" e1":""))}
- for(const T of SKTR){const c=SKA.filter(n=>n.tr==T).reduce((a,n)=>a+rk(n),0);T.lb.querySelector("b").textContent=c+" / "+T.tot}
+ for(const T of SKTR){const c=SKA.filter(n=>n.tr==T&&rk(n)>=n.mx).length;T.lb.querySelector("b").textContent=c+" / "+T.tot}
  skUi()}
 let SKED=[];
 function skUi(){const pts=skPts(),p=$("skpt");if(p){const old=p.dataset.v;p.dataset.v=pts;p.querySelector("b").textContent=pts;p.classList.toggle("has",pts>0);if(old!=null&&old!=String(pts)){p.classList.remove("bump");void p.offsetWidth;p.classList.add("bump")}}
