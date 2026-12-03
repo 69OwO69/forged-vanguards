@@ -1476,11 +1476,11 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 
 .skn::before,.skn::after{display:none!important}.skn .skr{display:none!important}
 .skn.av.np,.skn.lk,.skn.fg{filter:none!important}.skn.lk .ski{opacity:.45}.skn.fg .ski{opacity:.35}
-.skn{width:64px;height:74px;margin:-37px 0 0 -32px;--gl:drop-shadow(0 0 0 transparent)}.skn.key{width:96px;height:111px;margin:-55px 0 0 -48px;--gl:drop-shadow(0 0 9px rgba(255,210,74,.9))}
+.skn{width:64px;height:74px;margin:-37px 0 0 -32px;--skgl:brightness(1)}.skn.key{width:96px;height:111px;margin:-55px 0 0 -48px;--skgl:drop-shadow(0 0 9px rgba(255,210,74,.9))}
 .skn[data-t=hp]{--tile:var(--sf-hp)}.skn[data-t=ht]{--tile:var(--sf-ht)}.skn[data-t=en]{--tile:var(--sf-en)}.skn[data-t=ph]{--tile:var(--sf-ph)}
-.skf{position:absolute;inset:0;background:var(--tile) center/100% 100% no-repeat;pointer-events:none;filter:grayscale(1) brightness(.16) var(--gl);transition:filter .3s}
-.skn.fg .skf{filter:grayscale(1) brightness(.13) var(--gl)}.skn.lk .skf{filter:grayscale(1) brightness(.18) var(--gl)}.skn.av.np .skf{filter:grayscale(.8) brightness(.26) var(--gl)}
-.skn.av:not(.np) .skf{filter:grayscale(.5) brightness(.45) var(--gl);animation:skps 1.5s ease-in-out infinite}.skn.own .skf{filter:var(--gl)}
+.skf{position:absolute;inset:0;background:var(--tile) center/100% 100% no-repeat;pointer-events:none;filter:grayscale(1) brightness(.16) var(--skgl);transition:filter .3s}
+.skn.fg .skf{filter:grayscale(1) brightness(.13) var(--skgl)}.skn.lk .skf{filter:grayscale(1) brightness(.18) var(--skgl)}.skn.av.np .skf{filter:grayscale(.8) brightness(.26) var(--skgl)}
+.skn.av:not(.np) .skf{filter:grayscale(.5) brightness(.45) var(--skgl);animation:skps 1.5s ease-in-out infinite}.skn.own .skf{filter:var(--skgl)}
 @keyframes skps{0%,100%{opacity:.78}50%{opacity:1}}
 .skn .ski,.skn.key .ski{inset:27%}.skn.own .skg{opacity:.3}.skn.lk .ski{opacity:.3}.skn.fg .ski{opacity:.22}.skn.av .ski{opacity:.6}.skn.own .ski{opacity:1}
 .skn.hub{width:156px;height:156px;margin:-78px 0 0 -78px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff6c8,#e0b830 55%,#6b5410);border:5px solid #f4f6fa;box-shadow:0 0 34px #e0b830,0 0 0 6px #0a0f20;cursor:default;pointer-events:none}.skn.hub .skhc{position:absolute;inset:20px;border-radius:50%;border:3px solid rgba(107,84,16,.7)}
