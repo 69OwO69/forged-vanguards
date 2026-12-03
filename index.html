@@ -3745,25 +3745,26 @@ const SKTR=[
      ["Hollow Points","dmg",5,1,"Heavy damage"],["Kinetic Coil","dmg",4,1,"Heavy damage"],
      ["Tungsten Tips","dmg",4,1,"Heavy damage"],["Impact Studs","dmg",5,1,"Heavy damage"]]}];
 /* every tree is a narrowing V of 14 skills and one final skill = exactly 50 points. Columns are designated (left / middle / right lanes), and the lower half is one section. A skill opens when ANY skill connected above it is maxed out; the cheapest way to the final skill is 21 points. Every rank in a lane is worth a little more the deeper it is */
-const SKW=3800,SKC0=SKW/2,SKST=112;
+const SKW=2800,SKC0=SKW/2,SKST=130;
 const SKRN=["I","II","III","IV","V"];
-/* radial layout: every tree starts at the hub with one skill, a trunk skill, then 3 branches. The left and right branches each fork into 2 and every fork grows a leaf strand; the middle branch is one straight line to the final skill. Every rank is its own skill: a skill with N ranks is a chain of N single skills. Exactly 50 points per tree (49 ranks + the final) */
+/* radial layout: every tree starts at the hub with one skill, a trunk skill, then 3 branches. The left and right branches each fork into 2 and every fork grows a leaf strand; the middle branch is one straight line to the final skill. Every rank is its own skill: a skill with N ranks is a chain of N single skills. Exactly 50 points per tree (49 ranks + the final); the final needs 40 points spent in its tree */
 (function(){const AX=[-3*Math.PI/4,-Math.PI/4,Math.PI/4,3*Math.PI/4],CF={sb:.38,fk:.26,lf:.13,o1:1,o2:.6,o3:.6};
  SKTR.forEach((T,ti)=>{const ax=AX[ti],pol=(r,a)=>[SKC0+r*Math.cos(a),SKC0+r*Math.sin(a)];
-  const mk=(si,q,x,y,par,key)=>{const sp=T.s[si],eff=typeof sp[1]=="string"?{[sp[1]]:sp[3]}:Object.fromEntries(Object.entries(sp[1]).map(([k,v])=>[k,v*sp[3]])),id=T.id+"-"+si+"-"+q;
-   SKA.push(SKM[id]={id,tr:T,t:si,k:0,key:!!key,cap:0,e:Object.keys(eff)[0],nm:sp[0]+(sp[2]>1?" "+SKRN[q]:""),ln:sp[4],x,y,par,kids:[],eff:{...eff},mx:1,d:3,hub:si==0&&q==0});return id};
+  const GR=n=>{const g=[];for(let r=n;r>0;r-=2)g.push(Math.min(2,r));return g};/* ranks are bundled in pairs: one skill that costs 2 points and gives both ranks, plus a single leftover rank */
+  const mk=(si,q,x,y,par,key,rk)=>{const sp=T.s[si],eff=typeof sp[1]=="string"?{[sp[1]]:sp[3]*rk}:Object.fromEntries(Object.entries(sp[1]).map(([k,v])=>[k,v*sp[3]*rk])),id=T.id+"-"+si+"-"+q;
+   SKA.push(SKM[id]={id,tr:T,t:si,k:0,key:!!key,cap:0,e:Object.keys(eff)[0],nm:sp[0]+(GR(sp[2]).length>1?" "+SKRN[q]:""),ln:sp[4],x,y,par,kids:[],eff:{...eff},mx:rk,d:3,hub:si==0&&q==0});return id};
   /* one strand = the ranks of one skill, in a line, each hanging off the one before it */
-  const chain=(si,from,ang,a0)=>{let[x,y]=from.xy,prev=from.id;const n=T.s[si][2];for(let q=0;q<n;q++){const g=q==0&&a0!=null?a0:ang;x+=Math.cos(g)*SKST;y+=Math.sin(g)*SKST;prev=mk(si,q,x,y,prev?[prev]:[],0)}return{id:prev,xy:[x,y]}};
-  const s0xy=pol(240,ax),s0={id:mk(0,0,s0xy[0],s0xy[1],[],1),xy:s0xy};
+  const chain=(si,from,ang,a0)=>{let[x,y]=from.xy,prev=from.id;const gr=GR(T.s[si][2]);for(let q=0;q<gr.length;q++){const g=q==0&&a0!=null?a0:ang;x+=Math.cos(g)*SKST;y+=Math.sin(g)*SKST;prev=mk(si,q,x,y,prev?[prev]:[],0,gr[q])}return{id:prev,xy:[x,y]}};
+  const s0xy=pol(260,ax),s0={id:mk(0,0,s0xy[0],s0xy[1],[],1,1),xy:s0xy};
   const tr=chain(1,s0,ax);
   [-1,1].forEach(sd=>{const a=ax+sd*CF.sb,o=sd<0?2:7,st=chain(o,tr,a,ax+sd*CF.o1);
    [-1,1].forEach((f,j)=>{const af=a+f*CF.fk,fk=chain(o+1+j*2,st,af,a+f*CF.o2);chain(o+2+j*2,fk,af+f*CF.lf,af+f*CF.o3)})});
-  const m1=chain(12,tr,ax),m2=chain(13,m1,ax),fr=Math.hypot(m2.xy[0]-SKC0,m2.xy[1]-SKC0)+150,fx=pol(fr,ax),id=T.id+"-fin";
-  SKA.push(SKM[id]={id,tr:T,t:14,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:fx[0],y:fx[1],par:[m2.id],kids:[],eff:{...T.cap},mx:1,d:3});
-  const lp=pol(fr+190,ax);T.lx=lp[0];T.ly=lp[1];
+  const m1=chain(12,tr,ax),m2=chain(13,m1,ax),fr=Math.hypot(m2.xy[0]-SKC0,m2.xy[1]-SKC0)+170,fx=pol(fr,ax),id=T.id+"-fin";
+  SKA.push(SKM[id]={id,tr:T,t:14,k:0,key:true,cap:1,e:Object.keys(T.cap)[0],nm:T.cn,ln:"Final skill",x:fx[0],y:fx[1],par:[m2.id],kids:[],eff:{...T.cap},mx:1,d:3,need:40});
+  const lp=pol(fr+200,ax);T.lx=lp[0];T.ly=lp[1];
   T.tot=SKA.filter(n=>n.tr==T).reduce((a,n)=>a+n.mx,0)});
  for(const n of SKA)for(const p of n.par)if(SKM[p])SKM[p].kids.push(n.id)})();
-let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==6)skMig();return Math.max(0,plv()-skSpent()-SKPEND-SKRSV)},skDirty=()=>{SKC=null};
+let SKPEND=0;const skSpent=()=>Object.values(S.sk||{}).reduce((a,b)=>a+b,0),skPts=()=>{if(S.skv!==7)skMig();return Math.max(0,plv()-skSpent()-SKPEND-SKRSV)},skDirty=()=>{SKC=null};
 const SKQ=(v,p)=>v+Math.round(p);
 const skTy=ty=>ty==="heat"?"fire":ty;
 function skRg(rg,ty,n){const t=skTot(),y=skTy(ty),p=y==="phys"?t.dmg:y==="fire"?t.fdmg:y==="energy"?t.edmg:0;if(!p)return rg;return rg.map(v=>n>1?v+p/n:Math.max(1,Math.round(v+p)))}
@@ -3772,8 +3773,8 @@ var _mg;const skMg=m=>{if(!m)return m;const t=skTot(),y=skTy(m.ty||"phys"),p=y==
  const gk=y==="phys"?"p":y==="fire"?"f":y==="energy"?"e":"",gv=y==="phys"?t.gb:y==="fire"?t.gbf:y==="energy"?t.gbe:0;if(gk&&gv)o.brk={...(m.brk||{}),[gk]:((m.brk&&m.brk[gk])||0)+gv};
  if(y==="fire"){if(t.hcd)o.hcd=(m.hcd||0)+t.hcd;if(t.cd)o.cd=(m.cd||0)+t.cd}if(y==="energy"){if(t.ecd)o.ecd=(m.ecd||0)+t.ecd;if(t.erd)o.erd=(m.erd||0)+t.erd}return o};/* leg stomp / ram gets the skill tree perks of its damage type, like guns */
 const skGb=(it,kk)=>{const y=skTy(it.ty),t=skTot();return(kk||"p")=="p"&&y==="phys"?t.gb:kk=="f"&&y==="fire"?t.gbf:kk=="e"&&y==="energy"?t.gbe:0};
-function skMig(){if(S.skv===6)return;const n=skSpent();S.skv=6;if(n){window.SKMIG=n;S.sk={}}try{save()}catch(e){}}
-function skTot(){if(S.skv!==6){skMig();SKC=null}if(SKC)return SKC;const t={n:0},B=S.sk||{};for(const k in SKE)t[k]=0;for(const n of SKA)if(B[n.id]){t.n+=B[n.id];for(const k in n.eff)t[k]+=n.eff[k]*B[n.id]}t.gb=Math.floor(t.gb+1e-6);for(const k of["gp","gf","ge"])t[k]=Math.round(t[k]);return SKC=t}
+function skMig(){if(S.skv===7)return;const n=skSpent();S.skv=7;if(n){window.SKMIG=n;S.sk={}}try{save()}catch(e){}}
+function skTot(){if(S.skv!==7){skMig();SKC=null}if(SKC)return SKC;const t={n:0},B=S.sk||{};for(const k in SKE)t[k]=0;for(const n of SKA)if(B[n.id]){t.n+=B[n.id];for(const k in n.eff)t[k]+=n.eff[k]*B[n.id]/n.mx}t.gb=Math.floor(t.gb+1e-6);for(const k of["gp","gf","ge"])t[k]=Math.round(t[k]);return SKC=t}
 function skApply(m){try{const t=skTot();if(!m||!t.n)return m;const P=(v,p)=>Math.max(1,v+Math.round(p)),Q=P;/* cooling, regeneration, heat dealt and drain are small numbers: every few skills still give at least +1 */
  if(t.hp){m.max=m.hp=P(m.max,t.hp);if(m.thp!=null)m.thp=m.hp}
  if(t.arm)m.res=(m.res||0)+t.arm;
@@ -3807,25 +3808,26 @@ function skFrame(now){SKCAM.raf=0;if($("prof").classList.contains("hide"))return
   const c=skClamp(SKCAM.x,SKCAM.y,SKCAM.z);if(Math.abs(c[0]-SKCAM.x)+Math.abs(c[1]-SKCAM.y)>.3){const k=1-Math.exp(-dt/110);SKCAM.x+=(c[0]-SKCAM.x)*k;SKCAM.y+=(c[1]-SKCAM.y)*k;SKCAM.vx*=.7;SKCAM.vy*=.7;act=true}}
  skApplyCam();if(act||SKCAM.drag)SKCAM.raf=requestAnimationFrame(skFrame)}
 function skSeek(wx,wy,z,instant){z=skCl(z,.2,2.8);const c=skClamp(SKCAM.vw/2-wx*z,SKCAM.vh/2-wy*z,z);if(instant){SKCAM.x=c[0];SKCAM.y=c[1];SKCAM.z=SKCAM.tz=z;SKCAM.seek=null;skApplyCam();return}SKCAM.seek={x:c[0],y:c[1],z};SKCAM.zoomA=0;SKCAM.vx=SKCAM.vy=0;skKick()}
-function skFit(anim){const vp=$("skvp");SKCAM.vw=vp.clientWidth;SKCAM.vh=vp.clientHeight;const z=skCl(Math.min(SKCAM.vw/3000,SKCAM.vh/3000),.2,1.15),cy=SKC0,cx=SKC0-SKCAM.vw*.075/z;/* the points box and the bonus list sit over the left edge, so the trees are shifted right */if(anim){const z0=z*.55,c=skClamp(SKCAM.vw/2-cx*z0,SKCAM.vh/2-cy*z0,z0);SKCAM.z=SKCAM.tz=z0;SKCAM.x=c[0];SKCAM.y=c[1];skApplyCam()}skSeek(cx,cy,z,!anim)}
+function skFit(anim){const vp=$("skvp");SKCAM.vw=vp.clientWidth;SKCAM.vh=vp.clientHeight;const z=skCl(Math.min(SKCAM.vw/2650,SKCAM.vh/2650),.2,1.15),cy=SKC0,cx=SKC0-SKCAM.vw*.075/z;/* the points box and the bonus list sit over the left edge, so the trees are shifted right */if(anim){const z0=z*.55,c=skClamp(SKCAM.vw/2-cx*z0,SKCAM.vh/2-cy*z0,z0);SKCAM.z=SKCAM.tz=z0;SKCAM.x=c[0];SKCAM.y=c[1];skApplyCam()}skSeek(cx,cy,z,!anim)}
 function skSnd(){let k;do{k=1+Math.floor(Math.random()*4)}while(k==SKL);SKL=k;return"sk"+k}
 function skMsg(t){const m=$("skmsg");if(!m)return;m.textContent=t;m.classList.add("on");clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove("on"),1800)}
 function skIcon(k){const im=s=>`<img src="${s}" alt="" style="width:100%;height:100%;object-fit:contain">`;return({hp:()=>HPI.replace("height:1.1em;width:auto;vertical-align:-.2em","height:100%;width:100%;object-fit:contain"),arm:()=>SVGI.shield(),hc:()=>SVGI.flame(),cool:()=>SVGI.snow(),en:()=>SVGI.bolt("#46d46a"),enr:()=>SVGI.regen(),dmg:()=>SVGI.dmg(TIPC.phys),fdmg:()=>SVGI.dmg(TIPC.fire),edmg:()=>SVGI.dmg(TIPC.energy),hd:()=>SVGI.flame(),ed:()=>SVGI.bolt("#46d46a"),gb:()=>SVGI.shield(1,"p"),gbf:()=>SVGI.shield(1,"f"),gbe:()=>SVGI.shield(1,"e"),gp:()=>SVGI.shield(0,"p"),gf:()=>SVGI.shield(0,"f"),ge:()=>SVGI.shield(0,"e"),hcd:()=>im(APKI.damageHeatBase),cd:()=>im(APKI.damageHeatAddon),ecd:()=>im(APKI.damageEnergyBase),erd:()=>im(APKI.damageEnergyAddon)})[k]()}
 const SKCOL={hp:"#fff",arm:"#fff",hc:"#ff7a3a",cool:"#8fe0ff",en:"#46d46a",enr:"#46d46a",dmg:"#ffc324",fdmg:"#ff5a3a",edmg:"#46b4ff",hd:"#ff7a3a",ed:"#46d46a",gb:"#ffc324",gbf:"#ff7a3a",gbe:"#46b4ff",gp:"#7fd68a",gf:"#7fd68a",ge:"#7fd68a",hcd:"#ff7a3a",cd:"#8fe0ff",ecd:"#46d46a",erd:"#46d46a"};
 const skRow=(h,v,l,c)=>`<div class="ir"><i class="ii">${h}</i><b${c?` style="color:${c}"`:""}>${v}</b> <span>${l}</span></div>`;
 function skTipHTML(n){const B=S.sk||{},r=B[n.id]||0,tr=n.tr;
- let h=`<div class="in" style="color:${tr.c2}">${n.nm}</div>`;for(const k in n.eff)h+=skRow(skIcon(k),"+"+SKFM(n.eff[k])+(SKE[k][2]?"%":"")+(n.mx>1?" per rank":""),SKE[k][1],SKCOL[k]);
+ let h=`<div class="in" style="color:${tr.c2}">${n.nm}</div>`;for(const k in n.eff)h+=skRow(skIcon(k),"+"+SKFM(n.eff[k])+(SKE[k][2]?"%":""),SKE[k][1],SKCOL[k]);
  h+=`<div class="in2" style="color:${tr.c}">${tr.n[0]+tr.n.slice(1).toLowerCase()} · ${n.ln[0]+n.ln.slice(1).toLowerCase()}${n.key&&!n.cap?" · Key skill":""}</div>`;
   h+='<div class="ig"></div>';
- h+=`<div class="ir"><b style="color:${r>=n.mx?"#5ad1a0":"#fff"}">Rank ${r} / ${n.mx}</b></div>`;
+ h+=`<div class="ir"><b style="color:${r>=n.mx?"#5ad1a0":"#fff"}">Cost ${n.mx} skill point${n.mx>1?"s":""}</b></div>`;
  if(r>=n.mx)h+=`<div class="ir"><b style="color:#5ad1a0">Maxed</b></div>`;
+ else if(!n.un&&n.need&&SKA.reduce((a,m)=>a+(m.tr==tr?(B[m.id]||0):0),0)+skPlan(n).cost-n.mx<n.need){const sp=SKA.reduce((a,m)=>a+(m.tr==tr?(B[m.id]||0):0),0);h+=`<div class="ir"><b style="color:#ff8a7a">Locked</b> <span>spend ${n.need} points in this tree (${sp} so far)</span></div>`}
  else if(!n.un){const c=skPlan(n).cost;h+=skPts()>=c?`<div class="ir"><b style="color:#ffd36a">Click to buy the whole path</b> <span>${c} skill points</span></div>`:`<div class="ir"><b style="color:#ff8a7a">Locked</b> <span>needs ${c} skill points to reach</span></div>`}
- else h+=skPts()>0?`<div class="ir"><b style="color:#ffd36a">Click to rank up</b> <span>1 skill point</span></div>`:`<div class="ir"><b style="color:#ff8a7a">No skill points</b> <span>Gain a level</span></div>`;
+ else h+=skPts()>=n.mx?`<div class="ir"><b style="color:#ffd36a">Click to rank up</b> <span>${n.mx} skill point${n.mx>1?"s":""}</span></div>`:`<div class="ir"><b style="color:#ff8a7a">No skill points</b> <span>Gain a level</span></div>`;
  return h}
 function skPaint(anim){const B=S.sk||{},pts=skPts();
- const rk=n=>(B[n.id]||0),mxd=id=>id=="hub"||(SKM[id]&&rk(SKM[id])>=SKM[id].mx),unl=n=>!n.par.length||n.par.some(mxd);
+ const rk=n=>(B[n.id]||0),mxd=id=>id=="hub"||(SKM[id]&&rk(SKM[id])>=SKM[id].mx),tsp=T=>SKA.reduce((a,m)=>a+(m.tr==T?rk(m):0),0),unl=n=>(!n.par.length||n.par.some(mxd))&&(!n.need||tsp(n.tr)>=n.need);
  for(const n of SKA){const r=rk(n),o=n.d;n.un=unl(n);const d=r>0?0:n.un?1:n.par.some(p=>{const m=SKM[p];return m&&(rk(m)>0||unl(m))})?2:3;n.d=d;const el=n.el;
-  el.className="skn"+(n.key?" key":"")+(n.cap?" cap":"")+" "+(n.busy?"av":d==0?"own":d==1?(pts>0?"av":"av np"):d==2?"lk":"fg")+(r>=n.mx?" mx":"")+(n.busy?" chg":"")+(n.pp?" pop":"");
+  el.className="skn"+(n.key?" key":"")+(n.cap?" cap":"")+" "+(n.busy?"av":d==0?"own":d==1?(pts>=n.mx?"av":"av np"):d==2?"lk":"fg")+(r>=n.mx?" mx":"")+(n.busy?" chg":"")+(n.pp?" pop":"");
   el.querySelector(".skrk").textContent=(r+(n.busy?1:0))+"/"+n.mx;
   if(anim&&o>d&&d>0&&!n.busy){el.classList.add("rv");el.style.animationDelay=(d==1?120:280)+Math.abs(n.k)*35+"ms";el.addEventListener("animationend",()=>{el.classList.remove("rv");el.style.animationDelay=""},{once:true})}}
  for(const e of SKED){const c=e.c,pm=mxd(e.p),lit=rk(c)>0&&pm,rdy=rk(c)==0&&pm;e.g.setAttribute("class","ed"+(lit?" e2":rdy?" e1":""))}
@@ -3851,20 +3853,21 @@ function skPop(n,lite){const R=n.key?1.25:1;
  const vp=$("skvp"),m=lite?0:n.key?7:4;if(m)vp.animate([{transform:"translate(0,0)"},{transform:`translate(${m}px,${-m*.6}px)`},{transform:`translate(${-m*.8}px,${m*.5}px)`},{transform:`translate(${m*.4}px,${m*.3}px)`},{transform:"translate(0,0)"}],{duration:300,easing:"ease-out"})}
 function skGo(n,f){const B=S.sk=S.sk||{};if(n.busy)return;const r=B[n.id]||0;if(r>=n.mx)return;const el=n.el,g=SKGEN;
  if(r>0&&!f){B[n.id]=r+1;skDirty();save();try{head()}catch(e){}playBuf(skSnd(),.75);n.pp=1;skPaint(true);skPop(n,r+1<n.mx);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700);return}
- if(!f)SKPEND++;n.busy=1;skPaint(true);playBuf(skSnd(),.95);skCharge(n);
- setTimeout(()=>{n.busy=0;if(g!==SKGEN)return;if(f)SKRSV=Math.max(0,SKRSV-1);else SKPEND=Math.max(0,SKPEND-1);B[n.id]=r+1;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n,n.mx>1);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)},640)}
+ if(!f)SKPEND+=n.mx;n.busy=1;skPaint(true);playBuf(skSnd(),.95);skCharge(n);
+ setTimeout(()=>{n.busy=0;if(g!==SKGEN)return;if(f)SKRSV=Math.max(0,SKRSV-n.mx);else SKPEND=Math.max(0,SKPEND-n.mx);B[n.id]=n.mx;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n,n.mx>1);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)},640)}
 /* cheapest way to reach a locked skill: max out the connected skills above it, then take one rank of it */
-function skPlan(n){const B=S.sk||{},rk=m=>B[m.id]||0,go=m=>{if(!m.par.length||m.par.some(p=>rk(SKM[p])>=SKM[p].mx))return{cost:0,list:[]};let b=null;for(const p of m.par){const q=SKM[p],pl=go(q),c=pl.cost+q.mx-rk(q);if(!b||c<b.cost)b={cost:c,list:pl.list.concat([[q,q.mx-rk(q)]])}}return b},pl=go(n);return{cost:pl.cost+1,list:pl.list}}
+function skPlan(n){const B=S.sk||{},rk=m=>B[m.id]||0,go=m=>{if(!m.par.length||m.par.some(p=>rk(SKM[p])>=SKM[p].mx))return{cost:0,list:[]};let b=null;for(const p of m.par){const q=SKM[p],pl=go(q),c=pl.cost+q.mx-rk(q);if(!b||c<b.cost)b={cost:c,list:pl.list.concat([[q,q.mx-rk(q)]])}}return b},pl=go(n);return{cost:pl.cost+n.mx,list:pl.list}}
 let SKHL=null,SKRSV=0,SKGEN=0;
 function skHl(n){const on=n&&!n.un&&(S.sk&&S.sk[n.id]||0)<n.mx?skPlan(n):null,set=new Set(on?on.list.map(a=>a[0]).concat([n]):[]);if(SKHL&&SKHL.n===n&&SKHL.k===set.size)return;SKHL={n,k:set.size};for(const m of SKA)m.el.classList.toggle("hl",set.has(m));for(const e of SKED)e.g.classList.toggle("hl",set.has(e.c)&&set.has(SKM[e.p]))}
 function skBuyPath(n){const B=S.sk=S.sk||{},pl=skPlan(n),pts=skPts(),no=m=>{playBuf("err",.5);skMsg(m);try{n.el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
+ if(n.need){const T=n.tr,sp=SKA.reduce((a,m)=>a+(m.tr==T?(B[m.id]||0):0),0),have=sp+pl.cost-n.mx;if(have<n.need)return no("Spend "+(n.need-have)+" more skill points in "+T.n[0]+T.n.slice(1).toLowerCase()+" first: the final skill needs "+n.need+" spent in its tree.")}
  if(pts<pl.cost)return no("Needs "+pl.cost+" skill points to reach it ("+pts+" available).");
- const all=pl.list.map(a=>a[0]).concat([n]),g=SKGEN;SKRSV+=all.length;skHl(null);
+ const all=pl.list.map(a=>a[0]).concat([n]),g=SKGEN;SKRSV+=all.reduce((a,m)=>a+m.mx,0);skHl(null);
  /* one skill after the other: each one charges and pops, a short beat apart; other paths can be started meanwhile */
- all.forEach((m,i)=>setTimeout(()=>{if(g!==SKGEN)return;if(m.busy||(B[m.id]||0)>=m.mx){SKRSV=Math.max(0,SKRSV-1);try{head()}catch(e){}return}skGo(m,1)},i*300))}
+ all.forEach((m,i)=>setTimeout(()=>{if(g!==SKGEN)return;if(m.busy||(B[m.id]||0)>=m.mx){SKRSV=Math.max(0,SKRSV-m.mx);try{head()}catch(e){}return}skGo(m,1)},i*300))}
 function skBuy(n){if(!n||n.busy)return;const B=S.sk=S.sk||{};if((B[n.id]||0)>=n.mx)return;const el=n.el;
  const no=m=>{playBuf("err",.5);skMsg(m);try{el.animate([{translate:"0"},{translate:"-7px"},{translate:"7px"},{translate:"-4px"},{translate:"0"}],{duration:280})}catch(e){}};
- if(!n.un)return skBuyPath(n);if(skPts()<1)return no("No skill points. Gain a level to earn one.");
+ if(!n.un)return skBuyPath(n);if(skPts()<n.mx)return no(n.mx>1?"Needs "+n.mx+" skill points.":"No skill points. Gain a level to earn one.");
  skGo(n)}
 function skReset(pay){const n=skSpent();if(!n)return;if(pay!="yes")return;
  SKGEN++;SKRSV=0;SKPEND=0;for(const m of SKA){m.busy=0;m.pp=0}S.sk={};skDirty();save();try{head()}catch(e){}playBuf("equip",.6);playBuf("sk4",.7,.75);skPaint(false);$("skw").classList.remove("rst");void $("skw").offsetWidth;$("skw").classList.add("rst");skMsg("Skill tree reset: "+n+" skill point"+(n>1?"s":"")+" refunded.");
