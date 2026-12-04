@@ -6729,6 +6729,7 @@ async function shoot0(a,b,i){
   const w=a.weps[i];{const sb=interceptT(a,b,w);if(sb&&legal(a,sb,i))b=sb}if(!legal(a,b,i))return;B.nb=(B.nb||0)+1;B.busy=true;a.used[i]=true;a.bI=i;a.bT=performance.now();if(w.uses&&!w.hook&&!w.chrg){a.wuse=a.wuse||[];a.wuse[i]=(a.wuse[i]||0)+1}a.en-=w.en;if(w.am)a.am-=w.am;if(w.ra)a.ra-=w.ra;a.heat+=w.ht||0;controls();
   const n=w.shots||1,dr=fdir(a),rapid=n>=5&&!w.bolt&&!w.rkp&&!w.wipe&&!w.shotgun,DUR=w.durR?Math.round(w.durR[0]+(w.durR[1]-w.durR[0])*Math.random()):(w.dur||380),gap=w.gapMs||rapid&&w.snd?w.gapMs||((BUF[w.snd]?BUF[w.snd].duration:1.357)*1000-DUR*0)/n:(w.gap||0);let tot=0,dead=false,hn=0;const G4=[0,0,0,0],RS={c:0,d:0},PL=RSI(RS,RPL(w,n));if(rapid&&w.snd)playBuf(w.snd,w.sv||1);if(w.spn){a.spn=a.spn||[];a.spn[i]=performance.now()+(gap||0)*n+350}
   const hit=(s,x1)=>{if(B.over||b.dead)return;
+    if(a.bI===i)a.bT=performance.now();
     const raw=PL[Math.min(hn,n-1)],lastH=++hn>=n,dmg=w.nodmg?0:RDM(a,b,w,raw,lastH,RS);
     if(B.act)B.act.tb=b;b.hp=Math.max(0,b.hp-dmg);tot+=dmg;if(!b.summon)B.hit[b==B.p?"p":"e"]=rapid?.4:.9;b.flT=performance.now();b.flA=rapid?.4:1;gotHit(n>1);
     if(w.hd&&(w.hde?s%w.hde==w.hde-1:lastH)&&(!w.hdFrom||s>=w.hdFrom)){const hv=w.hdr?w.hdr[0]+Math.floor(Math.random()*(w.hdr[1]-w.hdr[0]+1)):w.hd;b.heat+=hv}
