@@ -1448,7 +1448,7 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 .skn.fg{filter:grayscale(1) brightness(.5)}.skn.fg .ski{opacity:.85}
 .skn.av:hover,.skn.own:hover{transform:scale(1.1)}
 .skn.chg{z-index:2;animation:skchg .64s cubic-bezier(.5,0,1,.55) forwards,skjit .05s linear infinite;filter:brightness(1.9) saturate(1.6)!important}
-.skn.key.chg{animation-duration:1.28s,.05s}.skn.chg::before{opacity:1}.skn.chg .skg{opacity:.9}
+.skn.key.chg{animation-duration:1.13s,.05s}.skn.chg::before{opacity:1}.skn.chg .skg{opacity:.9}
 @keyframes skchg{0%{transform:scale(1)}100%{transform:scale(1.55)}}@keyframes skjit{0%{translate:0 0}25%{translate:2px -1px}50%{translate:-2px 1px}75%{translate:1px 2px}100%{translate:0 0}}
 .skn.pop{z-index:2;animation:skpop .6s cubic-bezier(.3,.1,.3,1) both}
 @keyframes skpop{0%{transform:scale(1.55);filter:brightness(2.6)}20%{transform:scale(.7);filter:brightness(2)}52%{transform:scale(1.22);filter:brightness(1.4)}76%{transform:scale(.95)}100%{transform:scale(1);filter:none}}
@@ -1457,7 +1457,7 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 .skn.hub .skg{opacity:.45;background:radial-gradient(circle,#ffb02e 0,transparent 62%)}
 .skn .skh{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;letter-spacing:.18em;color:#ffe9a8;text-shadow:0 2px 0 #000}.skh small{font-size:15px;letter-spacing:.08em;color:#fff;margin-top:2px}
 .skl{position:absolute;transform:translate(-50%,-50%);text-align:center;font-weight:800;font-size:34px;letter-spacing:.22em;text-indent:.22em;white-space:nowrap;pointer-events:none;text-shadow:0 2px 0 #000,0 0 18px var(--c)}.skl b{display:block;font-size:20px;letter-spacing:.1em;color:#fff;margin-top:4px}
-.skw{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border:4px solid var(--c2);border-radius:50%;pointer-events:none}.skw.b{border-color:var(--c);border-width:7px}
+.skw{position:absolute;width:70px;height:79px;margin:-39.5px 0 0 -35px;background:var(--c2);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 112' preserveAspectRatio='none'%3E%3Cpolygon points='50,3.5 96.5,28 96.5,84 50,108.5 3.5,84 3.5,28' fill='none' stroke='black' stroke-width='7'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 112' preserveAspectRatio='none'%3E%3Cpolygon points='50,3.5 96.5,28 96.5,84 50,108.5 3.5,84 3.5,28' fill='none' stroke='black' stroke-width='7'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}.skw.b{background:var(--c);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 112' preserveAspectRatio='none'%3E%3Cpolygon points='50,6 94,28 94,84 50,106 6,84 6,28' fill='none' stroke='black' stroke-width='12'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 112' preserveAspectRatio='none'%3E%3Cpolygon points='50,6 94,28 94,84 50,106 6,84 6,28' fill='none' stroke='black' stroke-width='12'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .skfl{position:absolute;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--c2) 30%,transparent 70%);pointer-events:none}
 .sks{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--c2);box-shadow:0 0 8px var(--c);pointer-events:none}.sks.w{background:#fff}
 .skt{position:absolute;font-weight:800;font-size:24px;color:#fff;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 12px var(--c);pointer-events:none}
@@ -3862,7 +3862,7 @@ function skUi(){const pts=skPts(),p=$("skpt");if(p){const old=p.dataset.v;p.data
  skBadge()}
 function skBadge(){const p=skPts(),v=p>0?(p>99?"99+":String(p)):"";document.querySelectorAll('.nb[data-go="prof"]').forEach(b=>{if(b.dataset.pts!==v){if(v)b.dataset.pts=v;else delete b.dataset.pts}})}
 function skFxAt(n,cls){const e=skEl(cls,null,$("skfx"));e.style.left=n.x+"px";e.style.top=n.y+"px";e.style.setProperty("--c",n.tr.c);e.style.setProperty("--c2",n.tr.c2);return e}
-function skCharge(n){const R=n.key?1.25:1,D=n.key?2:1;for(let i=0;i<(n.key?36:22);i++){const e=skFxAt(n,"sks"),a=Math.random()*6.283,d=(90+Math.random()*90)*R,s=3+Math.random()*5;e.style.width=e.style.height=s+"px";e.style.margin=-s/2+"px";
+function skCharge(n){const R=n.key?1.25:1,D=n.key?1.77:1;for(let i=0;i<(n.key?36:22);i++){const e=skFxAt(n,"sks"),a=Math.random()*6.283,d=(90+Math.random()*90)*R,s=3+Math.random()*5;e.style.width=e.style.height=s+"px";e.style.margin=-s/2+"px";
   const an=e.animate([{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(.6)`,opacity:0},{opacity:1,offset:.45},{transform:"translate(0,0) scale(1.3)",opacity:.9}],{duration:(600+Math.random()*60)*D,delay:Math.random()*120*D,easing:"cubic-bezier(.55,0,1,.6)",fill:"both"});an.onfinish=()=>e.remove()}
  const r=skFxAt(n,"skw");r.animate([{transform:"scale(2.6)",opacity:0},{transform:"scale(.9)",opacity:.8}],{duration:620*D,easing:"ease-in"}).onfinish=()=>r.remove()}
 function skPop(n,lite){const R=n.key?1.25:1,Q=n.key?2:1;
@@ -3880,7 +3880,7 @@ const SKMS="skfin";/* sound played when a milestone charges and pops (null = ran
 function skGo(n,f){const B=S.sk=S.sk||{};if(n.busy)return;const r=B[n.id]||0;if(r>=n.mx)return;const el=n.el,g=SKGEN;
  if(r>0&&!f){B[n.id]=r+1;skDirty();save();try{head()}catch(e){}playBuf(skSnd(),.75);n.pp=1;skPaint(true);skPop(n,r+1<n.mx);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700);return}
  if(!f)SKPEND+=n.mx;n.busy=1;skPaint(true);if(n.key)playBuf(SKMS,1,1);else playBuf(skSnd(),.95);skCharge(n);
- setTimeout(()=>{const fin=()=>{n.busy=0;if(g!==SKGEN)return;if(f)SKRSV=Math.max(0,SKRSV-n.mx);else SKPEND=Math.max(0,SKPEND-n.mx);B[n.id]=n.mx;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n,n.mx>1);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)};fin();if(n.key&&g===SKGEN)skWave(n)},n.key?1280:640)}
+ setTimeout(()=>{const fin=()=>{n.busy=0;if(g!==SKGEN)return;if(f)SKRSV=Math.max(0,SKRSV-n.mx);else SKPEND=Math.max(0,SKPEND-n.mx);B[n.id]=n.mx;skDirty();save();try{head()}catch(e){}n.pp=1;skPaint(true);skPop(n,n.mx>1);setTimeout(()=>{n.pp=0;el.classList.remove("pop")},700)};fin();if(n.key&&g===SKGEN)skWave(n)},n.key?1130:640)}
 /* cheapest way to reach a locked skill: max out the connected skills above it, then take one rank of it */
 function skPlan(n){const B=S.sk||{},rk=m=>B[m.id]||0,go=m=>{if(!m.par.length||m.par.some(p=>rk(SKM[p])>=SKM[p].mx))return{cost:0,list:[]};let b=null;for(const p of m.par){const q=SKM[p],pl=go(q),c=pl.cost+q.mx-rk(q);if(!b||c<b.cost)b={cost:c,list:pl.list.concat([[q,q.mx-rk(q)]])}}return b},pl=go(n);return{cost:pl.cost+n.mx,list:pl.list}}
 let SKHL=null,SKRSV=0,SKGEN=0;
