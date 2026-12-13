@@ -4545,7 +4545,7 @@ function shopGot(it,t,sh){if(!sh)return toast(it.n+" added to your collection");
 function askBuy(html,yes){const o=$("cfm"),k=Math.min(innerWidth*.9/461,innerHeight*.78/330,1.5);o.querySelector(".cp").style.setProperty("--k",k);$("cft").innerHTML=html;o.classList.remove("hide");const off=()=>{o.classList.add("hide");$("cfy").onclick=$("cfn").onclick=o.onclick=null};$("cfn").onclick=()=>{playBuf("click",.6);off()};$("cfy").onclick=()=>{playBuf("click",.6);off();yes()};o.onclick=e=>{if(e.target===o)off()}}
 let BXOK=0;
 /* ===== BLACK MARKET: Crossout-style player market (simulated players, order books, price history) ===== */
-const MKTAX=.3;
+const MKTAX=.2;
 const MKX={tab:"b",cur:"cr",cat:"w",rar:-1,q:"",pg:0,it:null,sc:"d",qty:1,ct:"l",sort:0,own:0,sh:0,dt:{},dd:0},MKN=20,MKEXP=3*864e5,MKSL=3e5;
 const mkH=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return(h>>>0)/4294967296};
 const mkS=()=>{if(!S.mkt)S.mkt={o:[],h:[],c:{},id:0};return S.mkt};
