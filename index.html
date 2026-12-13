@@ -1984,6 +1984,10 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
 /* coins = gold, tokens = red */
 .mkw{--cc:#ffb02e}.mkw.tk{--cc:#ff4040}
 .mksv .ln{stroke:var(--cc)}.mksv .dt{fill:var(--cc)}.mksv .dt.o{stroke:var(--cc)}.mksv .hc{stroke:var(--cc)}.mkw.tk .mksv .bd{fill:rgba(255,120,120,.2)}.mkw.tk .mksv .bd2{fill:rgba(255,120,120,.35)}
+/* selected chip: green, thicker border (APK frame image tinted green) */
+.mkch.on::before{filter:hue-rotate(-85deg) saturate(2) brightness(1.45)!important}
+.mkch.on::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:3px solid transparent;border-image:var(--mk-frame) 48 stretch;filter:hue-rotate(-80deg) saturate(2.2) brightness(1.3)}
+.mkch.on:hover::before{filter:hue-rotate(-85deg) saturate(2) brightness(1.65)!important}
 </style></head>
 <body>
 <div id="rotm"><div class="ph"></div><b>ROTATE YOUR DEVICE</b><span>Forged Vanguards plays in landscape</span></div><div id="gband"><div class="bar"><span class="lv">Lv <span class="lvv"></span></span><span class="sp"></span><span class="cpills"></span></div><div id="gt"></div></div><main>
@@ -4565,7 +4569,7 @@ function mkTick(){const M=mkS(),now=Date.now();let ch=0;for(const o of M.o.slice
   ch+=f;if(o.q<1)M.o=M.o.filter(x=>x!==o)}
  if(ch){save();head()}return ch}
 /* ---------- drawing ---------- */
-const mkRar=it=>tier(it.cost),mkRC=["#9aa5b4","#2f8fff","#b05cff","#ff9a2e","#ff2a2a","#3dff7a"],mkTN={t:"Torso",l:"Legs",w:"Weapon",m:"Module"},mkKd=(k,it)=>k=="w"&&it&&it.drone?"Drone":mkTN[k],mkNH=(it,sh)=>sh?`<span class="rbw">Shiny</span> <span style="color:${mkRC[mkRar(it)]}">${it.n}</span>`:it.n;
+const mkRar=it=>tier(it.cost),mkRC=["#9aa5b4","#2f8fff","#b05cff","#ff9a2e","#ff2a2a","#3dff7a"],mkTN={t:"Torso",l:"Legs",w:"Weapon",m:"Module"},mkKd=(k,it)=>k=="w"&&it&&it.drone?"Drone":mkTN[k],mkNH=(it,sh)=>(sh?`<span class="rbw">Shiny</span> `:"")+`<span style="color:${mkRC[mkRar(it)]}">${it.n}</span>`;
 const mkIc=(k,i,sh)=>`<span class="mkic" data-mkc="${k}:${i}${sh?":1":""}">${ICO(k,K[k][i],!!sh,0)}</span>`,mkNm=(it,sh)=>(sh?"Shiny ":"")+it.n;
 const mkList=()=>{const a=[];const ks=MKX.cat=="all"?["w","t","l","m"]:MKX.cat=="d"?["w"]:[MKX.cat],q=MKX.q.trim().toLowerCase();for(const k of ks)K[k].forEach((it,i)=>{if(!it||it.gone||!it.n)return;if(MKX.cat=="d"&&!it.drone)return;if(MKX.cat=="w"&&it.drone)return;if(MKX.sh&&!canSh(k,i))return;if(MKX.rar>=0&&mkRar(it)!=MKX.rar)return;if(q&&!it.n.toLowerCase().includes(q))return;if(MKX.own&&!mkOwnC(k,i,MKX.sh).length)return;a.push([k,i])});
  const fr=([k,i])=>mkFair(k,i,MKX.cur);a.sort(MKX.sort==0?(x,y)=>mkH(y[0]+y[1]+"pop")-mkH(x[0]+x[1]+"pop"):MKX.sort==1?(x,y)=>fr(x)-fr(y):MKX.sort==2?(x,y)=>fr(y)-fr(x):(x,y)=>K[x[0]][x[1]].n.localeCompare(K[y[0]][y[1]].n));return a};
