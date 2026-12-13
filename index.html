@@ -1960,6 +1960,12 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
 .mkp::before{filter:hue-rotate(-75deg) saturate(2.2) brightness(1.1)}.mkp.o::before{filter:hue-rotate(-165deg) saturate(2.2) brightness(1.25)}
 .mkbt{font-size:26px;min-width:320px;padding:18px 40px}.mkbt.sm{font-size:16px;min-width:0;padding:10px 20px}
 .mkflt .mkch{padding:10px 14px;font-size:14px}.mkflt{gap:5px}.mkit .mkch{font-size:14px;padding:8px 14px}.mkit .mkch.sc{font-size:15px}.mkit .mkbt{font-size:24px;padding:12px 40px;min-width:280px}.mkit .mkbt.sm{font-size:16px}.mkit{gap:6px}
+/* browse list: 2 columns x 4 rows = 8 items per page */
+.mkrows.b{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.mkrows.b .mkr{grid-template-columns:64px minmax(0,1fr) 132px 132px;gap:6px;padding:0 10px 0 12px;height:86px}
+.mkrows.b .mkic{width:60px;height:56px;margin-left:2px}.mkrows.b .mkic img,.mkrows.b .mkic svg{max-width:58px;max-height:52px}
+.mkrows.b .mkn b{font-size:18px;line-height:1.1;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mkrows.b .mkn i{font-size:12px}
+.mkrows.b .mkp{flex-direction:column;gap:0;height:68px;font-size:21px;justify-content:center;line-height:1.05}.mkrows.b .mkp span{display:flex;gap:5px;align-items:center;white-space:nowrap}.mkrows.b .mkp small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}.mkrows.b .mkc{height:17px}
 </style></head>
 <body>
 <div id="rotm"><div class="ph"></div><b>ROTATE YOUR DEVICE</b><span>Forged Vanguards plays in landscape</span></div><div id="gband"><div class="bar"><span class="lv">Lv <span class="lvv"></span></span><span class="sp"></span><span class="cpills"></span></div><div id="gt"></div></div><main>
@@ -4547,14 +4553,14 @@ const mkList=()=>{const a=[];const ks=MKX.cat=="all"?["w","t","l","m"]:[MKX.cat]
  const fr=([k,i])=>mkFair(k,i,MKX.cur);a.sort(MKX.sort==0?(x,y)=>mkH(y[0]+y[1]+"pop")-mkH(x[0]+x[1]+"pop"):MKX.sort==1?(x,y)=>fr(x)-fr(y):MKX.sort==2?(x,y)=>fr(y)-fr(x):(x,y)=>K[x[0]][x[1]].n.localeCompare(K[y[0]][y[1]].n));return a};
 const mkChip=(t,on,a,c)=>`<button type="button" class="mkch${on?" on":""}" data-mk="${a}"${c?` style="--dc:${c}"`:""}>${t}</button>`;
 function mkBar(){return `<div class="mktabs">${mkChip("Parts",MKX.tab=="b","tab:b")}${mkChip("My offers ("+mkS().o.length+")",MKX.tab=="o","tab:o")}${mkChip("History",MKX.tab=="h","tab:h")}<span class="mkcu">${mkChip(mkCI("cr")+" Coins",MKX.cur=="cr","cur:cr")}${mkChip(mkCI("tk")+" Tokens",MKX.cur=="tk","cur:tk")}</span></div>`}
-function mkBrowse(){const L=mkList(),pp=4,np=Math.max(1,Math.ceil(L.length/pp));MKX.pg=Math.min(MKX.pg,np-1);const pg=L.slice(MKX.pg*pp,MKX.pg*pp+pp),c=MKX.cur;
+function mkBrowse(){const L=mkList(),pp=8,np=Math.max(1,Math.ceil(L.length/pp));MKX.pg=Math.min(MKX.pg,np-1);const pg=L.slice(MKX.pg*pp,MKX.pg*pp+pp),c=MKX.cur;
  const sh=MKX.sh,rows=pg.map(([k,i])=>{const it=K[k][i],b=mkBook(k,i,c,sh),ls=mkLowS(b),hb=mkHighB(b),sq=b.sell.reduce((a,x)=>a+x.q,0),bq=b.buy.reduce((a,x)=>a+x.q,0),ow=mkOwnC(k,i,sh).length,r=mkRar(it);
-  return `<div class="mkr" data-mk="item:${k}:${i}:${sh}" style="--dc:${sh?"#ffd23a":mkRC[r]}">${mkIc(k,i,sh)}<div class="mkn"><b>${mkNm(it,sh)}</b><i>${TN[r]} · ${mkTN[k]}${ow?` · You own ${ow}`:""}</i></div>
-  <div class="mkq">${sq}</div><button type="button" class="mkp g" data-mk="qb:${k}:${i}" title="Buy now">${ls!=null?mkF(ls)+" "+mkCI(c):"—"}</button><div class="mkq">${bq}</div><button type="button" class="mkp o" data-mk="qs:${k}:${i}" title="Sell now">${hb!=null?mkF(hb)+" "+mkCI(c):"—"}</button></div>`}).join("");
+  return `<div class="mkr" data-mk="item:${k}:${i}:${sh}" style="--dc:${sh?"#ffd23a":mkRC[r]}">${mkIc(k,i,sh)}<div class="mkn"><b>${mkNm(it,sh)}</b><i>${TN[r]}${MKX.cat=="all"?" "+mkTN[k]:""}${ow?` · x${ow}`:""}</i></div>
+  <button type="button" class="mkp g" data-mk="qb:${k}:${i}" title="Buy now: ${sq} on sale"><small>Buy</small><span>${ls!=null?mkF(ls)+" "+mkCI(c):"—"}</span></button><button type="button" class="mkp o" data-mk="qs:${k}:${i}" title="Sell now: ${bq} buy orders"><small>Sell</small><span>${hb!=null?mkF(hb)+" "+mkCI(c):"—"}</span></button></div>`}).join("");
  const cats=[["w","Weapons"],["t","Torsos"],["l","Legs"],["m","Modules"],["all","All"]];
  return mkBar()+`<div class="mkflt"><input class="mkin" id="mkq" type="text" placeholder="Search items..." value="${MKX.q.replace(/"/g,"&quot;")}" maxlength="30">${cats.map(([v,n])=>mkChip(n,MKX.cat==v,"cat:"+v)).join("")}${mkChip("Shiny",MKX.sh,"shn:1","#ffd23a")}${mkChip("Owned",MKX.own,"own:1")}</div>
  <div class="mkflt">${mkChip("Any",MKX.rar<0,"rar:-1")}${TN.slice(0,5).map((n,r)=>mkChip(n,MKX.rar==r,"rar:"+r,mkRC[r])).join("")}<span class="mkso">Sort ${["Popular","Price ▲","Price ▼","Name"].map((n,j)=>mkChip(n,MKX.sort==j,"sort:"+j)).join("")}</span></div>
- <div class="mkth"><span>Item</span><span>Sell offers</span><span>Buy now</span><span>Buy orders</span><span>Sell now</span></div><div class="mkrows">${rows||'<div class="mkem">No items match.</div>'}</div>
+ <div class="mkrows b">${rows||'<div class="mkem">No items match.</div>'}</div>
  <div class="mkpg">${mkChip("◀",0,"pg:-1")}<span>${MKX.pg+1} / ${np}</span>${mkChip("▶",0,"pg:1")}<span class="mkfn">${L.length} items · ${MKTAX*100}% tax on sales</span></div>`}
 function mkChart(sr,qty){const W=760,H=160,L=62,R=8,T=8,B=22,pw=W-L-R,ph=H-T-B,ys=sr.map(x=>x.lo*qty).concat(sr.map(x=>x.hi*qty)),mn=Math.min(...ys),mx=Math.max(...ys),pad=(mx-mn)*.08||1,lo=mn-pad,hi=mx+pad,X=j=>L+pw*j/(sr.length-1),Y=v=>T+ph*(1-(v-lo)/(hi-lo));
  let g="";for(let j=0;j<=5;j++){const v=lo+(hi-lo)*j/5,y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="gl"/><text x="${L-5}" y="${y+4}" text-anchor="end" class="gt">${v>=100||hi-lo>=6?mkF(v):v.toFixed(1)}</text>`}
