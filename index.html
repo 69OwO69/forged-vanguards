@@ -1177,9 +1177,9 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 /* ---------- Christmas event screen: the campaign mission panel (APK frame, rows, buttons) tinted red / green ---------- */
 #xmx{--G:min(calc(100vw/1280),calc(100vh/720));position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;font-family:ACE,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 48%,#0b4d0b 0%,#042106 42%,#010602 100%);overflow:hidden;user-select:none;-webkit-user-select:none}
 #xmx[hidden]{display:none}
-#xmx:not([hidden]){animation:xmfi 3s ease-out both}@keyframes xmfi{from{opacity:0}to{opacity:1}}
+
 #xmx::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
-#xmx canvas{background:none!important;border-radius:0!important;box-shadow:none!important}#xmx #xmbg0{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#xmx canvas{background:none!important;border-radius:0!important;box-shadow:none!important}#xmx #xmbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#xmx #xmbg0{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #xmx button{font-family:inherit;color:inherit}
 #xmx .gmhd{position:relative;z-index:2;flex:none;height:calc(var(--G)*92);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--G)*28)}
 #xmx .gmback{height:calc(var(--G)*50);padding:0 calc(var(--G)*20) 0 calc(var(--G)*12);display:flex;align-items:center;gap:calc(var(--G)*8);border:calc(var(--G)*2) solid #1c8a1c;border-radius:calc(var(--G)*8);background:linear-gradient(#082e0b,#021204);color:#ffd9d9;font-size:calc(var(--G)*20);cursor:pointer;transition:filter .12s}
@@ -1229,6 +1229,12 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 #xmx .gmau{background:radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.4),transparent 70%)}
 #xmx .gmfb.off{cursor:not-allowed}
 #xmx .gmfb{display:flex;align-items:center;justify-content:center}#xmx .gmfb img{height:56%;width:auto;pointer-events:none;filter:invert(1)}#xmx .gmfb:disabled{cursor:not-allowed;filter:saturate(.7) brightness(.8)}#xmx .gmfb:disabled:hover{transform:none;filter:saturate(.7) brightness(.8)}
+#xmx .xmsh{position:relative;z-index:1;flex:1;min-height:0;margin:0 calc(var(--G)*28) calc(var(--G)*20)}
+#xmx .xmgr{position:absolute;left:calc(var(--G)*20);right:calc(var(--G)*20);top:calc(var(--G)*58);bottom:calc(var(--G)*20);display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:calc(var(--G)*12)}
+#xmx .xmit{height:auto;min-height:0;gap:calc(var(--G)*6)}
+#xmx .xmit b{font-size:calc(var(--G)*64);color:#9fe8b4;opacity:.7}
+#xmx .xmit small{font-size:calc(var(--G)*14);letter-spacing:.2em}
+#xmx .xmit span{font-size:calc(var(--G)*20)}#xmx .xmit span img{height:calc(var(--G)*26)}
 #xmx .gmc img{height:calc(var(--G)*18);width:auto}
 /* ---------- God Mode Reborn full screen ---------- */
 #gmx{--G:min(calc(100vw/1280),calc(100vh/720));position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;font-family:ACE,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 48%,#4d0b0b 0%,#210406 42%,#060102 100%);overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -6347,13 +6353,9 @@ ${b(160,104,"#d3202c")}${b(132,136,"#fff")}${b(190,138,"#ffd24a")}${b(112,206,"#
 <polygon points="160,6 168,30 194,30 173,45 181,70 160,55 139,70 147,45 126,30 152,30" fill="#ffd24a" stroke="#fff" stroke-width="2"/>
 ${gift(52,326,52,40,"#d3202c","#fff")}${gift(218,322,56,44,"#1f9a4d","#d3202c")}${gift(112,340,40,28,"#fff","#d3202c")}</svg>`}
 function xmUI(){const x=$("xmx");
- x.innerHTML=`<div class="gmhd"><button type="button" class="gmback" data-back="1"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>BACK</button>
-<div class="gmtl"><small>SEASONAL EVENT</small><b>CHRISTMAS EVENT</b></div><div class="gmtm" id="xmen">${xmEnds()}</div></div>
-<div class="gmmn"><div class="gmL"><div class="gmk"><small>GIFTS OPENED</small><b>0</b><i>/ 4</i><div class="gmpb"><u style="width:0%"></u></div></div>
-<div class="gmk"><small>REWARDS</small><div class="gmst"><span class="xmr"><img alt="" src="${MQA.gold}">0</span><span class="xmr"><img alt="" src="${MQA.tok}">0</span></div><i>COMING SOON</i></div></div>
-<div class="gmbs"><div class="gmau"></div>${xmTree()}<canvas id="xmbg"></canvas></div>
-<div class="gmR"><button type="button" class="gmfb" disabled>LOCKED</button><p>COMING SOON</p><p class="s">CHECK BACK BEFORE CHRISTMAS</p></div></div>
-<div class="gmtr"><i class="gmfr"></i><i class="gmbg2"></i><i class="gmbgd"></i><i class="gmbg"></i><b class="gmnm">CHRISTMAS GIFTS</b><div class="gmbd"><p class="gmin">FOUR GIFTS UNDER THE TREE · MORE SOON</p><div class="gmtt"><b>EVENT REWARDS</b><span>coming soon</span></div><div class="gmcs">${[1,2,3,4].map(n=>`<div class="gmc"><b>${n}</b><small>GIFT</small><span><img alt="" src="${MQA.gold}">?</span><span><img alt="" src="${MQA.tok}">?</span></div>`).join("")}</div></div></div>`}
+ x.innerHTML=`<canvas id="xmbg"></canvas><div class="gmhd"><button type="button" class="gmback" data-back="1"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>BACK</button>
+<div class="gmtl"><small>SEASONAL EVENT</small><b>CHRISTMAS SHOP</b></div><div class="gmtm" id="xmen">${xmEnds()}</div></div>
+<div class="xmsh"><i class="gmfr"></i><i class="gmbg2"></i><i class="gmbgd"></i><i class="gmbg"></i><b class="gmnm">GIFT SHOP</b><div class="xmgr">${[1,2,3,4,5,6,7,8].map(()=>`<div class="gmc xmit"><b>?</b><small>COMING SOON</small><span><img alt="" src="${MQA.gold}">?</span><span><img alt="" src="${MQA.tok}">?</span></div>`).join("")}</div></div>`}
 function xmLoop(){const x=$("xmx"),c=$("xmbg");if(!x||x.hidden||!c){XM.run=0;return}
  const dp=Math.min(2,devicePixelRatio||1),r=c.getBoundingClientRect(),w=Math.max(10,Math.round(r.width*dp)),h=Math.max(10,Math.round(r.height*dp));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
  const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);while(XM.fl.length<60)XM.fl.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.0006+Math.random()*.0016,s:Math.random()*6.3});
