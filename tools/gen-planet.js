@@ -30,14 +30,17 @@ const R=await p.evaluate(({CFG,PLN,PW})=>{
   const lMatch=(l,A)=>{const ty=l.mag&&(l.mag.ty==="heat"?"fire":l.mag.ty||"phys");return ty===A?1000:(A==="phys"&&!l.mag?500:0)};
   const tPool=T.map((t,i)=>i).filter(i=>T[i]&&!T[i].gone&&!T[i].mythic&&!T[i].secret&&(T[i].cost||0)>0&&ART.t[i]&&ART.t[i].sl&&ART.t[i].sl.length==6);
   const lPool=L.map((t,i)=>i).filter(i=>L[i]&&!L[i].gone&&!L[i].mythic&&!L[i].secret&&(L[i].cost||0)>0&&ART.l[i]);
+  /* a torso belongs to an archetype by its resistance (rf heat, re energy, rp physical); unresisted torsos by their stat skew */
+  const tAllowed=(t,A)=>{const r={fire:t.rf||0,energy:t.re||0,phys:t.rp||0},mx=Math.max(r.fire,r.energy,r.phys);if(mx>0)return r[A]===mx;if(A==='fire')return t.hc/(t.hp||1)>=.26;if(A==='energy')return (t.encap||t.en*2)/(t.hp||1)>=.27;return t.hc/(t.hp||1)<.26&&(t.encap||t.en*2)/(t.hp||1)<.27};
   const lastT=[],lastL=[];
   const pickBy=(pool,arr,c,sc,K,hist)=>{let cand=pool.filter(x=>arr[x].cost>=c*.55&&arr[x].cost<=c*1.5&&!hist.slice(-3).includes(x));if(cand.length<3)cand=pool.filter(x=>Math.abs(arr[x].cost-c)<=Math.max(150,c*.8)&&!hist.slice(-3).includes(x));if(!cand.length)cand=pool;cand.sort((a,b)=>sc(arr[b])-sc(arr[a]));const x=cand[rnd(Math.min(K,cand.length))];hist.push(x);return x};
   const build=(i,key,k,last)=>{let d;for(let tries=0;tries<40;tries++){d=JSON.parse(JSON.stringify(CAMPD[key]));const A=ARCH(i),lv=lvAt(i)+(MIS[i].boss?3:0),c=cT(i)*(MIS[i].boss?1.25:1)*(k==last?1:.85);
-    d.t={id:pickBy(tPool,T,c,tScore[A],4,lastT),lv,sh:false};const lp=lPool.filter(x=>lMatch(L[x],A)>=1000).sort((a,b)=>Math.abs(L[a].cost-c)-Math.abs(L[b].cost-c));/* legs must match the archetype, whatever their price */let lid;if(lp.length){const cand=lp.filter(x=>!lastL.slice(-2).includes(x));lid=pick((cand.length?cand:lp).slice(0,3));lastL.push(lid)}else lid=pickBy(lPool,L,c,l=>lMatch(l,A)+(l.hp||0)/10,4,lastL);d.l={id:lid,lv,sh:false};
+    const tp=tPool.filter(x=>tAllowed(T[x],A));d.t={id:pickBy(tp.length>=3?tp:tPool,T,c,tScore[A],4,lastT),lv,sh:false};const lp=lPool.filter(x=>lMatch(L[x],A)>=1000).sort((a,b)=>Math.abs(L[a].cost-c)-Math.abs(L[b].cost-c));/* legs must match the archetype, whatever their price */let lid;if(lp.length){const cand=lp.filter(x=>!lastL.slice(-2).includes(x));lid=pick((cand.length?cand:lp).slice(0,3));lastL.push(lid)}else lid=pickBy(lPool,L,c,l=>lMatch(l,A)+(l.hp||0)/10,4,lastL);d.l={id:lid,lv,sh:false};
     /* guns come in matching pairs (same gun on each side): one pair on top, two pairs on the sides; at most one pair may use rockets/ammo, and heat mechs prefer guns that add heat */
     d.w={};const used=new Set();const near=(cl,noAmmo)=>{let cc=wPool[A][cl].filter(x=>!used.has(x)&&!(noAmmo&&(W[x].ra||W[x].am))).sort((a,b)=>Math.abs(W[a].cost-c)-Math.abs(W[b].cost-c)).slice(0,10);if(A==="fire"){const h=cc.filter(x=>W[x].hd>0||/flame|heat|burn|fire|inferno|lava|magma/i.test(W[x].n));if(h.length>=2)cc=h}const x=pick(cc.length?cc:wPool[A][cl]);used.add(x);return x};
     const pair=(s0,s1,cl,noAmmo)=>{const id=near(cl,noAmmo);d.w[s0]={id,lv,sh:false};d.w[s1]={id,lv,sh:false}};
-    const nTop=i>=18,nSide=i>=8?2:1;if(nTop)pair(0,1,"t",true);pair(2,3,"s",false);if(nSide==2)pair(4,5,"s",true);
+    /* never more than four guns (two pairs) so the torso stays readable: one side pair early, two side pairs mid planet, top pair + side pair late */
+    if(i>=25){pair(0,1,"t",true);pair(2,3,"s",false)}else{pair(2,3,"s",false);if(i>=8)pair(4,5,"s",true)}
     d.p={hp:100,dmg:100,hc:100,cool:100,en:100,enr:100};d.m=(d.m||[]).filter(x=>x&&M[x.id]);d.m.forEach(x=>x.lv=Math.min(lv,10));d.name=undefined;d.arch=A;
     /* feasibility: the two costliest guns must fit the energy pool and the heat capacity */
     const e=specMech(d),ws=e.weps.filter(w=>!w.drone).slice().sort((a,b)=>(b.en||0)-(a.en||0)),en2=(ws[0]?ws[0].en:0)+(ws[1]?ws[1].en:0),ht2=e.weps.map(w=>w.ht||0).sort((a,b)=>b-a).slice(0,2).reduce((x,y)=>x+y,0);
