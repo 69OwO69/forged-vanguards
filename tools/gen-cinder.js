@@ -21,12 +21,13 @@ const RES={A:{P:[114],H:[115],E:[116],all:98},B:{P:[172],H:[171],E:[173],all:168
 const MODS={A:{E:[98,116,203,202,192,211,216,78,174,9],H:[98,115,203,189,165,174,151,211,9],P:[98,114,203,203,213,165,218,9]},
  B:{E:[168,173,204,204,210,212,250,78,218,17],H:[168,171,204,204,214,212,209,219,253,9],P:[168,172,204,204,204,213,216,211,208,9]},
  C:{E:[255,232,268,268,282,279,215,284,283,18],H:[255,268,268,284,281,279,282,283,252,9],P:[255,234,268,268,284,283,282,215,279,9]}};
+const NAMES=["Ashjaw", "Cinderback", "Slagfist", "Emberclaw", "Kilnhead", "Soothide", "Magmaw", "Pyrebolt", "Smelter", "Ironwick", "Scorchling", "Blazetooth", "Charhound", "Cokeback", "Flarewing", "Furnaceman", "Gritfire", "Hearthguard", "Ingot", "Kindler", "Lavabrute", "Moltenjaw", "Ovenfist", "Pitcrawler", "Quenchbot", "Rustflare", "Sparkjaw", "Tempering", "Vulcanite", "Welder", "Ashwalker", "Brandmark", "Coalheart", "Draffhound", "Emberjack", "Firebrand", "Glowrider", "Hotshot", "Infernus", "Jetstack", "Kilnbreaker", "Lavaback", "Moltmaw", "Nightforge", "Obsidian", "Pyroclaw", "Redhot", "Slagrunner", "Torchbearer", "Underfire", "Venthead", "Wildfire"];
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const P0=JSON.parse(fs.readFileSync(path.join(root,'tools/planet2.json')));const IDS=P0.missions.map(m=>m.id);
 (async()=>{const b=await chromium.launch();const p=await b.newPage();
 await p.goto('file://'+root+'/index.html');await p.waitForTimeout(3500);
-const out=await p.evaluate(({TYPES,WAVES,BOSS,TOR,LEG,GUN,DRONE,HOOK,MODS,rngSrc,IDS})=>{
- const rng=eval(rngSrc);const G=(id,lv)=>({id,lv,sh:false});const designs={},info=[];const hist={E:[],H:[],P:[]};
+const out=await p.evaluate(({TYPES,WAVES,BOSS,TOR,LEG,GUN,DRONE,HOOK,MODS,rngSrc,IDS,NAMES})=>{
+ const rng=eval(rngSrc);const G=(id,lv)=>({id,lv,sh:false});const designs={},info=[];let nameIx=0;const hist={E:[],H:[],P:[]};
  const pick=(arr,r,h)=>{const c=arr.filter(x=>!h.slice(-2).includes(x));const a=c.length?c:arr;return a[Math.floor(r()*a.length)]};
  for(let i=0;i<35;i++){const boss=BOSS[i],n=WAVES[i],s=i/34;
   for(let k=0;k<n;k++){const last=k==n-1,isB=!!boss&&last,r=rng(i*31+k+7);
@@ -50,12 +51,13 @@ const out=await p.evaluate(({TYPES,WAVES,BOSS,TOR,LEG,GUN,DRONE,HOOK,MODS,rngSrc
    const di=Math.min(DRONE[ty].length-1,Math.floor(ss*DRONE[ty].length*1.05)),hi=Math.min(HOOK[ty].length-1,Math.floor(ss*HOOK[ty].length*1.05));
    w[6]=G(DRONE[ty][di],lv);w[7]=G(HOOK[ty][hi],lv);
    let mods=MODS[tier][ty].slice();
+   if(tier=='C'&&ty=='H'&&!isB&&T!=89&&T!=83){const j=mods.indexOf(252);if(j>=0)mods[j]=235}/* late heat mechs get the +20 fire negator unless the torso already carries 20+ */
    if(isB&&i==27){mods[0]=230;mods[1]=229}
    if(isB&&i==20){mods=[230,228,204,204,209,212,250,218,17,213]}
    if(isB&&i==13){mods=MODS.B.H.slice()}
    if(tier=='B'&&i>=17&&!isB){const j=mods.indexOf(204);if(j>=0)mods[j]=268}
    if(isB&&i==34){mods=[168,235,268,268,284,281,277,214,283,9]}
-   const d={t:G(T,lv),l:G(lg,lv),w,m:mods.map(x=>G(x,10)),p:{hp:100,dmg:100,hc:100,cool:100,en:100,enr:100},name:''};
+   const d={t:G(T,lv),l:G(lg,lv),w,m:mods.map(x=>G(x,10)),p:{hp:100,dmg:100,hc:100,cool:100,en:100,enr:100},name:isB?'':NAMES[nameIx++]};
    if(i<2){d.p.dmg=85;d.p.hp=90}
    // feasibility: drop to cheaper pair if guns cost too much
    const hasA=Object.values(w).some(x=>W[x.id].am),hasR=Object.values(w).some(x=>W[x.id].ra);
@@ -66,7 +68,7 @@ const out=await p.evaluate(({TYPES,WAVES,BOSS,TOR,LEG,GUN,DRONE,HOOK,MODS,rngSrc
    const key=k==n-1?String(IDS[i]):IDS[i]+':'+k;
    designs[key]=d;info.push({i,k,key,ty,tier,rar,T:T,L:lg,ok,hp:Math.round(e.hp),res:e.rs})}
  }
- return {designs,info}},{TYPES,WAVES,BOSS,TOR,LEG,GUN,DRONE,HOOK,MODS,IDS,rngSrc:'('+rng.toString()+')'});
+ return {designs,info}},{TYPES,WAVES,BOSS,TOR,LEG,GUN,DRONE,HOOK,MODS,IDS,NAMES,rngSrc:'('+rng.toString()+')'});
 const f=path.join(root,'tools/planet2.json');const P=JSON.parse(fs.readFileSync(f));
 P.designs=out.designs;P.missions.forEach((m,i)=>{m.waves=WAVES[i];m.boss=BOSS[i]?1:0});
 fs.writeFileSync(f,JSON.stringify(P));fs.writeFileSync('/tmp/work/cinder-info.json',JSON.stringify(out.info));
