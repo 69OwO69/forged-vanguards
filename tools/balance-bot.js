@@ -44,7 +44,7 @@ await p.evaluate(()=>{
 const meta=await p.evaluate(()=>({n:MIS.length,ids:MIS.map(m=>m.id),names:MIS.map(m=>m.n),waves:MIS.map((m,i)=>WV(i).length),bosses:MIS.map(m=>m.boss?1:0),keys:Object.keys(CAMPD).slice(0,80)}));
 /* round robin: every planet 1 mission enemy against every other (both sides), so each design gets a power score = its mean win rate against the whole field */
 const RR=await p.evaluate(({RUNS})=>{
-  const n=MIS.length,idx=[...Array(n).keys()].filter(i=>!MIS[i].swarm&&!MIS[i].fixed),mk=i=>mqEnemy(i,WV(i).length-1,0);
+  const n=MIS.length,idx=[...Array(n).keys()].filter(i=>!MIS[i].swarm),mk=i=>mqEnemy(i,WV(i).length-1,0);
   const W=Array.from({length:n},()=>Array(n).fill(null));
   for(const a of idx)for(const b of idx){if(a>=b)continue;let wa=0,t=0;for(let r=0;r<RUNS;r++){const first=r%2==0;const A=mk(a),Bm=mk(b);const res=first?__duel(A,Bm):__duel(Bm,A);const aw=first?res=="p":res=="e";const dr=res=="draw";wa+=dr?.5:aw?1:0;t++}W[a][b]=wa/t;W[b][a]=1-wa/t}
   const power=idx.map(a=>{let s=0,c=0;for(const b of idx)if(b!=a&&W[a][b]!=null){s+=W[a][b];c++}return [a,Math.round(100*s/c)]});
