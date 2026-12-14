@@ -1422,7 +1422,9 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 #battle{--kt:calc(100vw/800)}
 #battle .btt{position:absolute;z-index:20;pointer-events:none;top:calc(var(--kt)*102.5);width:calc(var(--kt)*226.5);height:calc(var(--kt)*166.35);visibility:hidden;transition:visibility 0s linear .366s}
 #battle .btt.on{visibility:visible;transition-delay:0s}
-#battle #bt1{left:calc(var(--kt)*-22.95)}#battle #bt2{right:calc(var(--kt)*-23.55)}
+#battle #bt1{left:calc(var(--kt)*-26.6)}#battle #bt2{right:calc(var(--kt)*-27.4)}
+/* the APK frames carry a slide-in tab and corner spikes that sit off-stage in the APK; on a wide screen they showed as dark slabs behind the card, so clip everything outside the frame body and sit the body flush with the screen edge (nothing of the HUD shows beside it) */
+#battle #bt1{clip-path:inset(0 0 0 calc(var(--kt)*26.6))}#battle #bt2{clip-path:inset(0 calc(var(--kt)*27.4) 0 0)}
 #battle .btt .bti{position:absolute;left:0;top:0;width:100%;height:100%;transition:transform .233s linear .133s}
 #battle .btt.l .bti{transform:translateX(calc(var(--kt)*-170))}#battle .btt.r .bti{transform:translateX(calc(var(--kt)*170))}
 #battle .btt.on .bti{transform:none;transition-delay:0s}
@@ -6080,7 +6082,7 @@ const T1=mkb("bt1","l"),T2=mkb("bt2","r");let hideT=0,sig1="",sig2="";
 const u=v=>`calc(var(--kt)*${(+v).toFixed(2)})`;
 const f=t=>`<span style="color:${t[0]}">${t[1]}</span>`;
 function fill(T,frame,rows){
-  const g=T.querySelector(".btg"),R=T.querySelector(".btr"),N=rows.filter(q=>q.k!="uses").length;let h="",ri=0;
+  const g=T.querySelector(".btg"),R=T.querySelector(".btr"),N=rows.length;let h="",ri=0;/* the uses pips take the top row of the frame */
   rows.forEach((r,i)=>{const n=N-ri;
     if(r.k=="uses"){for(let p=1;p<=5;p++){if(p>r.max)break;const used=p<=r.used;h+=`<img class="btp" src="${BTP[used?1:0]}" style="left:${u(65.5-23*(p-1)+OX-10)};top:${u(18.1+OY-10)}" alt="">`}return}
     ri++;if(r.ic)h+=`<img class="bti2" src="${BTI[r.ic]}" style="left:${u(-75.8+OX)};top:${u(ICY(n)+OY)}" alt="">`;
@@ -6139,11 +6141,11 @@ function rowsShd(m){const s=m.shd&&m.shd[0];if(!s)return null;const A=[];if(s.e)
 function rowsCool(m){const c=Math.max(0,Math.min(m.heat||0,m.cool||0));return{A:[{ic:"heatCooling",tx:`<span style="color:${ENG}">-${c}</span>`}],D:[]}}
 /* mine = the hovering owner is the player: left box = attacker (green, tab left), right box = defender (red, tab right); the enemy's weapon swaps them */
 /* the APK frames hold 6 rows at most: when a weapon has more, drop the target-resistance row first, then trim the tail */
-function fit(rows){const n=rows.filter(r=>r.k!="uses").length;if(n<=6)return rows;
+function fit(rows){const n=rows.length;if(n<=6)return rows;
   let o=rows.filter(r=>!(r.ic||"").startsWith("resist_")||r.ic=="resist_ignore");
-  while(o.filter(r=>r.k!="uses").length>6){let j=o.length-1;while(j>0&&o[j].k=="uses")j--;o.splice(j,1)}return o}
+  while(o.length>6){let j=o.length-1;while(j>0&&o[j].k=="uses")j--;o.splice(j,1)}return o}
 function show(own,r){
-  clearTimeout(hideT);if(r)r={A:fit(r.A),D:fit(r.D)};const N=x=>Math.max(1,Math.min(6,x.filter(q=>q.k!="uses").length));
+  clearTimeout(hideT);if(r)r={A:fit(r.A),D:fit(r.D)};const N=x=>Math.max(1,Math.min(6,x.length));
   if(!r||(!r.A.length&&!r.D.length)){hide();return}
   if(own=="p"){put(T1,2*N(r.A)-1,r.A);put(T2,11+2*N(r.D),r.D)}
   else{put(T1,12+2*N(r.D),r.D);put(T2,2*N(r.A),r.A)}}
