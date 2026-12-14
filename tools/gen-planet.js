@@ -4,7 +4,7 @@
    usage: NODE_PATH=$(npm root -g) node tools/gen-planet.js <planetNo 2..5> [out.json] */
 const {chromium}=require('playwright');const fs=require('fs');
 const PLN=+process.argv[2]||2,OUT=process.argv[3]||`tools/planet${PLN}.json`;
-const CFG={2:{name:"Cinder",ty:["fire"],lv:[10,25],id0:1000,names:["Ashen Trail","Slag Run","Kiln Watch","Ember Road","Smelter Gate","Furnace Line","Cinder Ridge","Magma Cut","Char Pit","Soot Yard","Brimstone Pass","Foundry Floor","Lava Bridge","Pyre Hill","Coal Depot","Blaze Row","Ignition Gate","Scorch Field","Molten Stair","Ash Cathedral","Heat Sink","Flare Station","Obsidian Gap","Thermal Vault","Burnout Line","Vent Crossing","Crucible","Searing Ridge","Inferno Lane","Pyroclast","Smolder Gate","Cauldron","Flashpoint","Emberfall","Cinder Throne"]},
+const CFG={2:{name:"Cinder",ty:["fire"],physAt:[3,7],physIdx:[20],lv:[10,25],id0:1000,names:["Ashen Trail","Slag Run","Kiln Watch","Ember Road","Smelter Gate","Furnace Line","Cinder Ridge","Magma Cut","Char Pit","Soot Yard","Brimstone Pass","Foundry Floor","Lava Bridge","Pyre Hill","Coal Depot","Blaze Row","Ignition Gate","Scorch Field","Molten Stair","Ash Cathedral","Heat Sink","Flare Station","Obsidian Gap","Thermal Vault","Burnout Line","Vent Crossing","Crucible","Searing Ridge","Inferno Lane","Pyroclast","Smolder Gate","Cauldron","Flashpoint","Emberfall","Cinder Throne"]},
  3:{name:"Glacier",ty:["phys","energy"],cd:1,lv:[18,32],id0:2000},4:{name:"Nyx",ty:["energy"],lv:[26,40],id0:3000},5:{name:"Vanta",ty:["fire","energy","phys"],lv:[34,50],id0:4000}}[PLN];
 (async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
 await p.goto('file:///home/claude/forged-vanguards/index.html');await p.waitForTimeout(3500);
@@ -20,21 +20,28 @@ const R=await p.evaluate(({CFG,PLN,PW})=>{
   const tr=i=>tier(W[i].cost||0);
   const n=35,keys=[];for(let i=0;i<n;i++){if(MIS[i].swarm)continue;const wv=WV(i);for(let k=0;k<wv.length;k++)keys.push([i,k,mqKey(i,k)])}
   const lvAt=i=>Math.round(CFG.lv[0]+(CFG.lv[1]-CFG.lv[0])*i/(n-1));
-  /* fresh torso + leg combos (not planet 1's): item cost follows the mission's place on the planet (100 -> 1900), torso picked for the theme (heat capacity + cooling for fire) */
+  /* every enemy is ONE archetype (heat / energy / physical): torso, legs and every gun belong to it, guns sit in a narrow cost band, and the build must be able to
+     fire its own guns (energy pool and heat capacity cover the two costliest guns). */
   const cT=i=>100+1800*Math.pow(i/(n-1),1.15);
-  const thm=t=>CFG.ty.includes("fire")?(t.hc||0)+3*(t.cool||0):CFG.ty.includes("energy")?(t.encap||t.en||0)+3*(t.en||0):(t.hp||0)/4;
+  const ARCH=i=>CFG.physAt&&(CFG.physAt.includes(i%10)||(CFG.physIdx||[]).includes(i))?"phys":CFG.ty[0]==="energy"?"energy":"fire";
+  const tyOf=w=>w.ty==="heat"?"fire":w.ty;
+  const wPool={};for(const A of ["fire","energy","phys"]){wPool[A]={s:[],t:[]};W.forEach((w,i)=>{if(!w||w.gone||w.drone||w.hook||w.chrg||w.mythic||w.melee||tyOf(w)!==A)return;wPool[A][cls(i)].push(i)})}
+  const tScore={fire:t=>(t.hc||0)+3*(t.cool||0),energy:t=>(t.encap||t.en||0)+3*(t.en||0),phys:t=>(t.hp||0)/3+(t.res||0)*40};
+  const lMatch=(l,A)=>{const ty=l.mag&&(l.mag.ty==="heat"?"fire":l.mag.ty||"phys");return ty===A?1000:(A==="phys"&&!l.mag?500:0)};
   const tPool=T.map((t,i)=>i).filter(i=>T[i]&&!T[i].gone&&!T[i].mythic&&!T[i].secret&&(T[i].cost||0)>0&&ART.t[i]&&ART.t[i].sl&&ART.t[i].sl.length==6);
   const lPool=L.map((t,i)=>i).filter(i=>L[i]&&!L[i].gone&&!L[i].mythic&&!L[i].secret&&(L[i].cost||0)>0&&ART.l[i]);
   const lastT=[],lastL=[];
   const pickBy=(pool,arr,c,sc,K,hist)=>{let cand=pool.filter(x=>arr[x].cost>=c*.55&&arr[x].cost<=c*1.5&&!hist.slice(-3).includes(x));if(cand.length<3)cand=pool.filter(x=>Math.abs(arr[x].cost-c)<=Math.max(150,c*.8)&&!hist.slice(-3).includes(x));if(!cand.length)cand=pool;cand.sort((a,b)=>sc(arr[b])-sc(arr[a]));const x=cand[rnd(Math.min(K,cand.length))];hist.push(x);return x};
-  const build=(i,key,k,last)=>{const d=JSON.parse(JSON.stringify(CAMPD[key]));const lv=lvAt(i)+(MIS[i].boss?3:0),c=cT(i)*(MIS[i].boss?1.25:1)*(k==last?1:.85);
-    d.t={id:pickBy(tPool,T,c,thm,5,lastT),lv,sh:false};d.l={id:pickBy(lPool,L,c,l=>(l.hp||0)+(l.s||0)*30,6,lastL),lv,sh:false};
-    d.w=d.w||{};const near=(cl)=>{const cc=pool[cl].slice().sort((a,b)=>Math.abs(W[a].cost-c)-Math.abs(W[b].cost-c)).slice(0,8);return pick(cc)};
-    for(const s of Object.keys(d.w)){const it=d.w[s],cl=+s<=1?"t":+s<=5?"s":+s;if(cl==="t"||cl==="s")it.id=near(cl);it.lv=lv}
-    /* later enemies always carry a full set of guns */
-    for(const s of [2,3,4,5])if(!d.w[s]&&i>=8)d.w[s]={id:near("s"),lv,sh:false};
-    for(const s of [0,1])if(!d.w[s]&&i>=18)d.w[s]={id:near("t"),lv,sh:false};
-    (d.m||[]).forEach(x=>x.lv=Math.min(lv,10));d.p={hp:100,dmg:100,hc:100,cool:100,en:100,enr:100};d.name=undefined;return d};
+  const build=(i,key,k,last)=>{let d;for(let tries=0;tries<40;tries++){d=JSON.parse(JSON.stringify(CAMPD[key]));const A=ARCH(i),lv=lvAt(i)+(MIS[i].boss?3:0),c=cT(i)*(MIS[i].boss?1.25:1)*(k==last?1:.85);
+    d.t={id:pickBy(tPool,T,c,tScore[A],4,lastT),lv,sh:false};d.l={id:pickBy(lPool,L,c,l=>lMatch(l,A)+(l.hp||0)/10,4,lastL),lv,sh:false};
+    d.w={};const near=cl=>{const cc=wPool[A][cl].slice().sort((a,b)=>Math.abs(W[a].cost-c)-Math.abs(W[b].cost-c)).slice(0,6);return pick(cc)};
+    const nTop=i>=18?2:i>=8?1:0,nSide=i>=8?4:3;
+    for(let s=0;s<nTop;s++)d.w[s]={id:near("t"),lv,sh:false};for(let s=2;s<2+nSide;s++)d.w[s]={id:near("s"),lv,sh:false};
+    d.p={hp:100,dmg:100,hc:100,cool:100,en:100,enr:100};d.m=(d.m||[]).filter(x=>x&&M[x.id]);d.m.forEach(x=>x.lv=Math.min(lv,10));d.name=undefined;d.arch=A;
+    /* feasibility: the two costliest guns must fit the energy pool and the heat capacity */
+    const e=specMech(d),ws=e.weps.filter(w=>!w.drone).slice().sort((a,b)=>(b.en||0)-(a.en||0)),en2=(ws[0]?ws[0].en:0)+(ws[1]?ws[1].en:0),ht2=e.weps.map(w=>w.ht||0).sort((a,b)=>b-a).slice(0,2).reduce((x,y)=>x+y,0);
+    if(en2<=(e.enCap||e.en)&&ht2<=e.hc*1.0)break}
+    return d};
   const mech=d=>{const e=specMech(d);pctMech(e,d.p);return e};
   const win=(d1,d2,N)=>{let w=0;for(let r=0;r<N;r++){const f=r%2==0;const A=mech(d1),Bm=mech(d2);const res=f?__duel(A,Bm):__duel(Bm,A);w+=res=="draw"?.5:(f?res=="p":res=="e")?1:0}return w/N};
   const out={missions:[],designs:{}};let prev=null;
