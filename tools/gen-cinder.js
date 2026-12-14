@@ -62,6 +62,10 @@ const out=await p.evaluate(({TYPES,WAVES,BOSS,TOR,LEG,GUN,DRONE,HOOK,MODS,rngSrc
    // feasibility: drop to cheaper pair if guns cost too much
    const hasA=Object.values(w).some(x=>W[x.id].am),hasR=Object.values(w).some(x=>W[x.id].ra);
    if(hasA)d.am=240;if(hasR)d.ra=240;
+   /* sanity: an energy mech must out-cap its heat, a heat mech its energy, a physical mech must carry a little more heat than energy; swap balance modules until it holds */
+   {const ENG=[189,209,252,282,208,210,212,279,211],HEAT=[213,214,284,151,215,216];const cEN=[213,215,214,284,218,283,219,250,253,281,78,151,216,217,277,273],cHE=[208,209,210,252,282,189,211,212,279,218,283,219];
+    const bad=()=>{const e0=specMech(d);return ty=='E'?e0.enCap<e0.hc*1.1:ty=='H'?e0.hc<e0.enCap*1.08:e0.hc<e0.enCap*1.03};
+    for(let it=0;it<(ty=="P"?1:5)&&bad();it++){const used=d.m.map(x=>x.id);const cnt=ty=='E'?cEN:cHE,boost=ty=='E'?ENG:HEAT;const j=d.m.findIndex(x=>cnt.includes(x.id));const nb=boost.find(x=>!used.includes(x));if(j<0||nb==null)break;d.m[j]=G(nb,10)}}
    const e=specMech(d);const gs=[0,1,2,3,4,5].map(x=>w[x]&&W[w[x].id]).filter(Boolean);
    const top2=(f)=>gs.map(f).sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b,0);
    const ok=top2(g=>g.en||0)<=e.enCap*.6&&top2(g=>g.ht||0)<=e.hc*.6;
