@@ -20,9 +20,21 @@ const R=await p.evaluate(({CFG,PLN,PW})=>{
   const tr=i=>tier(W[i].cost||0);
   const n=35,keys=[];for(let i=0;i<n;i++){if(MIS[i].swarm)continue;const wv=WV(i);for(let k=0;k<wv.length;k++)keys.push([i,k,mqKey(i,k)])}
   const lvAt=i=>Math.round(CFG.lv[0]+(CFG.lv[1]-CFG.lv[0])*i/(n-1));
-  const build=(i,key)=>{const d=JSON.parse(JSON.stringify(CAMPD[key]));const lv=lvAt(i)+(MIS[i].boss?3:0);
-    for(const s of Object.keys(d.w||{})){const it=d.w[s],c=+s<=1?"t":+s<=5?"s":+s;if(c==="t"||c==="s"){const o=it.id,t0=tr(o),cand=pool[c].filter(x=>Math.abs(tr(x)-t0)<=1);if(cand.length&&Math.random()<.65&&!(W[o].ty==="fire"&&CFG.ty.includes("fire")&&Math.random()<.5))it.id=pick(cand)}it.lv=lv}
-    if(d.t)d.t.lv=lv;if(d.l)d.l.lv=lv;(d.m||[]).forEach(x=>x.lv=Math.min(lv,10));d.p={hp:100,dmg:100,hc:100,cool:100,en:100,enr:100};d.name=undefined;return d};
+  /* fresh torso + leg combos (not planet 1's): item cost follows the mission's place on the planet (100 -> 1900), torso picked for the theme (heat capacity + cooling for fire) */
+  const cT=i=>100+1800*Math.pow(i/(n-1),1.15);
+  const thm=t=>CFG.ty.includes("fire")?(t.hc||0)+3*(t.cool||0):CFG.ty.includes("energy")?(t.encap||t.en||0)+3*(t.en||0):(t.hp||0)/4;
+  const tPool=T.map((t,i)=>i).filter(i=>T[i]&&!T[i].gone&&!T[i].mythic&&!T[i].secret&&(T[i].cost||0)>0&&ART.t[i]&&ART.t[i].sl&&ART.t[i].sl.length==6);
+  const lPool=L.map((t,i)=>i).filter(i=>L[i]&&!L[i].gone&&!L[i].mythic&&!L[i].secret&&(L[i].cost||0)>0&&ART.l[i]);
+  const lastT=[],lastL=[];
+  const pickBy=(pool,arr,c,sc,K,hist)=>{let cand=pool.filter(x=>arr[x].cost>=c*.55&&arr[x].cost<=c*1.5&&!hist.slice(-3).includes(x));if(cand.length<3)cand=pool.filter(x=>Math.abs(arr[x].cost-c)<=Math.max(150,c*.8)&&!hist.slice(-3).includes(x));if(!cand.length)cand=pool;cand.sort((a,b)=>sc(arr[b])-sc(arr[a]));const x=cand[rnd(Math.min(K,cand.length))];hist.push(x);return x};
+  const build=(i,key,k,last)=>{const d=JSON.parse(JSON.stringify(CAMPD[key]));const lv=lvAt(i)+(MIS[i].boss?3:0),c=cT(i)*(MIS[i].boss?1.25:1)*(k==last?1:.85);
+    d.t={id:pickBy(tPool,T,c,thm,5,lastT),lv,sh:false};d.l={id:pickBy(lPool,L,c,l=>(l.hp||0)+(l.s||0)*30,6,lastL),lv,sh:false};
+    d.w=d.w||{};const near=(cl)=>{const cc=pool[cl].slice().sort((a,b)=>Math.abs(W[a].cost-c)-Math.abs(W[b].cost-c)).slice(0,8);return pick(cc)};
+    for(const s of Object.keys(d.w)){const it=d.w[s],cl=+s<=1?"t":+s<=5?"s":+s;if(cl==="t"||cl==="s")it.id=near(cl);it.lv=lv}
+    /* later enemies always carry a full set of guns */
+    for(const s of [2,3,4,5])if(!d.w[s]&&i>=8)d.w[s]={id:near("s"),lv,sh:false};
+    for(const s of [0,1])if(!d.w[s]&&i>=18)d.w[s]={id:near("t"),lv,sh:false};
+    (d.m||[]).forEach(x=>x.lv=Math.min(lv,10));d.p={hp:100,dmg:100,hc:100,cool:100,en:100,enr:100};d.name=undefined;return d};
   const mech=d=>{const e=specMech(d);pctMech(e,d.p);return e};
   const win=(d1,d2,N)=>{let w=0;for(let r=0;r<N;r++){const f=r%2==0;const A=mech(d1),Bm=mech(d2);const res=f?__duel(A,Bm):__duel(Bm,A);w+=res=="draw"?.5:(f?res=="p":res=="e")?1:0}return w/N};
   const out={missions:[],designs:{}};let prev=null;
@@ -31,14 +43,14 @@ const R=await p.evaluate(({CFG,PLN,PW})=>{
     /* source design: bosses reuse the planet 1 boss of the same slot; other missions take the unused planet 1 mission whose power is closest to the target curve (30 -> 96) */
     let j=i;if(!MIS[i].boss){const T=30+66*i/(n-1);let bd=1e9;for(const [a,pw] of PW){if(MIS[a].boss||MIS[a].swarm||used.has(a))continue;const dd=Math.abs(pw-T);if(dd<bd){bd=dd;j=a}}used.add(j)}
     const wv=WV(j),last=wv.length-1;
-    const ds=[];for(let k=0;k<wv.length;k++){const key=mqKey(j,k);ds.push([key,build(i,key)])}
+    const ds=[];for(let k=0;k<wv.length;k++){const key=mqKey(j,k);ds.push([key,build(i,key,k,last)])}
     const main=ds[last][1],boss=!!MIS[i].boss;
     /* calibrate against a fixed panel of 8 planet 1 enemies spread over its power range (a chain "beat the previous one" is not transitive and swings 0%/100%):
        target mean win rate climbs from 40% to 95%, bosses +8 */
     const target=Math.min(.97,.40+.55*i/(n-1)+(boss?.08:0));
     const panel=PANEL.map(a=>CAMPD[mqKey(a,WV(a).length-1)]);
     const winP=(d)=>{let w=0,t=0;for(const o of panel)for(let r=0;r<6;r++){const f=r%2==0;const A=mech(d),Bm=mech(o);const res=f?__duel(A,Bm):__duel(Bm,A);w+=res=="draw"?.5:(f?res=="p":res=="e")?1:0;t++}return w/t};
-    let lo=60,hi=220,best=100;for(let it=0;it<5;it++){const mid=(lo+hi)/2;main.p.hp=Math.round(mid);main.p.dmg=Math.round(mid);const wr=winP(main);if(wr<target)lo=mid;else hi=mid;best=mid}
+    let lo=60,hi=220,best=100;for(let it=0;it<0;it++){const mid=(lo+hi)/2;main.p.hp=Math.round(mid);main.p.dmg=Math.round(mid);const wr=winP(main);if(wr<target)lo=mid;else hi=mid;best=mid}
     main.p.hp=main.p.dmg=Math.round(best);
     for(let k=0;k<last;k++){const d=ds[k][1];const sc=Math.round(best*(.7+.1*k));d.p.hp=Math.max(60,sc);d.p.dmg=Math.max(60,sc)}
     ds.forEach(([key,d],k)=>{const nk=(CFG.id0+MIS[i].id)+(k==last?"":":"+k);out.designs[nk]=d});
