@@ -3,11 +3,11 @@
    (approximate: no drones/teleports/stomps/boss phases, HP carries between waves). NO player market. Assumptions are printed in the report.
    usage: NODE_PATH=$(npm root -g) node tools/sim-player.js [hoursPerDay=2] [out.json] [seed=1] */
 const {chromium}=require('playwright');
-const HPD=+process.argv[2]||2,OUT=process.argv[3]||'/tmp/work/sim.json',SEED=+process.argv[4]||1;
+const U2=process.argv[5]=='u2',HPD=+process.argv[2]||2,OUT=process.argv[3]||'/tmp/work/sim.json',SEED=+process.argv[4]||1;
 (async()=>{const b=await chromium.launch();const p=await b.newPage();p.setDefaultTimeout(0);p.on('pageerror',e=>console.log('ERR',e.message));
 await p.goto('file:///home/claude/forged-vanguards/index.html');await p.waitForTimeout(3500);
 await p.exposeFunction('__log',s=>console.log(s));
-const R=await p.evaluate(async({HPD,SEED})=>{
+const R=await p.evaluate(async({HPD,SEED,U2})=>{
 const wl=document.getElementById("wl");if(wl)wl.remove();show("menu");
 let sa=SEED*7919;const rnd=()=>{sa|=0;sa=sa+0x6D2B79F5|0;let t=Math.imul(sa^sa>>>15,1|sa);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const rr=(a,b)=>a+rnd()*(b-a);
@@ -78,7 +78,7 @@ const fuseLeft=()=>{/* everything not in a build is fodder; duplicate/unused ite
   let f=0;for(const k of ["t","l","w","m"])for(const i of owned(k)){const keep=k=="t"||k=="l"?(used[k][i]?1:0):Math.min(P.own[k][i],used[k][i]||0);const spare=rar(k,i)>=3?0:P.own[k][i]-keep;if(spare>0){f+=spare*FUSEP[rar(k,i)];P.stats.fused+=spare;P.own[k][i]-=spare}}
   P.pool+=f};
 const spreadXP=()=>{if(P.pool<=0)return;const b=builds();/* pour fodder into the best build, round robin by next-level cost */
-  const best=P.best||b[0];const items=[["t",best.t.id],["l",best.l.id]];for(const s in best.w)items.push(["w",best.w[s].id]);best.m.slice(0,4).forEach(m=>items.push(["m",m.id]));
+  const items=[],seen=new Set();for(const best of b.filter(d=>d.v==0)){const add=(k,i)=>{if(!seen.has(k+i)){seen.add(k+i);items.push([k,i])}};add("t",best.t.id);add("l",best.l.id);for(const s in best.w)add("w",best.w[s].id);best.m.slice(0,4).forEach(m=>add("m",m.id))}
   let guard=0;while(P.pool>0&&guard++<400){let any=false;for(const [k,i] of items){const r=rar(k,i),x=P.xp[k][i]||0;if(x>=MAXP[r])continue;const nxt=cumP(r,lvOfP(r,x)+1)-x;const chunk=Math.min(Math.max(nxt,1),P.pool,Math.max(300,MAXP[r]*.04));P.xp[k][i]=x+chunk;P.pool-=chunk;any=true;if(P.pool<=0)break}if(!any)break}
   if(P.pool<1)P.pool=0;ver++;BC.ver=-1;/* levels changed */};
 const specB=d=>{const ds={t:d.t,l:d.l,w:d.w,m:d.m,p:d.p};const m=specMech(ds);return JSON.stringify(m)};
@@ -89,7 +89,7 @@ const PC={};
 const winP=(pl,i,df,N=8)=>{const bs=builds();let best={p:-1,a:null,d:null};bs.forEach(d=>{const ck=ver+"|"+d.a+d.v+"|"+key(pl,i,df);let v=PC[ck];if(v==null){let w=0;for(let n=0;n<N;n++)if(runMission(d,pl,i,df).win)w++;v=PC[ck]=w/N}if(v>best.p)best={p:v,a:d.a,d}});return best};
 /* ---- progression rules ---- */
 const cleared=(pl,i,df)=>!!P.cl[key(pl,i,df)];
-const unlocked=(pl,ix,df)=>{const m=MISS[pl][ix];if(pl==1&&!P.camp.has("24"))return false;if(df>0&&!cleared(pl,m.i,df-1))return false;if(m.side)return P.camp.has("4");if(m.prev==null)return true;return P.camp.has(pl+"/"+m.prev)};
+const unlocked=(pl,ix,df)=>{const m=MISS[pl][ix];if(pl==1&&!U2&&!P.camp.has("24"))return false;if(df>0&&!cleared(pl,m.i,df-1))return false;if(m.side)return P.camp.has("4");if(m.prev==null)return true;return P.camp.has(pl+"/"+m.prev)};
 const total=MISS[0].length+MISS[1].length;
 let bestOverall=null;
 const addDays=()=>{const day=Math.floor(P.min/(HPD*60));while(P.day<day){P.day++;if(P.day%5==0){const c=[0,0,0,0,0];for(const k of ['t','l','w','m'])for(const i of owned(k))c[rar(k,i)]+=P.own[k][i];(P.inv=P.inv||[]).push({day:P.day,c,boxes:P.stats.boxes,mythics:P.stats.mythics,legends:P.stats.legends,cr:P.cr,tk:P.tk})}P.cr+=6000;P.tk+=13;P.stats.quest++;if(P.day%7==0){P.cr+=21000;P.tk+=59}if(P.day%30==0){P.cr+=59000;P.tk+=165}}};
@@ -121,5 +121,5 @@ while(P.log.length<total*3&&P.day<MAXDAYS){iter++;
   if(P.day-lastDay>200){await __log("STALL at day "+P.day);break}
 }
 return{P:{day:P.day,hrs:+(P.min/60).toFixed(1),cr:P.cr,tk:P.tk,stats:P.stats,cleared:P.log.length,total:total*3,pl2:P.camp.has("24")},log:P.log,series:P.series,inv:P.inv,att:P.att,MISS:MISS.map(a=>a.map(m=>({i:m.i,n:m.n,boss:m.boss,r:m.r,nw:m.nw})))}
-},{HPD,SEED});
+},{HPD,SEED,U2});
 require('fs').writeFileSync(OUT,JSON.stringify(R));console.log(JSON.stringify(R.P));await b.close()})()
