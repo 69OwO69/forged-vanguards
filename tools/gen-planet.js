@@ -26,16 +26,19 @@ const R=await p.evaluate(({CFG,PLN,PW})=>{
   const mech=d=>{const e=specMech(d);pctMech(e,d.p);return e};
   const win=(d1,d2,N)=>{let w=0;for(let r=0;r<N;r++){const f=r%2==0;const A=mech(d1),Bm=mech(d2);const res=f?__duel(A,Bm):__duel(Bm,A);w+=res=="draw"?.5:(f?res=="p":res=="e")?1:0}return w/N};
   const out={missions:[],designs:{}};let prev=null;
-  const used=new Set();
+  const used=new Set();const PANEL=PW.slice().sort((x,y)=>x[1]-y[1]).filter((_,q,arr)=>q%Math.ceil(arr.length/8)==0).map(x=>x[0]);
   for(let i=0;i<n;i++){if(MIS[i].swarm)continue;
     /* source design: bosses reuse the planet 1 boss of the same slot; other missions take the unused planet 1 mission whose power is closest to the target curve (30 -> 96) */
     let j=i;if(!MIS[i].boss){const T=30+66*i/(n-1);let bd=1e9;for(const [a,pw] of PW){if(MIS[a].boss||MIS[a].swarm||used.has(a))continue;const dd=Math.abs(pw-T);if(dd<bd){bd=dd;j=a}}used.add(j)}
     const wv=WV(j),last=wv.length-1;
     const ds=[];for(let k=0;k<wv.length;k++){const key=mqKey(j,k);ds.push([key,build(i,key)])}
-    const main=ds[last][1],boss=!!MIS[i].boss,target=boss?.68:.55;
-    /* reference = previous mission's main enemy (mission 1: planet 1 Slag Crossing) */
-    const ref=prev||CAMPD[mqKey(14,WV(14).length-1)];
-    let lo=60,hi=220,best=100;for(let it=0;it<7;it++){const mid=(lo+hi)/2;main.p.hp=Math.round(mid);main.p.dmg=Math.round(mid);const wr=win(main,ref,24);if(wr<target)lo=mid;else hi=mid;best=mid}
+    const main=ds[last][1],boss=!!MIS[i].boss;
+    /* calibrate against a fixed panel of 8 planet 1 enemies spread over its power range (a chain "beat the previous one" is not transitive and swings 0%/100%):
+       target mean win rate climbs from 40% to 95%, bosses +8 */
+    const target=Math.min(.97,.40+.55*i/(n-1)+(boss?.08:0));
+    const panel=PANEL.map(a=>CAMPD[mqKey(a,WV(a).length-1)]);
+    const winP=(d)=>{let w=0,t=0;for(const o of panel)for(let r=0;r<6;r++){const f=r%2==0;const A=mech(d),Bm=mech(o);const res=f?__duel(A,Bm):__duel(Bm,A);w+=res=="draw"?.5:(f?res=="p":res=="e")?1:0;t++}return w/t};
+    let lo=60,hi=220,best=100;for(let it=0;it<5;it++){const mid=(lo+hi)/2;main.p.hp=Math.round(mid);main.p.dmg=Math.round(mid);const wr=winP(main);if(wr<target)lo=mid;else hi=mid;best=mid}
     main.p.hp=main.p.dmg=Math.round(best);
     for(let k=0;k<last;k++){const d=ds[k][1];const sc=Math.round(best*(.7+.1*k));d.p.hp=Math.max(60,sc);d.p.dmg=Math.max(60,sc)}
     ds.forEach(([key,d],k)=>{const nk=(CFG.id0+MIS[i].id)+(k==last?"":":"+k);out.designs[nk]=d});
