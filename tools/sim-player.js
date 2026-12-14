@@ -92,7 +92,7 @@ const cleared=(pl,i,df)=>!!P.cl[key(pl,i,df)];
 const unlocked=(pl,ix,df)=>{const m=MISS[pl][ix];if(pl==1&&!P.camp.has("24"))return false;if(df>0&&!cleared(pl,m.i,df-1))return false;if(m.side)return P.camp.has("4");if(m.prev==null)return true;return P.camp.has(pl+"/"+m.prev)};
 const total=MISS[0].length+MISS[1].length;
 let bestOverall=null;
-const addDays=()=>{const day=Math.floor(P.min/(HPD*60));while(P.day<day){P.day++;P.cr+=6000;P.tk+=13;P.stats.quest++;if(P.day%7==0){P.cr+=21000;P.tk+=59}if(P.day%30==0){P.cr+=59000;P.tk+=165}}};
+const addDays=()=>{const day=Math.floor(P.min/(HPD*60));while(P.day<day){P.day++;if(P.day%5==0){const c=[0,0,0,0,0];for(const k of ['t','l','w','m'])for(const i of owned(k))c[rar(k,i)]+=P.own[k][i];(P.inv=P.inv||[]).push({day:P.day,c,boxes:P.stats.boxes,mythics:P.stats.mythics,legends:P.stats.legends,cr:P.cr,tk:P.tk})}P.cr+=6000;P.tk+=13;P.stats.quest++;if(P.day%7==0){P.cr+=21000;P.tk+=59}if(P.day%30==0){P.cr+=59000;P.tk+=165}}};
 const spend=()=>{let changed=0;
   while(P.tk>=600){P.tk-=600;buyBox(MYTHBOX);P.stats.tkBoxes++;changed=1}
   while(P.cr>=10000){const n=Math.floor(P.cr/10000);P.cr-=n*10000;for(let q=0;q<n;q++)buyBox(BOX[1]);changed=1}
@@ -101,7 +101,7 @@ const spend=()=>{let changed=0;
 const fight=(pl,i,df,tag)=>{const m=MISS[pl].find(x=>x.i==i);const w=winP(pl,i,df,2);const d=w.d||builds()[0];const r=runMission(d,pl,i,df);const mins=.5+r.rounds*.25;P.min+=mins;P.stats.battles++;
   const ky=key(pl,i,df);const first=!cleared(pl,i,df);
   if(r.win){P.stats.wins++;const g=Math.round((first?m.r:Math.round(m.r/3))*DIFR[df]);P.cr+=g;if(first){P.tk+=5;P.cl[ky]={day:P.day,hrs:+(P.min/60).toFixed(1),arch:d.a,att:(P.att[ky]||0)+1,p:w.p};P.camp.add(pl+"/"+m.id);if(pl==0)P.camp.add(String(m.id));const ar=m.boss?ACH_RB2[df]:ACH_R2[df];P.cr+=ar.cr;P.tk+=ar.tk;P.stats.ach++;
-      P.log.push({pl,i,id:m.id,n:m.n,boss:m.boss,df,day:P.day,hrs:+(P.min/60).toFixed(1),arch:d.a,att:(P.att[ky]||0)+1,p:+w.p.toFixed(2),t:d.t.id,l:d.l.id});P.best=d;if(P.log.length%10==0)P.series.push({h:+(P.min/60).toFixed(1),n:P.log.length,day:P.day})}
+      P.log.push({pl,i,id:m.id,n:m.n,boss:m.boss,df,day:P.day,hrs:+(P.min/60).toFixed(1),arch:d.a,att:(P.att[ky]||0)+1,p:+w.p.toFixed(2),t:d.t.id,l:d.l.id,b:{t:[d.t.id,d.t.lv],l:[d.l.id,d.l.lv],w:Object.fromEntries(Object.entries(d.w).map(([k,v])=>[k,[v.id,v.lv]])),m:d.m.map(m=>[m.id,m.lv])},cr:P.cr});P.best=d;if(P.log.length%10==0)P.series.push({h:+(P.min/60).toFixed(1),n:P.log.length,day:P.day})}
     if(tag=="g")P.stats.grind++}
   else{P.stats.losses++;P.cr+=40;P.att[ky]=(P.att[ky]||0)+1}
   addDays();spend();return r.win};
@@ -120,6 +120,6 @@ while(P.log.length<total*3&&P.day<MAXDAYS){iter++;
   if(iter%200==0)await __log("iter "+iter+" day "+P.day+" cleared "+P.log.length+"/"+total*3+" cr "+P.cr+" tk "+P.tk+" boxes "+P.stats.boxes);
   if(stall>2200){await __log("STALL at day "+P.day);break}
 }
-return{P:{day:P.day,hrs:+(P.min/60).toFixed(1),cr:P.cr,tk:P.tk,stats:P.stats,cleared:P.log.length,total:total*3,pl2:P.camp.has("24")},log:P.log,series:P.series,att:P.att,MISS:MISS.map(a=>a.map(m=>({i:m.i,n:m.n,boss:m.boss,r:m.r,nw:m.nw})))}
+return{P:{day:P.day,hrs:+(P.min/60).toFixed(1),cr:P.cr,tk:P.tk,stats:P.stats,cleared:P.log.length,total:total*3,pl2:P.camp.has("24")},log:P.log,series:P.series,inv:P.inv,att:P.att,MISS:MISS.map(a=>a.map(m=>({i:m.i,n:m.n,boss:m.boss,r:m.r,nw:m.nw})))}
 },{HPD,SEED});
 require('fs').writeFileSync(OUT,JSON.stringify(R));console.log(JSON.stringify(R.P));await b.close()})()
