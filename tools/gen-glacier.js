@@ -30,8 +30,8 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
  const poolFor=(key,tk,r)=>{for(const d of [0,-1,1,-2,2,-3]){const k2=tk+d;if(k2<0||k2>4)continue;const a=wp[key+k2];if(a&&a.length)return a}return null};
  function sidekick(kind,lv,r,hpP,dmgP){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
    const tk=kind=='buggy'?0:1,t=kind=='buggy'?85:86,l=kind=='buggy'?54:55;
-   const g=pickP(wp['sP'+tk]||wp['sP0'],r,[]),dr=pickP(wp['dP0']||wp['dP1'],r,[]);const w={2:G(g,lv),4:G(g,lv),6:G(dr,lv)};/* slots 2 and 4 are the right and left side guns: always one of each */
-   return {t:G(t,lv),l:G(l,lv),w,m:[],p:{hp:hpP,dmg:dmgP,hc:100,cool:100,en:100,enr:100},name:kind=='buggy'?'Buggy':'Tank'}}
+   const g=pickP(wp['sP'+tk]||wp['sP0'],r,[]),dr=pickP(wp['dP0']||wp['dP1'],r,[]);const w={3:G(g,lv),5:G(g,lv),6:G(dr,lv)};/* slots 3 and 5 are the LOW front and back guns on a buggy/tank: always one of each, never the high ones */
+   return {t:G(t,lv),l:G(l,1),w,m:[],p:{hp:hpP,dmg:100,hc:100,cool:100,en:100,enr:100},name:kind=='buggy'?'Buggy':'Tank'}}
  function build(o){/* o: {ty,rar(0..4),lv,ngun,boss,seed,name} */
    const r=rng(o.seed);const ty=o.ty;let tk=o.rar;
    let tp=null;for(const d of [0,-1,1]){const a=tors[(tk+d)+ty];if(a&&a.length){tp=a;tk=tk+d;break}}
@@ -60,7 +60,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
  /* Glacier missions 1-13: planet 1's own enemies (same mix: torso family, gun layout, drone/hook), every item swapped for the same kind one or two rarities up */
  function upgrade(d,i,k,r){
    const side=d.t.id==85||d.t.id==86;const lvn=Math.round(10+10*i/12);
-   if(side){d.p.hp=Math.round(130+50*i/12);d.p.dmg=Math.round(120+40*i/12);for(const s in d.w)d.w[s].lv=lvn;d.t.lv=d.l.lv=lvn;return d}
+   if(side){const gid=Object.entries(d.w).filter(([sl])=>+sl<6).map(([,x])=>x.id)[0];const dr=d.w[6];d.w={3:{id:gid,lv:lvn,sh:false},5:{id:gid,lv:lvn,sh:false}};if(dr)d.w[6]=dr;d.p.hp=Math.round(130+50*i/12);d.p.dmg=100;for(const s in d.w)d.w[s].lv=lvn;d.t.lv=lvn;d.l.lv=1;return d}
    const ty=TT[d.t.id]||legTy(L[d.l.id]);const tk0=tr(T[d.t.id].cost);const tgt=Math.min(3,i<4?Math.max(tk0+1,2):3);
    let tp=null,tk=tgt;for(const dd of [0,-1,1]){const a=tors[(tgt+dd)+ty];if(a&&a.length){tp=a;tk=tgt+dd;break}}
    if(tp){const h=hist['g'+ty]=hist['g'+ty]||[];const x=pickP(tp,r,h);h.push(x);d.t={id:x,lv:lvn,sh:false}}
