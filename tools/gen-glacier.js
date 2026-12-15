@@ -11,7 +11,7 @@ const GCREW=["Frostjaw","Icepick","Snowcrawler","Rimeback","Sleetfist","Hailer",
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 (async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
 await p.goto('file://'+root+'/index.html');await p.waitForTimeout(3500);
-const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc})=>{
+const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
  const rng=eval(rngSrc);const G=(id,lv)=>({id,lv,sh:false});const log=[];
  const tyW=w=>w.ty==='heat'?'H':w.ty==='fire'?'H':w.ty==='energy'?'E':'P';
  const legTy=l=>!l.mag?'P':l.mag.ty==='fire'||l.mag.ty==='heat'?'H':l.mag.ty==='energy'?'E':'P';
@@ -103,10 +103,10 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc})=>{
  for(let i=0;i<35;i++){const m=ids[i],id=2001+i,n=WCNT[i]||1;
    const o={id,n:GNAMES[i],t:m.t,l:m.l,w:m.w,mul:m.mul,r:Math.round(m.r*1.5)};if(m.boss)o.boss=1;GM.push(o);GW.push(n);
    for(let k=0;k<n;k++){const last=k==n-1,oldKey=last?String(m.id):m.id+':'+k,newKey=last?String(id):id+':'+k;
-     if(i>=13){const d=JSON.parse(JSON.stringify(CAMPD[oldKey]));GD[newKey]=d;continue}
-     GD[newKey]=upgrade(JSON.parse(JSON.stringify(CAMPD[oldKey])),i,k,rng(i*53+k*7+1));const d=GD[newKey];
+     if(i>=13){const d=JSON.parse(JSON.stringify(ORIG[oldKey]));GD[newKey]=d;continue}
+     GD[newKey]=upgrade(JSON.parse(JSON.stringify(ORIG[oldKey])),i,k,rng(i*53+k*7+1));const d=GD[newKey];
      info.push({pl:3,key:newKey,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost)})}}
- return {P1,GM,GW,GD,info}},{TT,GNAMES,GCREW,rngSrc:'('+rng.toString()+')'});
+ return {P1,GM,GW,GD,info}},{TT,GNAMES,GCREW,ORIG:JSON.parse(fs.readFileSync(path.join(root,'tools/planet1-orig.json'))),rngSrc:'('+rng.toString()+')'});
 fs.writeFileSync(path.join(root,'tools/planet1-new.json'),JSON.stringify(out.P1));
 fs.writeFileSync(path.join(root,'tools/planet3.json'),JSON.stringify({missions:out.GM,wcnt:out.GW,designs:out.GD}));
 fs.writeFileSync('/tmp/work/gl/info.json',JSON.stringify(out.info));
