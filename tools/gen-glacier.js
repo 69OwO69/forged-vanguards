@@ -17,7 +17,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
  const legTy=l=>!l.mag?'P':l.mag.ty==='fire'||l.mag.ty==='heat'?'H':l.mag.ty==='energy'?'E':'P';
  const tr=c=>tier(c||0);
  const okW=w=>w&&!w.gone&&!w.secret&&!w.mythic&&!w.melee&&!w.tele;
- const wp={};const addW=(i,w)=>{const cl=w.drone?'d':w.hook?'h':w.chrg?'c':w.side?'s':'t';if(cl=='c')return;const k=cl+tyW(w)+tr(w.cost);(wp[k]=wp[k]||[]).push(i)};
+ const wp={};const addW=(i,w)=>{if([355,356,357].includes(i))return;/* Spammer / Double / Triple Spammer were used far too often */const cl=w.drone?'d':w.hook?'h':w.chrg?'c':w.side?'s':'t';if(cl=='c')return;const k=cl+tyW(w)+tr(w.cost);(wp[k]=wp[k]||[]).push(i)};
  W.forEach((w,i)=>{if(okW(w))addW(i,w)});
  const legs={};L.forEach((l,i)=>{if(!l||l.gone||l.secret||!(l.cost>0)||[48,54,55,56,57].includes(i))return;const k=tr(l.cost)+legTy(l);(legs[k]=legs[k]||[]).push(i)});
  const tors={};for(const id in TT){const t=T[id];if(!t||t.gone)continue;const k=tr(t.cost)+TT[id];(tors[k]=tors[k]||[]).push(+id)}
@@ -106,6 +106,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
      if(i>=13){const d=JSON.parse(JSON.stringify(ORIG[oldKey]));GD[newKey]=d;continue}
      GD[newKey]=upgrade(JSON.parse(JSON.stringify(ORIG[oldKey])),i,k,rng(i*53+k*7+1));const d=GD[newKey];
      info.push({pl:3,key:newKey,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost)})}}
+ {let ni=0;for(const key in GD){const d=GD[key];const mi=+String(key).split(':')[0]-2001;const lastW=!String(key).includes(':');const isBoss=GM[mi]&&GM[mi].boss&&lastW;d.name=isBoss?'':(d.t.id==85?'Snow Buggy':d.t.id==86?'Snow Tank':GCREW[ni++%GCREW.length])}}
  return {P1,GM,GW,GD,info}},{TT,GNAMES,GCREW,ORIG:JSON.parse(fs.readFileSync(path.join(root,'tools/planet1-orig.json'))),rngSrc:'('+rng.toString()+')'});
 fs.writeFileSync(path.join(root,'tools/planet1-new.json'),JSON.stringify(out.P1));
 fs.writeFileSync(path.join(root,'tools/planet3.json'),JSON.stringify({missions:out.GM,wcnt:out.GW,designs:out.GD}));
