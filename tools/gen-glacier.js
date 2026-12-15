@@ -1,0 +1,99 @@
+// Rebuilds planet 1 enemies (Overlord Prime onward, commons/rares with epics near the end) and builds Glacier (planet 3):
+// Glacier keeps planet 1's OLD enemies for missions 14-35 and gets new epic/legendary builds for missions 1-13.
+// usage: NODE_PATH=$(npm root -g) node tools/gen-glacier.js   -> tools/planet3.json, tools/planet1-new.json
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const root=path.join(__dirname,'..');
+// torso visor type (blue=E, orange/red=H, grey/green=P; torsos with a resistance take that resistance's type)
+const TT={11:'E',12:'P',22:'H',23:'E',30:'E',31:'E',32:'H',37:'P',40:'E',45:'E',48:'H',49:'H',57:'E',
+ 16:'H',17:'E',18:'H',19:'E',20:'E',24:'E',27:'H',33:'H',34:'H',38:'E',41:'H',46:'H',51:'E',52:'P',53:'P',58:'P',61:'H',63:'H',74:'E',84:'E',
+ 13:'P',14:'H',15:'P',25:'H',26:'E',35:'E',36:'E',44:'H',50:'E',59:'H',60:'P',64:'P',67:'H',68:'P'};
+const GNAMES=["Rimefall","Whiteout Pass","Frostline","Icebreak Road","Hailstone Gate","Cold Harbor","Frostbite Pass","Glacier Foot","Snowdrift Camp","Permafrost Yard","Rime Ridge","Crevasse Run","Shatter Bridge","Cryo Station","Hoarfrost Depot","Icewall Gate","Sleet Crossing","Polar Relay","Chill Works","Ice Fortress","Frozen Vault","Avalanche Run","Cold Front","Snowblind Ridge","Tundra Gate","Frostforge","Whiteout Citadel","Blizzard Line","Deepfreeze Bay","Icebound Gate","Glacial Throne Road","Winter's Edge","Cryo Spire","Rimewall","The Frozen Throne"];
+const GCREW=["Frostjaw","Icepick","Snowcrawler","Rimeback","Sleetfist","Hailer","Chillbolt","Frostclaw","Glacier Guard","Whiteout","Coldsnap","Icebreaker","Polar Bear","Flurry","Tundra Wolf","Snowplow","Permafrost","Rimewing","Shiver","Cryo Trooper","Frostbyte","Icicle","Blizzard","Hoarfrost","Slush","Avalanche","Snowdrift","Winterhide","Icewall","Chiller"];
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+(async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+root+'/index.html');await p.waitForTimeout(3500);
+const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc})=>{
+ const rng=eval(rngSrc);const G=(id,lv)=>({id,lv,sh:false});const log=[];
+ const tyW=w=>w.ty==='heat'?'H':w.ty==='fire'?'H':w.ty==='energy'?'E':'P';
+ const legTy=l=>!l.mag?'P':l.mag.ty==='fire'||l.mag.ty==='heat'?'H':l.mag.ty==='energy'?'E':'P';
+ const tr=c=>tier(c||0);
+ const okW=w=>w&&!w.gone&&!w.secret&&!w.mythic&&!w.melee&&!w.tele;
+ const wp={};const addW=(i,w)=>{const cl=w.drone?'d':w.hook?'h':w.chrg?'c':w.side?'s':'t';if(cl=='c')return;const k=cl+tyW(w)+tr(w.cost);(wp[k]=wp[k]||[]).push(i)};
+ W.forEach((w,i)=>{if(okW(w))addW(i,w)});
+ const legs={};L.forEach((l,i)=>{if(!l||l.gone||l.secret||!(l.cost>0)||[48,54,55,56,57].includes(i))return;const k=tr(l.cost)+legTy(l);(legs[k]=legs[k]||[]).push(i)});
+ const tors={};for(const id in TT){const t=T[id];if(!t||t.gone)continue;const k=tr(t.cost)+TT[id];(tors[k]=tors[k]||[]).push(+id)}
+ const modsAll=M.map((m,i)=>({m,i})).filter(({m,i})=>m&&!m.gone&&!m.secret&&m.cost>0&&!m.tp&&!/shield|teleport|gate/i.test(m.n));
+ const mp={res:{P:[],H:[],E:[]},hp:[],heat:[],en:[],ammo:[]};
+ modsAll.forEach(({m,i})=>{const k=tr(m.cost);if(k>4)return;if(m.rp&&!m.rf&&!m.re)mp.res.P.push([i,k]);else if(m.rf&&!m.rp&&!m.re)mp.res.H.push([i,k]);else if(m.re&&!m.rp&&!m.rf)mp.res.E.push([i,k]);else if(m.hp&&!m.hc&&!m.en)mp.hp.push([i,k]);else if((m.hc||m.cool)&&!m.en&&!m.ec)mp.heat.push([i,k]);else if((m.en||m.ec)&&!m.hc&&!m.cool)mp.en.push([i,k])});
+ const near=(arr,tk,r)=>{const c=arr.filter(x=>x[1]<=tk);const mx=Math.max(...c.map(x=>x[1]));const top=c.filter(x=>x[1]>=mx-0);return top.length?top[Math.floor(r()*top.length)][0]:null};
+ const pickP=(arr,r,hist)=>{if(!arr||!arr.length)return null;const c=arr.filter(x=>!hist.slice(-2).includes(x));const a=c.length?c:arr;return a[Math.floor(r()*a.length)]};
+ const hist={};
+ const poolFor=(key,tk,r)=>{for(const d of [0,-1,1,-2,2,-3]){const k2=tk+d;if(k2<0||k2>4)continue;const a=wp[key+k2];if(a&&a.length)return a}return null};
+ function sidekick(kind,lv,r,ty){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
+   const tk=kind=='buggy'?0:1,t=kind=='buggy'?85:86,l=kind=='buggy'?54:55;
+   const g=pickP(wp['sP'+tk]||wp['sP0'],r,[]),dr=pickP(wp['dP0']||wp['dP1'],r,[]);const w={2:G(g,lv),4:G(g,lv),6:G(dr,lv)};/* slots 2 and 4 are the right and left side guns: always one of each */
+   return {t:G(t,lv),l:G(l,lv),w,m:[],p:{hp:100,dmg:100,hc:100,cool:100,en:100,enr:100},name:kind=='buggy'?'Buggy':'Tank'}}
+ function build(o){/* o: {ty,rar(0..4),lv,ngun,boss,seed,name} */
+   const r=rng(o.seed);const ty=o.ty;let tk=o.rar;
+   let tp=null;for(const d of [0,-1,1]){const a=tors[(tk+d)+ty];if(a&&a.length){tp=a;tk=tk+d;break}}
+   if(!tp)throw new Error('no torso '+tk+ty);
+   const hh=hist[ty+tk]=hist[ty+tk]||[];const tId=pickP(tp,r,hh);hh.push(tId);
+   let lp=null;for(const d of [0,-1,1,-2,2,-3,3]){const a=legs[(tk+d)+ty];if(a&&a.length){lp=a;break}}
+   const lId=pickP(lp||legs['0P'],r,[]);
+   for(let tries=0;tries<40;tries++){
+     const lv=o.lv,w={};let ammo=0;let ng=o.ngun;if(tries>25)ng=Math.max(2,ng-2);
+     const gk=(cl)=>{let a=poolFor(cl+ty,tk,r);if(tries>8){a=a.slice().sort((x,y)=>(W[x].en+W[x].ht)-(W[y].en+W[y].ht));a=a.slice(0,Math.max(3,Math.ceil(a.length/2)))}return a[Math.floor(r()*a.length)]};
+     const pair=(a,bb,cl)=>{let id=gk(cl),t2=0;while((W[id].am||W[id].ra)&&ammo>=1&&t2++<30)id=gk(cl);if(W[id].am||W[id].ra)ammo++;w[a]=G(id,lv);w[bb]=G(id,lv)};
+     const mir=r()<.6;/* mirrored build: every pair has one gun on the right (slots 2,3) and the same gun on the left (4,5) */const S1=mir?[2,4]:[2,3],S2=mir?[3,5]:[4,5];if(ng<=2)pair(S1[0],S1[1],'s');else if(ng==4){if(r()<.5){pair(0,1,'t');pair(S1[0],S1[1],'s')}else{pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}}else{pair(0,1,'t');pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}
+     const dp=poolFor('d'+ty,tk,r),hp_=poolFor('h'+ty,tk,r);if(dp)w[6]=G(dp[Math.floor(r()*dp.length)],lv);if(hp_)w[7]=G(hp_[Math.floor(r()*hp_.length)],lv);
+     /* modules: own resistance, armour, balance, count grows with rarity */
+     const nm=Math.max(2,Math.min(7,2+tk*1+(o.boss?1:0)+(ng>=6?1:0)));const m=[];
+     const rs=near(mp.res[ty],tk,r);if(rs!=null)m.push(rs);
+     const ar=near(mp.hp,tk,r);if(ar!=null)m.push(ar);
+     while(m.length<nm){const kinds=ty=='H'?[mp.heat,mp.heat,mp.hp,mp.en]:ty=='E'?[mp.en,mp.en,mp.hp,mp.heat]:[mp.hp,mp.heat,mp.en,mp.hp];const x=near(kinds[m.length%kinds.length],tk,r);if(x!=null)m.push(x);else break}
+     const d={t:G(tId,lv),l:G(lId,lv),w,m:m.map(x=>G(x,lv>10?10:1)),p:{hp:100,dmg:100,hc:100,cool:100,en:100,enr:100},name:o.name||''};
+     if(Object.values(w).some(x=>W[x.id].am))d.am=240;if(Object.values(w).some(x=>W[x.id].ra))d.ra=240;
+     window.__lastd={cap:specMech(d).enCap,hc:specMech(d).hc,g:Object.values(d.w).map(x=>W[x.id].n+':'+W[x.id].en+'/'+W[x.id].ht),ng:ng};const e=specMech(d);const gs=[0,1,2,3,4,5].map(x=>w[x]&&W[w[x].id]).filter(Boolean);
+     const top2=f=>gs.map(f).sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b,0);
+     const fct=tk==0?1.3:tk==1?.85:.6;if(top2(g=>g.en||0)<=e.enCap*fct&&top2(g=>g.ht||0)<=e.hc*fct)return d}
+   throw new Error('infeasible '+ty+tk+' '+o.name+' t'+tId+' l'+lId+' '+JSON.stringify(window.__lastd)) }
+ const info=[];
+ // ===== planet 1: rebuild index 13..34 =====
+ const P1={};const BT={13:'H',20:'E',27:'P',34:'H'};const ty3=['P','H','E'];
+ const bossAt=i=>[13,20,27,34].includes(i);
+ function mission(i,k,n,last,MISi,seed,rarFn,lvFn,tyFn,nameFn,isGl){
+   const boss=!!MISi.boss&&last;const ty=boss?BT[i]||tyFn(i,k):tyFn(i,k);const rar=rarFn(i,k,last,boss);
+   const wave=!last&&n>1;
+   /* first waves of a multi-wave mission are often a buggy / tank sidekick */
+   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl)return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed));
+   const ng=boss?6:(rar==0?(i<16?2:4):rar==1?(rng(seed+3)()<.5?4:6):6);
+   return build({ty,rar,lv:lvFn(i),ngun:ng,boss,seed,name:boss?'':nameFn()})}
+ let ci=0;const crew=()=>GCREW[ci++%GCREW.length];
+ const p1names=["Rustjaw","Cogwheel","Scrapper","Dustrunner","Gearhead","Bolthead","Clanker","Slagger","Rivet","Ironhide","Tinbucket","Wrecker","Grinder","Junkyard Dog","Welder","Sparky","Crankshaft","Pistonhead","Ratchet","Boltcutter","Spanner","Cinderhog","Sootface","Pitbull","Cleaver","Hammerhead","Anvil","Forgeling","Gasket","Hubcap"];let pi=0;const pname=()=>p1names[pi++%p1names.length];
+ const nm=MIS1.length-1; // 35 real missions (last is the swarm side mission)
+ for(let i=13;i<35;i++){const m=MIS1[i],n=WCNT[i]||1,s=(i-13)/21;
+   for(let k=0;k<n;k++){const last=k==n-1,key=last?String(m.id):m.id+':'+k;
+     const rarFn=(i,k,last,boss)=>{if(boss)return i==13?1:i==20?1:2;const rr=rng(i*17+k*5+3)();if(s<.4)return rr<.4?0:1;if(s<.65)return rr<.12?0:rr<.88?1:2;return rr<.55?1:2};
+     const lvFn=i=>Math.round(1+9*((i-13)/21));
+     const tyFn=(i,k)=>ty3[(i*7+k*3+Math.floor(i/3))%3];
+     const d=mission(i,k,n,last,m,i*131+k*7+11,rarFn,lvFn,tyFn,pname,false);P1[key]=d;info.push({pl:1,key,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost),sk:d.name})}}
+ // ===== Glacier =====
+ const GM=[],GD={},GW=[];const ids=MIS1.slice(0,35);
+ for(let i=0;i<35;i++){const m=ids[i],id=2001+i,n=WCNT[i]||1;
+   const o={id,n:GNAMES[i],t:m.t,l:m.l,w:m.w,mul:m.mul,r:Math.round(m.r*1.5)};if(m.boss)o.boss=1;GM.push(o);GW.push(n);
+   for(let k=0;k<n;k++){const last=k==n-1,oldKey=last?String(m.id):m.id+':'+k,newKey=last?String(id):id+':'+k;
+     if(i>=13){const d=JSON.parse(JSON.stringify(CAMPD[oldKey]));GD[newKey]=d;continue}
+     const s=i/12;const boss=!!m.boss&&last;
+     const rarFn=(i,k,last,boss)=>{if(boss)return 3;const rr=rng(i*19+k*3+5)();if(i<4)return 2;if(i<8)return rr<.8?2:3;return rr<.35?2:3};
+     const lvFn=i=>Math.round(10+10*i/12);
+     const tyFn=(i,k)=>ty3[(i*5+k*2+Math.floor(i/2))%3];
+     const BT2={6:'P',12:'E'};
+     const d=(()=>{const bb=boss;const ty=bb?(BT2[i]||tyFn(i,k)):tyFn(i,k);const rar=rarFn(i,k,last,bb);const wave=!last&&n>1;
+       if(wave&&k==0&&rng(i*7+k)()<.7)return sidekick(rng(i*3+k)()<.5?'buggy':'tank',lvFn(i),rng(i*11+k));
+       const ng=bb?6:(rar==2?(i<5?4:6):6);return build({ty,rar,lv:lvFn(i),ngun:ng,boss:bb,seed:i*97+k*13+23,name:bb?'':crew()})})();
+     GD[newKey]=d;info.push({pl:3,key:newKey,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost)})}}
+ return {P1,GM,GW,GD,info}},{TT,GNAMES,GCREW,rngSrc:'('+rng.toString()+')'});
+fs.writeFileSync(path.join(root,'tools/planet1-new.json'),JSON.stringify(out.P1));
+fs.writeFileSync(path.join(root,'tools/planet3.json'),JSON.stringify({missions:out.GM,wcnt:out.GW,designs:out.GD}));
+fs.writeFileSync('/tmp/work/gl/info.json',JSON.stringify(out.info));
+console.log('P1 designs',Object.keys(out.P1).length,'Glacier designs',Object.keys(out.GD).length,'missions',out.GM.length);
+await b.close()})();
