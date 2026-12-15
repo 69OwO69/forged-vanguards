@@ -28,10 +28,10 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc})=>{
  const pickP=(arr,r,hist)=>{if(!arr||!arr.length)return null;const c=arr.filter(x=>!hist.slice(-2).includes(x));const a=c.length?c:arr;return a[Math.floor(r()*a.length)]};
  const hist={};
  const poolFor=(key,tk,r)=>{for(const d of [0,-1,1,-2,2,-3]){const k2=tk+d;if(k2<0||k2>4)continue;const a=wp[key+k2];if(a&&a.length)return a}return null};
- function sidekick(kind,lv,r,ty){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
+ function sidekick(kind,lv,r,hpP,dmgP){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
    const tk=kind=='buggy'?0:1,t=kind=='buggy'?85:86,l=kind=='buggy'?54:55;
    const g=pickP(wp['sP'+tk]||wp['sP0'],r,[]),dr=pickP(wp['dP0']||wp['dP1'],r,[]);const w={2:G(g,lv),4:G(g,lv),6:G(dr,lv)};/* slots 2 and 4 are the right and left side guns: always one of each */
-   return {t:G(t,lv),l:G(l,lv),w,m:[],p:{hp:100,dmg:100,hc:100,cool:100,en:100,enr:100},name:kind=='buggy'?'Buggy':'Tank'}}
+   return {t:G(t,lv),l:G(l,lv),w,m:[],p:{hp:hpP,dmg:dmgP,hc:100,cool:100,en:100,enr:100},name:kind=='buggy'?'Buggy':'Tank'}}
  function build(o){/* o: {ty,rar(0..4),lv,ngun,boss,seed,name} */
    const r=rng(o.seed);const ty=o.ty;let tk=o.rar;
    let tp=null;for(const d of [0,-1,1]){const a=tors[(tk+d)+ty];if(a&&a.length){tp=a;tk=tk+d;break}}
@@ -64,7 +64,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc})=>{
    const boss=!!MISi.boss&&last;const ty=boss?BT[i]||tyFn(i,k):tyFn(i,k);const rar=rarFn(i,k,last,boss);
    const wave=!last&&n>1;
    /* first waves of a multi-wave mission are often a buggy / tank sidekick */
-   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl)return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed));
+   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl){const q=(i-13)/21;return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed),Math.round(300+450*q),Math.round(180+120*q))}
    const ng=boss?6:(rar==0?(i<16?2:4):rar==1?(rng(seed+3)()<.5?4:6):6);
    return build({ty,rar,lv:lvFn(i),ngun:ng,boss,seed,name:boss?'':nameFn()})}
  let ci=0;const crew=()=>GCREW[ci++%GCREW.length];
@@ -88,7 +88,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc})=>{
      const tyFn=(i,k)=>ty3[(i*5+k*2+Math.floor(i/2))%3];
      const BT2={6:'P',12:'E'};
      const d=(()=>{const bb=boss;const ty=bb?(BT2[i]||tyFn(i,k)):tyFn(i,k);const rar=rarFn(i,k,last,bb);const wave=!last&&n>1;
-       if(wave&&k==0&&rng(i*7+k)()<.7)return sidekick(rng(i*3+k)()<.5?'buggy':'tank',lvFn(i),rng(i*11+k));
+       if(wave&&k==0&&rng(i*7+k)()<.7)return sidekick(rng(i*3+k)()<.5?'buggy':'tank',lvFn(i),rng(i*11+k),Math.round(650+450*i/12),Math.round(260+100*i/12));
        const ng=bb?6:(rar==2?(i<5?4:6):6);return build({ty,rar,lv:lvFn(i),ngun:ng,boss:bb,seed:i*97+k*13+23,name:bb?'':crew()})})();
      GD[newKey]=d;info.push({pl:3,key:newKey,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost)})}}
  return {P1,GM,GW,GD,info}},{TT,GNAMES,GCREW,rngSrc:'('+rng.toString()+')'});
