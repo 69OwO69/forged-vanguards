@@ -143,6 +143,13 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG,NYXN,VANN,CCREW,NCREW,V
  const VD=genPlanet({missions:VM,wcnt:VW,tag:'Void',seed:5000,crew:VCREW,boss:{6:'E',13:'H',20:'P',27:'E',34:'H'},ty:tyMix(null),
    rar:()=>4,lv:i=>Math.round(42+8*i/34),gt:()=>4,sk:[470,600]});
 
+
+ /* bosses are always the toughest: each boss gets at least 1.3x the HP of the toughest enemy met so far on its planet, and more than the boss before it */
+ function bossUp(D,mis,wc){const hpOf=d=>{const e=specMech(d);pctMech(e,d.p);return e.hp};let top=0,lastB=0;
+   for(let i=0;i<35;i++){const m=mis[i],n=wc[i]||1;const keys=[];for(let k=0;k<n;k++)keys.push(k==n-1?String(m.id):m.id+':'+k);
+     for(const key of keys){const d=D[key];if(!d)continue;const isB=m.boss&&key==String(m.id);const h=hpOf(d);
+       if(isB){const want=Math.max(top*1.3,lastB*1.1);if(h<want){d.p.hp=Math.ceil(d.p.hp*want/h)}lastB=hpOf(d)}else top=Math.max(top,h)}}}
+ bossUp(P1,MIS1,WCNT);bossUp(CIN,P2.missions,P2.wcnt);bossUp(GD,GM,GW);bossUp(ND,NM_,NW);bossUp(VD,VM,VW);
  /* every enemy gets its own name: planet word + role word, never repeated anywhere in the campaign */
  const USED=new Set();
  function rename(D,mis,pre,post,veh,skip){const r=rng(pre.length*977+post.length);const combos=[];pre.forEach(a=>post.forEach(b=>combos.push(a+b)));
