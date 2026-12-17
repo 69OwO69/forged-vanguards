@@ -43,7 +43,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
      const lv=o.lv,w={};let ammo=0;let ng=o.ngun;if(tries>25)ng=Math.max(2,ng-2);
      const gk=(cl)=>{let a=poolFor(cl+ty,tk,r);if(tries>8){a=a.slice().sort((x,y)=>(W[x].en+W[x].ht)-(W[y].en+W[y].ht));a=a.slice(0,Math.max(3,Math.ceil(a.length/2)))}return a[Math.floor(r()*a.length)]};
      const pair=(a,bb,cl)=>{let id=gk(cl),t2=0;while((W[id].am||W[id].ra)&&ammo>=1&&t2++<30)id=gk(cl);if(W[id].am||W[id].ra)ammo++;w[a]=G(id,lv);w[bb]=G(id,lv)};
-     const mir=r()<.6;/* mirrored build: every pair has one gun on the right (slots 2,3) and the same gun on the left (4,5) */const S1=mir?[2,4]:[2,3],S2=mir?[3,5]:[4,5];if(ng<=2)pair(S1[0],S1[1],'s');else if(ng==4){if(r()<.5){pair(0,1,'t');pair(S1[0],S1[1],'s')}else{pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}}else{pair(0,1,'t');pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}
+     const mir=r()<.8;/* ~80% mirrored, ~20% two of a gun stacked on one side *//* mirrored build: every pair has one gun on the right (slots 2,3) and the same gun on the left (4,5) */const S1=mir?[2,4]:[2,3],S2=mir?[3,5]:[4,5];if(ng<=2)pair(S1[0],S1[1],'s');else if(ng==4){if(r()<.5){pair(0,1,'t');pair(S1[0],S1[1],'s')}else{pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}}else{pair(0,1,'t');pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}
      const dp=poolFor('d'+ty,tk,r),hp_=poolFor('h'+ty,tk,r);if(dp)w[6]=G(dp[Math.floor(r()*dp.length)],lv);if(hp_){const hk=hp_[Math.floor(r()*hp_.length)];if(tr(W[hk].cost)<=tk)w[7]=G(hk,lv)}/* no hook rather than one above the build's rarity */
      /* modules: own resistance, armour, balance, count grows with rarity */
      const nm=Math.max(2,Math.min(7,2+tk*1+(o.boss?1:0)+(ng>=6?1:0)));const m=[];
@@ -97,7 +97,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
      /* commons and rares only until the last 7 missions (28-33 + The Sovereign); earlier bosses are rare */const rarFn=(i,k,last,boss)=>{if(i==34)return 2;if(boss)return 1;const rr=rng(i*17+k*5+3)();if(i<8)return rr<.75?0:1;if(i<20)return rr<.5?0:1;if(i<28)return rr<.25?0:1;return rr<(i-27)/8+.25?2:1};
      const lvFn=i=>Math.round(1+9*i/34);
      const tyFn=(i,k)=>ty3[(i*7+k*3+Math.floor(i/3))%3];
-     const d=mission(i,k,n,last,m,i*131+k*7+11,rarFn,lvFn,tyFn,pname,false);P1[key]=d;info.push({pl:1,key,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost),sk:d.name})}}
+     const d=i<6?JSON.parse(JSON.stringify(ORIG[key])):mission(i,k,n,last,m,i*131+k*7+11,rarFn,lvFn,tyFn,pname,false);/* first 6 missions: the owner's own hand-made enemies */P1[key]=d;info.push({pl:1,key,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost),sk:d.name})}}
  // ===== Glacier =====
  const GM=[],GD={},GW=[];const ids=MIS1.slice(0,35);
  for(let i=0;i<35;i++){const m=ids[i],id=2001+i,n=WCNT[i]||1;
