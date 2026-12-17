@@ -27,7 +27,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
  const near=(arr,tk,r)=>{const c=arr.filter(x=>x[1]<=tk);const mx=Math.max(...c.map(x=>x[1]));const top=c.filter(x=>x[1]>=mx-0);return top.length?top[Math.floor(r()*top.length)][0]:null};
  const pickP=(arr,r,hist)=>{if(!arr||!arr.length)return null;const c=arr.filter(x=>!hist.slice(-2).includes(x));const a=c.length?c:arr;return a[Math.floor(r()*a.length)]};
  const hist={};
- const poolFor=(key,tk,r)=>{for(const d of [0,-1,1,-2,2,-3]){const k2=tk+d;if(k2<0||k2>4)continue;const a=wp[key+k2];if(a&&a.length)return a}return null};
+ const poolFor=(key,tk,r)=>{for(const d of [0,-1,-2,-3,1,2]){const k2=tk+d;if(k2<0||k2>4)continue;const a=wp[key+k2];if(a&&a.length)return a}return null};
  function sidekick(kind,lv,r,hpP,dmgP){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
    const tk=kind=='buggy'?0:1,t=kind=='buggy'?85:86,l=kind=='buggy'?54:55;
    const g=pickP(wp['sP'+tk]||wp['sP0'],r,[]),dr=pickP(wp['dP0']||wp['dP1'],r,[]);const w={3:G(g,lv),5:G(g,lv),6:G(dr,lv)};/* slots 3 and 5 are the LOW front and back guns on a buggy/tank: always one of each, never the high ones */
@@ -37,14 +37,14 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
    let tp=null;for(const d of [0,-1,1]){const a=tors[(tk+d)+ty];if(a&&a.length){tp=a;tk=tk+d;break}}
    if(!tp)throw new Error('no torso '+tk+ty);
    const hh=hist[ty+tk]=hist[ty+tk]||[];const tId=pickP(tp,r,hh);hh.push(tId);
-   let lp=null;for(const d of [0,-1,1,-2,2,-3,3]){const a=legs[(tk+d)+ty];if(a&&a.length){lp=a;break}}
+   let lp=null;for(const d of [0,-1,-2,-3,1,2,3]){const a=legs[(tk+d)+ty];if(a&&a.length){lp=a;break}}
    const lId=pickP(lp||legs['0P'],r,[]);
    for(let tries=0;tries<40;tries++){
      const lv=o.lv,w={};let ammo=0;let ng=o.ngun;if(tries>25)ng=Math.max(2,ng-2);
      const gk=(cl)=>{let a=poolFor(cl+ty,tk,r);if(tries>8){a=a.slice().sort((x,y)=>(W[x].en+W[x].ht)-(W[y].en+W[y].ht));a=a.slice(0,Math.max(3,Math.ceil(a.length/2)))}return a[Math.floor(r()*a.length)]};
      const pair=(a,bb,cl)=>{let id=gk(cl),t2=0;while((W[id].am||W[id].ra)&&ammo>=1&&t2++<30)id=gk(cl);if(W[id].am||W[id].ra)ammo++;w[a]=G(id,lv);w[bb]=G(id,lv)};
      const mir=r()<.6;/* mirrored build: every pair has one gun on the right (slots 2,3) and the same gun on the left (4,5) */const S1=mir?[2,4]:[2,3],S2=mir?[3,5]:[4,5];if(ng<=2)pair(S1[0],S1[1],'s');else if(ng==4){if(r()<.5){pair(0,1,'t');pair(S1[0],S1[1],'s')}else{pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}}else{pair(0,1,'t');pair(S1[0],S1[1],'s');pair(S2[0],S2[1],'s')}
-     const dp=poolFor('d'+ty,tk,r),hp_=poolFor('h'+ty,tk,r);if(dp)w[6]=G(dp[Math.floor(r()*dp.length)],lv);if(hp_)w[7]=G(hp_[Math.floor(r()*hp_.length)],lv);
+     const dp=poolFor('d'+ty,tk,r),hp_=poolFor('h'+ty,tk,r);if(dp)w[6]=G(dp[Math.floor(r()*dp.length)],lv);if(hp_){const hk=hp_[Math.floor(r()*hp_.length)];if(tr(W[hk].cost)<=tk)w[7]=G(hk,lv)}/* no hook rather than one above the build's rarity */
      /* modules: own resistance, armour, balance, count grows with rarity */
      const nm=Math.max(2,Math.min(7,2+tk*1+(o.boss?1:0)+(ng>=6?1:0)));const m=[];
      const rs=near(mp.res[ty],tk,r);if(rs!=null)m.push(rs);
@@ -79,23 +79,23 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
      const m2={};for(const sl in d.w){const o=W[d.w[sl].id];const cl=o.drone?'d':o.hook?'h':o.chrg?'c':o.side?'s':'t';if(cl=='d'||cl=='h'||cl=='c')continue;if(!(d.w[sl].id in m2)){const a=(poolFor(cl+tyW(o),Math.max(0,tk-1-(t2>>2)),r)||[]).slice().sort((x,y)=>(W[x].en+W[x].ht)-(W[y].en+W[y].ht));m2[d.w[sl].id]=a.length?a[Math.floor(r()*Math.min(a.length,4))]:d.w[sl].id}d.w[sl].id=m2[d.w[sl].id]}}
    d.t.lv=d.l.lv=lvn;return d}
  const info=[];
- // ===== planet 1: rebuild index 13..34 =====
- const P1={};const BT={13:'H',20:'E',27:'P',34:'H'};const ty3=['P','H','E'];
+ // ===== planet 1: rebuild all 35 missions (the swarm side mission is left alone) =====
+ const P1={};const BT={6:'P',13:'H',20:'E',27:'P',34:'H'};const ty3=['P','H','E'];
  const bossAt=i=>[13,20,27,34].includes(i);
  function mission(i,k,n,last,MISi,seed,rarFn,lvFn,tyFn,nameFn,isGl){
    const boss=!!MISi.boss&&last;const ty=boss?BT[i]||tyFn(i,k):tyFn(i,k);const rar=rarFn(i,k,last,boss);
    const wave=!last&&n>1;
    /* first waves of a multi-wave mission are often a buggy / tank sidekick */
-   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl){const q=(i-13)/21;return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed),Math.round(300+450*q),Math.round(180+120*q))}
-   const ng=boss?6:(rar==0?(i<16?2:4):rar==1?(rng(seed+3)()<.5?4:6):6);
+   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl){const q=i/34;return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed),Math.round(200+550*q),100)}
+   const ng=boss?(i<10?4:6):(rar==0?(i<6?2:4):rar==1?(i<14||rng(seed+3)()<.5?4:6):6);
    return build({ty,rar,lv:lvFn(i),ngun:ng,boss,seed,name:boss?'':nameFn()})}
  let ci=0;const crew=()=>GCREW[ci++%GCREW.length];
  const p1names=["Rustjaw","Cogwheel","Scrapper","Dustrunner","Gearhead","Bolthead","Clanker","Slagger","Rivet","Ironhide","Tinbucket","Wrecker","Grinder","Junkyard Dog","Welder","Sparky","Crankshaft","Pistonhead","Ratchet","Boltcutter","Spanner","Cinderhog","Sootface","Pitbull","Cleaver","Hammerhead","Anvil","Forgeling","Gasket","Hubcap"];let pi=0;const pname=()=>p1names[pi++%p1names.length];
  const nm=MIS1.length-1; // 35 real missions (last is the swarm side mission)
- for(let i=13;i<35;i++){const m=MIS1[i],n=WCNT[i]||1,s=(i-13)/21;
+ for(let i=0;i<35;i++){const m=MIS1[i],n=WCNT[i]||1;
    for(let k=0;k<n;k++){const last=k==n-1,key=last?String(m.id):m.id+':'+k;
-     const rarFn=(i,k,last,boss)=>{if(boss)return i==13?1:i==20?1:2;const rr=rng(i*17+k*5+3)();if(s<.4)return rr<.4?0:1;if(s<.65)return rr<.12?0:rr<.88?1:2;return rr<.55?1:2};
-     const lvFn=i=>Math.round(1+9*((i-13)/21));
+     /* commons and rares only until the last 7 missions (28-33 + The Sovereign); earlier bosses are rare */const rarFn=(i,k,last,boss)=>{if(i==34)return 2;if(boss)return 1;const rr=rng(i*17+k*5+3)();if(i<8)return rr<.75?0:1;if(i<20)return rr<.5?0:1;if(i<28)return rr<.25?0:1;return rr<(i-27)/8+.25?2:1};
+     const lvFn=i=>Math.round(1+9*i/34);
      const tyFn=(i,k)=>ty3[(i*7+k*3+Math.floor(i/3))%3];
      const d=mission(i,k,n,last,m,i*131+k*7+11,rarFn,lvFn,tyFn,pname,false);P1[key]=d;info.push({pl:1,key,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost),sk:d.name})}}
  // ===== Glacier =====
