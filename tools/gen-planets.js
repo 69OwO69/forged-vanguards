@@ -1,22 +1,31 @@
-// Rebuilds planet 1 enemies (Overlord Prime onward, commons/rares with epics near the end) and builds Glacier (planet 3):
-// Glacier keeps planet 1's OLD enemies for missions 14-35 and gets new epic/legendary builds for missions 1-13.
-// usage: NODE_PATH=$(npm root -g) node tools/gen-glacier.js   -> tools/planet3.json, tools/planet1-new.json
+// Builds every planet's campaign enemies.
+// Ferrum (planet 1): owner's first 6 missions kept, the rest commons/rares with epics in the last 7.
+// Cinder rare->epic->legendary, Glacier epic->legendary, Nyx legendary->mythic, Vanta mythic only.
+// The owner's hand-made planet 1 enemies stay backed up in tools/planet1-orig.json.
+// usage: NODE_PATH=$(npm root -g) node tools/gen-glacier.js -> tools/planet1-new.json, planet2.json (designs), planet3.json, planet4.json, planet5.json
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const root=path.join(__dirname,'..');
 // torso visor type (blue=E, orange/red=H, grey/green=P; torsos with a resistance take that resistance's type)
 const TT={11:'E',12:'P',22:'H',23:'E',30:'E',31:'E',32:'H',37:'P',40:'E',45:'E',48:'H',49:'H',57:'E',
  16:'H',17:'E',18:'H',19:'E',20:'E',24:'E',27:'H',33:'H',34:'H',38:'E',41:'H',46:'H',51:'E',52:'P',53:'P',58:'P',61:'H',63:'H',74:'E',84:'E',
- 13:'P',14:'H',15:'P',25:'H',26:'E',35:'E',36:'E',44:'H',50:'E',59:'H',60:'P',64:'P',67:'H',68:'P'};
+ 13:'P',14:'H',15:'P',25:'H',26:'E',35:'E',36:'E',44:'H',50:'E',59:'H',60:'P',64:'P',67:'H',68:'P',
+ 39:'E',65:'E',72:'E',73:'E',29:'H',43:'H',47:'H',69:'H',55:'P',66:'P',70:'P',62:'P',
+ 77:'E',21:'E',90:'E',81:'E',78:'H',89:'H',83:'H',79:'H',80:'P',82:'P'};
 const GNAMES=["Rimefall","Whiteout Pass","Frostline","Icebreak Road","Hailstone Gate","Cold Harbor","Frostbite Pass","Glacier Foot","Snowdrift Camp","Permafrost Yard","Rime Ridge","Crevasse Run","Shatter Bridge","Cryo Station","Hoarfrost Depot","Icewall Gate","Sleet Crossing","Polar Relay","Chill Works","Ice Fortress","Frozen Vault","Avalanche Run","Cold Front","Snowblind Ridge","Tundra Gate","Frostforge","Whiteout Citadel","Blizzard Line","Deepfreeze Bay","Icebound Gate","Glacial Throne Road","Winter's Edge","Cryo Spire","Rimewall","The Frozen Throne"];
 const GCREW=["Frostjaw","Icepick","Snowcrawler","Rimeback","Sleetfist","Hailer","Chillbolt","Frostclaw","Glacier Guard","Whiteout","Coldsnap","Icebreaker","Polar Bear","Flurry","Tundra Wolf","Snowplow","Permafrost","Rimewing","Shiver","Cryo Trooper","Frostbyte","Icicle","Blizzard","Hoarfrost","Slush","Avalanche","Snowdrift","Winterhide","Icewall","Chiller"];
+const NYXN=["Duskfall","Shade Road","Umbra Pass","Gloom Yard","Nightwatch Post","Moonless Ridge","Eclipse Gate","Shadow Docks","Starless Run","Murk Station","Nocturne Works","Hollow Ridge","Veil Bridge","Night Bastion","Phantom Depot","Darkwater Pass","Silent Relay","Grim Crossing","Wraith Works","Shadow Keep","Black Vault","Dread Run","Twilight Front","Ink Ridge","Raven Gate","Nightforge","Gloom Citadel","Abyss Line","Shade Harbor","Obscura Gate","Nyx Throne Road","Midnight Edge","Umbral Spire","Darkwall","The Night Throne"];
+const VANN=["Rift Edge","Void Road","Null Pass","Ember of Nothing","Singularity Post","Event Horizon","Collapse Gate","Dark Matter Yard","Starfall Run","Entropy Station","Oblivion Works","Fracture Ridge","Rift Bridge","Void Bastion","Null Depot","Gravity Well","Silence Relay","Shatter Crossing","Antimatter Works","Void Keep","Eternity Vault","Extinction Run","Last Light Front","Abyssal Ridge","Omega Gate","Voidforge","Null Citadel","Endless Line","Quasar Harbor","Final Gate","Vanta Throne Road","World's End","Black Spire","Voidwall","The Vanta Throne"];
+const CCREW=["Ashjaw","Cinderback","Slagfist","Emberclaw","Kilnhead","Soothide","Magmaw","Pyrebolt","Smelter","Ironwick","Scorchling","Blazetooth","Charhound","Cokeback","Flarewing","Furnaceman","Gritfire","Hearthguard","Ingot","Kindler","Lavabrute","Moltenjaw","Ovenfist","Pitcrawler","Quenchbot","Rustflare","Sparkjaw","Tempering","Vulcanite","Ashwalker","Brandmark","Coalheart","Emberjack","Firebrand","Glowrider","Hotshot","Infernus","Jetstack","Kilnbreaker","Lavaback"];
+const NCREW=["Shadejaw","Nightcrawler","Gloomfist","Umbra","Duskclaw","Murkback","Wraith","Phantom","Nocturne","Inkblot","Raven","Veilstalker","Hollow","Grimlight","Darkbolt","Eclipse","Shadowmaw","Nightshade","Specter","Moonhunter","Blackwing","Dreadnought","Silhouette","Gravecaller","Midnight","Penumbra","Obscura","Vesper","Shroud","Nightfang"];
+const VCREW=["Voidjaw","Nullbringer","Riftclaw","Singular","Oblivion","Entropy","Collapse","Darkstar","Event","Quasar","Antimatter","Graviton","Horizon","Nihil","Abyss","Omega","Extinction","Fracture","Eternis","Blackhole","Zero","Vacuum","Nova","Eclipse Prime","Starbane","Endbringer","Nullfang","Voidwalker","Shardlord","Annihilus"];
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 (async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
 await p.goto('file://'+root+'/index.html');await p.waitForTimeout(3500);
-const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
+const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG,NYXN,VANN,CCREW,NCREW,VCREW})=>{
  const rng=eval(rngSrc);const G=(id,lv)=>({id,lv,sh:false});const log=[];
  const tyW=w=>w.ty==='heat'?'H':w.ty==='fire'?'H':w.ty==='energy'?'E':'P';
  const legTy=l=>!l.mag?'P':l.mag.ty==='fire'||l.mag.ty==='heat'?'H':l.mag.ty==='energy'?'E':'P';
  const tr=c=>tier(c||0);
- const okW=w=>w&&!w.gone&&!w.secret&&!w.mythic&&!w.melee&&!w.tele;
+ const okW=w=>w&&!w.gone&&!w.secret&&!w.melee&&!w.tele;
  const wp={};const addW=(i,w)=>{if([355,356,357].includes(i))return;/* Spammer / Double / Triple Spammer were used far too often */const cl=w.drone?'d':w.hook?'h':w.chrg?'c':w.side?'s':'t';if(cl=='c')return;const k=cl+tyW(w)+tr(w.cost);(wp[k]=wp[k]||[]).push(i)};
  W.forEach((w,i)=>{if(okW(w))addW(i,w)});
  const legs={};L.forEach((l,i)=>{if(!l||l.gone||l.secret||!(l.cost>0)||[48,54,55,56,57].includes(i))return;const k=tr(l.cost)+legTy(l);(legs[k]=legs[k]||[]).push(i)});
@@ -28,9 +37,9 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
  const pickP=(arr,r,hist)=>{if(!arr||!arr.length)return null;const c=arr.filter(x=>!hist.slice(-2).includes(x));const a=c.length?c:arr;return a[Math.floor(r()*a.length)]};
  const hist={};
  const poolFor=(key,tk,r)=>{for(const d of [0,-1,-2,-3,1,2]){const k2=tk+d;if(k2<0||k2>4)continue;const a=wp[key+k2];if(a&&a.length)return a}return null};
- function sidekick(kind,lv,r,hpP,dmgP){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
-   const tk=kind=='buggy'?0:1,t=kind=='buggy'?85:86,l=kind=='buggy'?54:55;
-   const g=pickP(wp['sP'+tk]||wp['sP0'],r,[]),dr=pickP(wp['dP0']||wp['dP1'],r,[]);const w={3:G(g,lv),5:G(g,lv),6:G(dr,lv)};/* slots 3 and 5 are the LOW front and back guns on a buggy/tank: always one of each, never the high ones */
+ function sidekick(kind,lv,r,hpP,gt){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
+   const tk=gt==null?(kind=='buggy'?0:1):gt,t=kind=='buggy'?85:86,l=kind=='buggy'?54:55;
+   const g=pickP(poolFor('sP',tk,r),r,[]),dr=pickP(poolFor('dP',Math.max(0,tk-1),r),r,[]);const w={3:G(g,lv),5:G(g,lv),6:G(dr,lv)};/* slots 3 and 5 are the LOW front and back guns on a buggy/tank: always one of each, never the high ones */
    return {t:G(t,lv),l:G(l,1),w,m:[],p:{hp:hpP,dmg:100,hc:hpP,cool:hpP,en:hpP,enr:hpP},name:kind=='buggy'?'Buggy':'Tank'}}/* heat, cooling, energy and regen scale with the HP boost, so they can keep firing */
  function build(o){/* o: {ty,rar(0..4),lv,ngun,boss,seed,name} */
    const r=rng(o.seed);const ty=o.ty;let tk=o.rar;
@@ -86,7 +95,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
    const boss=!!MISi.boss&&last;const ty=boss?BT[i]||tyFn(i,k):tyFn(i,k);const rar=rarFn(i,k,last,boss);
    const wave=!last&&n>1;
    /* first waves of a multi-wave mission are often a buggy / tank sidekick */
-   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl){const q=i/34;return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed),Math.round(200+550*q),100)}
+   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl){const q=i/34;return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed),Math.round(200+550*q))}
    const ng=boss?(i<10?4:6):(rar==0?(i<6?2:4):rar==1?(i<14||rng(seed+3)()<.5?4:6):6);
    return build({ty,rar,lv:lvFn(i),ngun:ng,boss,seed,name:boss?'':nameFn()})}
  let ci=0;const crew=()=>GCREW[ci++%GCREW.length];
@@ -98,18 +107,45 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG})=>{
      const lvFn=i=>Math.round(1+9*i/34);
      const tyFn=(i,k)=>ty3[(i*7+k*3+Math.floor(i/3))%3];
      const d=i<6?JSON.parse(JSON.stringify(ORIG[key])):mission(i,k,n,last,m,i*131+k*7+11,rarFn,lvFn,tyFn,pname,false);/* first 6 missions: the owner's own hand-made enemies */P1[key]=d;info.push({pl:1,key,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost),sk:d.name})}}
- // ===== Glacier =====
- const GM=[],GD={},GW=[];const ids=MIS1.slice(0,35);
- for(let i=0;i<35;i++){const m=ids[i],id=2001+i,n=WCNT[i]||1;
-   const o={id,n:GNAMES[i],t:m.t,l:m.l,w:m.w,mul:m.mul,r:Math.round(m.r*1.5)};if(m.boss)o.boss=1;GM.push(o);GW.push(n);
-   for(let k=0;k<n;k++){const last=k==n-1,oldKey=last?String(m.id):m.id+':'+k,newKey=last?String(id):id+':'+k;
-     if(i>=13){const d=JSON.parse(JSON.stringify(ORIG[oldKey]));GD[newKey]=d;continue}
-     GD[newKey]=upgrade(JSON.parse(JSON.stringify(ORIG[oldKey])),i,k,rng(i*53+k*7+1));const d=GD[newKey];
-     info.push({pl:3,key:newKey,i,k,t:d.t.id,l:d.l.id,tk:tr(T[d.t.id].cost)})}}
- {let ni=0;for(const key in GD){const d=GD[key];const mi=+String(key).split(':')[0]-2001;const lastW=!String(key).includes(':');const isBoss=GM[mi]&&GM[mi].boss&&lastW;d.name=isBoss?'':(d.t.id==85?'Snow Buggy':d.t.id==86?'Snow Tank':GCREW[ni++%GCREW.length])}}
- return {P1,GM,GW,GD,info}},{TT,GNAMES,GCREW,ORIG:JSON.parse(fs.readFileSync(path.join(root,'tools/planet1-orig.json'))),rngSrc:'('+rng.toString()+')'});
+
+ // ===== Cinder, Glacier, Nyx, Vanta: one builder, one rarity ladder per planet =====
+ function genPlanet(c){/* c: {missions,wcnt,rar(i,k,boss,rr),lv(i),ty(i,k),boss:{i:ty},crew,sk:[hp0,hp1],gt,tag,seed} */
+   const D={};let ni=0;const nm=()=>c.crew[ni++%c.crew.length];
+   for(let i=0;i<35;i++){const m=c.missions[i],n=c.wcnt[i]||1;
+     for(let k=0;k<n;k++){const last=k==n-1,key=last?String(m.id):m.id+':'+k,seed=c.seed+i*131+k*7;
+       const boss=!!m.boss&&last,rr=rng(seed+3)();const q=i/34;
+       if(!last&&k==0&&n>1&&rng(seed+5)()<.7){/* buggy / tank sidekick first wave */
+         const kind=rng(seed+9)()<.5?'buggy':'tank';const sk=sidekick(kind,c.lv(i),rng(seed),100,c.gt(i));
+         const base=specMech(sk).max||specMech(sk).hp;const want=c.sk[0]+(c.sk[1]-c.sk[0])*q;const pp=Math.round(want/base*100);
+         sk.p={hp:pp,dmg:100,hc:pp,cool:pp,en:pp,enr:pp};sk.name=c.tag+' '+(kind=='buggy'?'Buggy':'Tank');D[key]=sk;info.push({pl:c.tag,key,i,k});continue}
+       const ty=boss?(c.boss[i]||c.ty(i,k)):(!last&&m.boss?(c.boss[i]||c.ty(i,k)):c.ty(i,k));
+       const rar=c.rar(i,k,boss,rr);const ng=boss?6:rar>=2?(rng(seed+7)()<.3?4:6):(rng(seed+7)()<.5?4:6);
+       D[key]=build({ty,rar,lv:c.lv(i),ngun:ng,boss,seed,name:boss?'':nm()});info.push({pl:c.tag,key,i,k})}}
+   return D}
+ const tyMix=(T0)=>(i,k)=>{let t=T0?T0[i]:ty3[(i*5+k*2+Math.floor(i/2))%3];if(!t||t=='M')t=ty3[(i+k)%3];return t};
+ const CT={0:'H',1:'H',2:'P',3:'P',4:'E',5:'E',6:'P',7:'H',8:'H',9:'H',10:'M',11:'P',12:'E',13:'H',14:'E',15:'E',16:'P',17:'P',18:'H',19:'M',20:'E',21:'E',22:'H',23:'H',24:'P',25:'P',26:'M',27:'P',28:'E',29:'E',30:'H',31:'H',32:'P',33:'M',34:'H'};
+ const BOSS5={6:'P',13:'H',20:'E',27:'P',34:'H'};
+ const mkMis=(base,names,mulR)=>MIS1.slice(0,35).map((m,i)=>{const o={id:base+i,n:names[i],t:m.t,l:m.l,w:m.w,mul:m.mul,r:Math.round(m.r*mulR)};if(m.boss)o.boss=1;return o});
+ const CIN=genPlanet({missions:P2.missions,wcnt:P2.wcnt,tag:'Ash',seed:2000,crew:CCREW,boss:BOSS5,ty:tyMix(CT),
+   rar:(i,k,b,rr)=>b?(i<27?2:3):i<8?(rr<.6?1:2):i<20?(rr<.2?1:2):i<28?(rr<.85?2:3):(rr<.5?2:3),
+   lv:i=>Math.round(10+20*i/34),gt:i=>i<14?1:2,sk:[650,1100]});
+ const GM=P3.missions,GW=P3.wcnt;
+ const GD=genPlanet({missions:GM,wcnt:GW,tag:'Snow',seed:3000,crew:GCREW,boss:{6:'E',13:'P',20:'H',27:'E',34:'P'},ty:tyMix(null),
+   rar:(i,k,b,rr)=>b?(i<13?2:3):i<10?(rr<.85?2:3):i<22?(rr<.5?2:3):(rr<.15?2:3),
+   lv:i=>Math.round(25+15*i/34),gt:i=>i<17?2:3,sk:[1000,1500]});
+ const NM_=mkMis(3001,NYXN,2),NW=P2.wcnt.slice();
+ const ND=genPlanet({missions:NM_,wcnt:NW,tag:'Shade',seed:4000,crew:NCREW,boss:{6:'H',13:'E',20:'P',27:'H',34:'E'},ty:tyMix(null),
+   rar:(i,k,b,rr)=>b?(i<13?3:4):i<10?3:(rr<.15+.75*(i-10)/24?4:3),
+   lv:i=>Math.round(35+12*i/34),gt:i=>i<17?3:4,sk:[1400,2000]});
+ const VM=mkMis(4001,VANN,2.5),VW=WCNT.slice(0,35).map(x=>x||1);
+ const VD=genPlanet({missions:VM,wcnt:VW,tag:'Void',seed:5000,crew:VCREW,boss:{6:'E',13:'H',20:'P',27:'E',34:'H'},ty:tyMix(null),
+   rar:()=>4,lv:i=>Math.round(42+8*i/34),gt:()=>4,sk:[1800,2600]});
+ return {P1,GM,GW,GD,CIN,NM:NM_,NW,ND,VM,VW,VD,info}},{TT,GNAMES,GCREW,NYXN,VANN,CCREW,NCREW,VCREW,ORIG:JSON.parse(fs.readFileSync(path.join(root,'tools/planet1-orig.json'))),rngSrc:'('+rng.toString()+')'});
 fs.writeFileSync(path.join(root,'tools/planet1-new.json'),JSON.stringify(out.P1));
 fs.writeFileSync(path.join(root,'tools/planet3.json'),JSON.stringify({missions:out.GM,wcnt:out.GW,designs:out.GD}));
+{const p2=JSON.parse(fs.readFileSync(path.join(root,'tools/planet2.json')));p2.designs=out.CIN;fs.writeFileSync(path.join(root,'tools/planet2.json'),JSON.stringify(p2))}
+fs.writeFileSync(path.join(root,'tools/planet4.json'),JSON.stringify({missions:out.NM,wcnt:out.NW,designs:out.ND}));
+fs.writeFileSync(path.join(root,'tools/planet5.json'),JSON.stringify({missions:out.VM,wcnt:out.VW,designs:out.VD}));
 fs.writeFileSync('/tmp/work/gl/info.json',JSON.stringify(out.info));
-console.log('P1 designs',Object.keys(out.P1).length,'Glacier designs',Object.keys(out.GD).length,'missions',out.GM.length);
+console.log('P1',Object.keys(out.P1).length,'Cinder',Object.keys(out.CIN).length,'Glacier',Object.keys(out.GD).length,'Nyx',Object.keys(out.ND).length,'Vanta',Object.keys(out.VD).length);
 await b.close()})();
