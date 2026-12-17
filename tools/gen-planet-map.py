@@ -6,17 +6,39 @@ Rr=245;XL,XR=640,2660;Y0=590
 poly=[]
 def seg(p0,p1,n=60):
     return [(p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t) for t in np.linspace(0,1,n)]
-poly+=seg((XL,Y0),(XR,Y0))
-poly+=[(XR+Rr*math.sin(a),Y0+Rr-Rr*math.cos(a)) for a in np.linspace(0,math.pi,40)]
-poly+=seg((XR,Y0+2*Rr),(XL,Y0+2*Rr))
-poly+=[(XL-Rr*math.sin(a),Y0+3*Rr-Rr*math.cos(a)) for a in np.linspace(0,math.pi,40)]
-poly+=seg((XL,Y0+4*Rr),(XR,Y0+4*Rr))
+LAYOUT=sys.argv[6] if len(sys.argv)>6 else 'serp'
+WOB=70
+if LAYOUT=='serp':
+    poly+=seg((XL,Y0),(XR,Y0))
+    poly+=[(XR+Rr*math.sin(a),Y0+Rr-Rr*math.cos(a)) for a in np.linspace(0,math.pi,40)]
+    poly+=seg((XR,Y0+2*Rr),(XL,Y0+2*Rr))
+    poly+=[(XL-Rr*math.sin(a),Y0+3*Rr-Rr*math.cos(a)) for a in np.linspace(0,math.pi,40)]
+    poly+=seg((XL,Y0+4*Rr),(XR,Y0+4*Rr))
+elif LAYOUT=='cols':   # Glacier: 4 vertical columns, U-turns top and bottom
+    xs=[760,1360,1960,2560];YT,YB=660,1400;r=300
+    for c,x in enumerate(xs):
+        up=c%2==1
+        poly+=seg((x,YB if up else YT),(x,YT if up else YB))
+        if c<3:
+            cx=x+r;cy=YT if up else YB
+            poly+=[(cx-r*math.cos(a),cy-(r*math.sin(a) if up else -r*math.sin(a))) for a in np.linspace(0,math.pi,40)]
+    WOB=55
+elif LAYOUT=='spiral': # Nyx: inward spiral, the throne in the middle
+    cx,cy=1650,1080
+    for t in np.linspace(0,1,900):
+        a=math.pi*0.85+t*2*math.pi*2.15;rx=1300-1020*t;ry=800-610*t
+        poly.append((cx+rx*math.cos(a),cy+ry*math.sin(a)))
+    WOB=25
+elif LAYOUT=='zig':    # Vanta: sharp diagonal zigzag across the void
+    V=[(470,560),(980,1700),(1500,520),(2020,1700),(2560,520),(2880,1500)]
+    for p0,p1 in zip(V[:-1],V[1:]):poly+=seg(p0,p1,80)
+    WOB=40
 poly=np.array(poly);cl=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(poly,axis=0).T))])
-tg=np.linspace(0,cl[-1]*0.985,35)
+tg=np.linspace(0,cl[-1]*(0.985 if LAYOUT=='serp' else 1),35)
 pts=[]
 for k,t in enumerate(tg):
     x=np.interp(t,cl,poly[:,0]);y=np.interp(t,cl,poly[:,1])
-    y+=70*math.sin(k*0.9)+rng.normal(0,10);x+=rng.normal(0,10)
+    y+=WOB*math.sin(k*0.9)+rng.normal(0,10);x+=rng.normal(0,10)
     pts.append([x,y])
 # fix bosses spacing
 pts=np.array(pts)
@@ -225,12 +247,24 @@ def town(x,y):
     for _ in range(rng.integers(10,24)):
         a,b=x+rng.normal(0,46),y+rng.normal(0,30);s=rng.integers(8,17)
         rect(a,b,s*rng.integers(1,3),s,150,45)
+def domes(x,y):  # Glacier: research domes and radar dishes
+    for k in range(rng.integers(2,5)):
+        a,b=x+k*48+rng.normal(0,6),y+rng.normal(0,14);r=rng.integers(16,28)
+        dl.ellipse([a-r,b-r,a+r,b+r],fill=(50,100,190,45),outline=LC+(170,),width=2);dl.arc([a-r*.6,b-r*.6,a+r*.6,b+r*.6],200,340,fill=LC+(120,),width=2)
+    dl.line([(x-20,y+40),(x+170,y+40)],fill=LC+(90,),width=2)
+def spires(x,y):  # Nyx: tall towers with beacons
+    for k in range(rng.integers(3,6)):
+        a=x+k*34;h=rng.integers(40,90);dl.rectangle([a,y+60-h,a+14,y+60],fill=(50,100,190,55),outline=LC+(170,),width=2);dl.ellipse([a+1,y+52-h,a+13,y+64-h],outline=LC+(200,),width=2)
+def shards(x,y):  # Vanta: crystal shards and pylons
+    for k in range(rng.integers(4,8)):
+        a,b=x+rng.normal(0,50),y+rng.normal(0,30);h=rng.integers(24,60);w_=rng.integers(8,18)
+        dl.polygon([(a,b-h),(a+w_,b),(a,b+h*.25),(a-w_,b)],fill=(50,100,190,50),outline=LC+(180,))
 def depot(x,y):
     rect(x,y,110,64,170,50)
     for k in range(1,4):dl.line([(x+k*27,y),(x+k*27,y+64)],fill=LC+(100,),width=1)
     for k in range(3):rect(x+130+k*30,y+4+(k%2)*8,22,22,150,45)
 placed=[];tries=0
-kinds=['f','f','t','t','d','f','t','d']
+kinds={'cols':['g','g','t','d','g','f','t'],'spiral':['s','s','t','f','s','t','d'],'zig':['c','c','d','c','f','c','t']}.get(LAYOUT,['f','f','t','t','d','f','t','d'])
 n=0
 while len(placed)<34 and tries<20000:
     tries+=1;x,y=rng.integers(200,W-200),rng.integers(200,H-200)
@@ -238,7 +272,7 @@ while len(placed)<34 and tries<20000:
     if any(math.hypot(x-p[0],y-p[1])<215 for p in placed):continue
     if any(math.hypot(x-m[0],y-m[1])<110 for m in keep):continue
     k=kinds[n%len(kinds)];n+=1;placed.append((x,y))
-    {'f':factory,'t':town,'d':depot}[k](x,y)
+    {'f':factory,'t':town,'d':depot,'g':domes,'s':spires,'c':shards}[k](x,y)
 print('structures',len(placed))
 # towns hugging the route (like planet 1)
 tc=0
