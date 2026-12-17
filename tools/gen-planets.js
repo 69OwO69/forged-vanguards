@@ -128,18 +128,18 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG,NYXN,VANN,CCREW,NCREW,V
  const mkMis=(base,names,mulR)=>MIS1.slice(0,35).map((m,i)=>{const o={id:base+i,n:names[i],t:m.t,l:m.l,w:m.w,mul:m.mul,r:Math.round(m.r*mulR)};if(m.boss)o.boss=1;return o});
  const CIN=genPlanet({missions:P2.missions,wcnt:P2.wcnt,tag:'Ash',seed:2000,crew:CCREW,boss:BOSS5,ty:tyMix(CT),
    rar:(i,k,b,rr)=>b?(i<27?2:3):i<8?(rr<.6?1:2):i<20?(rr<.2?1:2):i<28?(rr<.85?2:3):(rr<.5?2:3),
-   lv:i=>Math.round(10+20*i/34),gt:i=>i<14?1:2,sk:[650,1100]});
+   lv:i=>Math.round(10+20*i/34),gt:i=>i<14?1:2,sk:[300,450]});
  const GM=P3.missions,GW=P3.wcnt;
  const GD=genPlanet({missions:GM,wcnt:GW,tag:'Snow',seed:3000,crew:GCREW,boss:{6:'E',13:'P',20:'H',27:'E',34:'P'},ty:tyMix(null),
    rar:(i,k,b,rr)=>b?(i<13?2:3):i<10?(rr<.85?2:3):i<22?(rr<.5?2:3):(rr<.15?2:3),
-   lv:i=>Math.round(25+15*i/34),gt:i=>i<17?2:3,sk:[1000,1500]});
+   lv:i=>Math.round(25+15*i/34),gt:i=>i<17?2:3,sk:[400,550]});
  const NM_=mkMis(3001,NYXN,2),NW=P2.wcnt.slice();
  const ND=genPlanet({missions:NM_,wcnt:NW,tag:'Shade',seed:4000,crew:NCREW,boss:{6:'H',13:'E',20:'P',27:'H',34:'E'},ty:tyMix(null),
    rar:(i,k,b,rr)=>b?(i<13?3:4):i<10?3:(rr<.15+.75*(i-10)/24?4:3),
-   lv:i=>Math.round(35+12*i/34),gt:i=>i<17?3:4,sk:[1400,2000]});
+   lv:i=>Math.round(35+12*i/34),gt:i=>i<17?3:4,sk:[480,620]});
  const VM=mkMis(4001,VANN,2.5),VW=WCNT.slice(0,35).map(x=>x||1);
  const VD=genPlanet({missions:VM,wcnt:VW,tag:'Void',seed:5000,crew:VCREW,boss:{6:'E',13:'H',20:'P',27:'E',34:'H'},ty:tyMix(null),
-   rar:()=>4,lv:i=>Math.round(42+8*i/34),gt:()=>4,sk:[1800,2600]});
+   rar:()=>4,lv:i=>Math.round(42+8*i/34),gt:()=>4,sk:[550,700]});
  return {P1,GM,GW,GD,CIN,NM:NM_,NW,ND,VM,VW,VD,info}},{TT,GNAMES,GCREW,NYXN,VANN,CCREW,NCREW,VCREW,ORIG:JSON.parse(fs.readFileSync(path.join(root,'tools/planet1-orig.json'))),rngSrc:'('+rng.toString()+')'});
 fs.writeFileSync(path.join(root,'tools/planet1-new.json'),JSON.stringify(out.P1));
 fs.writeFileSync(path.join(root,'tools/planet3.json'),JSON.stringify({missions:out.GM,wcnt:out.GW,designs:out.GD}));
