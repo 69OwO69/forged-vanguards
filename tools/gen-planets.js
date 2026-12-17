@@ -37,10 +37,12 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG,NYXN,VANN,CCREW,NCREW,V
  const pickP=(arr,r,hist)=>{if(!arr||!arr.length)return null;const c=arr.filter(x=>!hist.slice(-2).includes(x));const a=c.length?c:arr;return a[Math.floor(r()*a.length)]};
  const hist={};
  const poolFor=(key,tk,r)=>{for(const d of [0,-1,-2,-3,1,2]){const k2=tk+d;if(k2<0||k2>4)continue;const a=wp[key+k2];if(a&&a.length)return a}return null};
- function sidekick(kind,lv,r,hpP,gt){/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
+ function sidekick(kind,lv,r,hpP,gt,ty){ty=ty||'PHE'[Math.floor(r()*3)];/* buggy / tank sidekick: the pair of side guns + a drone, nothing else */
    const tk=gt==null?(kind=='buggy'?0:1):gt,t=kind=='buggy'?85:86,l=kind=='buggy'?54:55;
-   const g=pickP(poolFor('sP',tk,r),r,[]),dr=pickP(poolFor('dP',Math.max(0,tk-1),r),r,[]);const w={3:G(g,lv),5:G(g,lv),6:G(dr,lv)};/* slots 3 and 5 are the LOW front and back guns on a buggy/tank: always one of each, never the high ones */
-   return {t:G(t,lv),l:G(l,1),w,m:[],p:{hp:hpP,dmg:100,hc:hpP,cool:hpP,en:hpP,enr:hpP},name:kind=='buggy'?'Buggy':'Tank'}}/* heat, cooling, energy and regen scale with the HP boost, so they can keep firing */
+   const g=pickP(poolFor('s'+ty,tk,r),r,[]),dr=pickP(poolFor('d'+ty,Math.max(0,tk-1),r)||poolFor('d'+ty,tk,r),r,[]);const w={3:G(g,lv),5:G(g,lv),6:G(dr,lv)};/* slots 3 and 5 are the LOW front and back guns on a buggy/tank: always one of each, never the high ones */
+   const d={t:G(t,lv),l:G(l,1),w,m:[],p:skP(hpP,ty),name:kind=='buggy'?'Buggy':'Tank',ty};if(Object.values(w).some(x=>W[x.id].am))d.am=240;if(Object.values(w).some(x=>W[x.id].ra))d.ra=240;return d}
+ /* heat and energy follow the sidekick's type: heat ones get the big heat pool, energy ones the big energy pool, physical ones a modest amount of both */
+ const skP=(pp,ty)=>{const hi=Math.round(pp*.85),lo=Math.round(pp*.45),mid=Math.round(pp*.55);return ty=='H'?{hp:pp,dmg:100,hc:hi,cool:hi,en:lo,enr:lo}:ty=='E'?{hp:pp,dmg:100,hc:lo,cool:lo,en:hi,enr:hi}:{hp:pp,dmg:100,hc:mid,cool:mid,en:mid,enr:mid}};/* heat, cooling, energy and regen scale with the HP boost, so they can keep firing */
  function build(o){/* o: {ty,rar(0..4),lv,ngun,boss,seed,name} */
    const r=rng(o.seed);const ty=o.ty;let tk=o.rar;
    let tp=null;for(const d of [0,-1,1]){const a=tors[(tk+d)+ty];if(a&&a.length){tp=a;tk=tk+d;break}}
@@ -95,7 +97,7 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG,NYXN,VANN,CCREW,NCREW,V
    const boss=!!MISi.boss&&last;const ty=boss?BT[i]||tyFn(i,k):tyFn(i,k);const rar=rarFn(i,k,last,boss);
    const wave=!last&&n>1;
    /* first waves of a multi-wave mission are often a buggy / tank sidekick */
-   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl){const q=i/34;return sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed),Math.round(200+550*q))}
+   if(wave&&k==0&&rng(seed+5)()<.7&&!isGl){const q=i/34;const __sk=sidekick(rng(seed+9)()<.5?'buggy':'tank',lvFn(i),rng(seed),Math.round(170+470*q),undefined,tyFn(i,k+1));delete __sk.ty;return __sk}
    const ng=boss?(i<10?4:6):(rar==0?(i<6?2:4):rar==1?(i<14||rng(seed+3)()<.5?4:6):6);
    return build({ty,rar,lv:lvFn(i),ngun:ng,boss,seed,name:boss?'':nameFn()})}
  let ci=0;const crew=()=>GCREW[ci++%GCREW.length];
@@ -115,9 +117,9 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG,NYXN,VANN,CCREW,NCREW,V
      for(let k=0;k<n;k++){const last=k==n-1,key=last?String(m.id):m.id+':'+k,seed=c.seed+i*131+k*7;
        const boss=!!m.boss&&last,rr=rng(seed+3)();const q=i/34;
        if(!last&&k==0&&n>1&&rng(seed+5)()<.7){/* buggy / tank sidekick first wave */
-         const kind=rng(seed+9)()<.5?'buggy':'tank';const sk=sidekick(kind,c.lv(i),rng(seed),100,c.gt(i));
+         const kind=rng(seed+9)()<.5?'buggy':'tank';const sty=c.ty(i,k+1);const sk=sidekick(kind,c.lv(i),rng(seed),100,c.gt(i),sty);
          const base=specMech(sk).max||specMech(sk).hp;const want=c.sk[0]+(c.sk[1]-c.sk[0])*q;const pp=Math.round(want/base*100);
-         sk.p={hp:pp,dmg:100,hc:pp,cool:pp,en:pp,enr:pp};sk.name=c.tag+' '+(kind=='buggy'?'Buggy':'Tank');D[key]=sk;info.push({pl:c.tag,key,i,k});continue}
+         sk.p=skP(pp,sk.ty);delete sk.ty;sk.name=c.tag+' '+(kind=='buggy'?'Buggy':'Tank');D[key]=sk;info.push({pl:c.tag,key,i,k});continue}
        const ty=boss?(c.boss[i]||c.ty(i,k)):(!last&&m.boss?(c.boss[i]||c.ty(i,k)):c.ty(i,k));
        const rar=c.rar(i,k,boss,rr);const ng=boss?6:rar>=2?(rng(seed+7)()<.3?4:6):(rng(seed+7)()<.5?4:6);
        D[key]=build({ty,rar,lv:c.lv(i),ngun:ng,boss,seed,name:boss?'':nm()});info.push({pl:c.tag,key,i,k})}}
@@ -128,18 +130,34 @@ const out=await p.evaluate(({TT,GNAMES,GCREW,rngSrc,ORIG,NYXN,VANN,CCREW,NCREW,V
  const mkMis=(base,names,mulR)=>MIS1.slice(0,35).map((m,i)=>{const o={id:base+i,n:names[i],t:m.t,l:m.l,w:m.w,mul:m.mul,r:Math.round(m.r*mulR)};if(m.boss)o.boss=1;return o});
  const CIN=genPlanet({missions:P2.missions,wcnt:P2.wcnt,tag:'Ash',seed:2000,crew:CCREW,boss:BOSS5,ty:tyMix(CT),
    rar:(i,k,b,rr)=>b?(i<27?2:3):i<8?(rr<.6?1:2):i<20?(rr<.2?1:2):i<28?(rr<.85?2:3):(rr<.5?2:3),
-   lv:i=>Math.round(10+20*i/34),gt:i=>i<14?1:2,sk:[300,450]});
+   lv:i=>Math.round(10+20*i/34),gt:i=>i<14?1:2,sk:[255,385]});
  const GM=P3.missions,GW=P3.wcnt;
  const GD=genPlanet({missions:GM,wcnt:GW,tag:'Snow',seed:3000,crew:GCREW,boss:{6:'E',13:'P',20:'H',27:'E',34:'P'},ty:tyMix(null),
    rar:(i,k,b,rr)=>b?(i<13?2:3):i<10?(rr<.85?2:3):i<22?(rr<.5?2:3):(rr<.15?2:3),
-   lv:i=>Math.round(25+15*i/34),gt:i=>i<17?2:3,sk:[400,550]});
+   lv:i=>Math.round(25+15*i/34),gt:i=>i<17?2:3,sk:[340,470]});
  const NM_=mkMis(3001,NYXN,2),NW=P2.wcnt.slice();
  const ND=genPlanet({missions:NM_,wcnt:NW,tag:'Shade',seed:4000,crew:NCREW,boss:{6:'H',13:'E',20:'P',27:'H',34:'E'},ty:tyMix(null),
    rar:(i,k,b,rr)=>b?(i<13?3:4):i<10?3:(rr<.15+.75*(i-10)/24?4:3),
-   lv:i=>Math.round(35+12*i/34),gt:i=>i<17?3:4,sk:[480,620]});
+   lv:i=>Math.round(35+12*i/34),gt:i=>i<17?3:4,sk:[410,530]});
  const VM=mkMis(4001,VANN,2.5),VW=WCNT.slice(0,35).map(x=>x||1);
  const VD=genPlanet({missions:VM,wcnt:VW,tag:'Void',seed:5000,crew:VCREW,boss:{6:'E',13:'H',20:'P',27:'E',34:'H'},ty:tyMix(null),
-   rar:()=>4,lv:i=>Math.round(42+8*i/34),gt:()=>4,sk:[550,700]});
+   rar:()=>4,lv:i=>Math.round(42+8*i/34),gt:()=>4,sk:[470,600]});
+
+ /* every enemy gets its own name: planet word + role word, never repeated anywhere in the campaign */
+ const USED=new Set();
+ function rename(D,mis,pre,post,veh,skip){const r=rng(pre.length*977+post.length);const combos=[];pre.forEach(a=>post.forEach(b=>combos.push(a+b)));
+   for(let i=combos.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[combos[i],combos[j]]=[combos[j],combos[i]]}let ci_=0;
+   const vc={};const id2i={};mis.forEach((m,i)=>id2i[m.id]=i);
+   for(const key of Object.keys(D).sort((a,b)=>{const f=x=>{const[m,k]=x.split(':');return id2i[m]*10+(k==null?9:+k)};return f(a)-f(b)})){const d=D[key];const mi=id2i[key.split(':')[0]];
+     if(skip&&skip(mi))continue;const last=!key.includes(':');if(mis[mi].boss&&last){d.name='';continue}
+     if(d.t.id==85||d.t.id==86){const kinds=d.t.id==85?veh[0]:veh[1];let nm;do{nm=pre[Math.floor(r()*pre.length)]+' '+kinds[Math.floor(r()*kinds.length)]}while(USED.has(nm)&&ci_++<9999);USED.add(nm);d.name=nm;continue}
+     let nm;do{nm=combos[ci_++%combos.length]}while(USED.has(nm)&&ci_<combos.length*2);USED.add(nm);d.name=nm}}
+ const VEH=[['Buggy','Rover','Runner','Scout','Racer'],['Tank','Crawler','Treader','Hauler','Bulwark']];
+ rename(P1,MIS1,['Rust','Scrap','Gear','Bolt','Cog','Dust','Iron','Tin','Slag','Rivet','Crank','Piston'],['jaw','back','fist','head','claw','hound','runner','breaker','grinder','hide','biter','spanner'],VEH,mi=>mi<6);
+ rename(CIN,P2.missions,['Ash','Cinder','Ember','Slag','Kiln','Soot','Magma','Pyre','Char','Coal','Blaze','Lava'],['jaw','back','fist','claw','maw','bolt','hound','brand','heart','wick','stoker','burner'],VEH);
+ rename(GD,GM,['Frost','Ice','Rime','Snow','Hail','Sleet','Chill','Cryo','Floe','Glacier','Polar','Winter'],['jaw','bite','fist','claw','fang','back','wing','howl','shard','breaker','pick','drift'],VEH);
+ rename(ND,NM_,['Shade','Gloom','Dusk','Umbra','Murk','Night','Raven','Veil','Wraith','Ink','Grim','Moon'],['jaw','stalker','fist','claw','fang','wing','caller','reaper','shroud','hunter','maw','spike'],VEH);
+ rename(VD,VM,['Void','Null','Rift','Nihil','Abyss','Omega','Zero','Star','Graviton','Quasar','Entropy','Eclipse'],['jaw','bringer','claw','fang','walker','lord','maw','breaker','eater','shard','reaver','core'],VEH);
  return {P1,GM,GW,GD,CIN,NM:NM_,NW,ND,VM,VW,VD,info}},{TT,GNAMES,GCREW,NYXN,VANN,CCREW,NCREW,VCREW,ORIG:JSON.parse(fs.readFileSync(path.join(root,'tools/planet1-orig.json'))),rngSrc:'('+rng.toString()+')'});
 fs.writeFileSync(path.join(root,'tools/planet1-new.json'),JSON.stringify(out.P1));
 fs.writeFileSync(path.join(root,'tools/planet3.json'),JSON.stringify({missions:out.GM,wcnt:out.GW,designs:out.GD}));
