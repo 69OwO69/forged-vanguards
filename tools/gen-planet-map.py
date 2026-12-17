@@ -123,26 +123,33 @@ lay=Image.new('RGBA',(W,H),(0,0,0,0));dl=ImageDraw.Draw(lay)
 LC=(120,185,255);
 def rect(x,y,w_,h_,a=150,fill=40):
     dl.rectangle([x,y,x+w_,y+h_],fill=(50,100,190,fill),outline=LC+(a,),width=2)
+def rsq(c,ang,h,fill,out,wd=2):
+    ca,sa=math.cos(ang),math.sin(ang);pts_=[(c[0]+ca*x-sa*y,c[1]+sa*x+ca*y) for x,y in((-h,-h),(h,-h),(h,h),(-h,h))]
+    dl.polygon(pts_,fill=fill);dl.line(pts_+[pts_[0]],fill=out,width=wd)
 def wall(pl,gate=None):
-    # polyline wall with square posts; gate=(x,y) leaves an opening where the route crosses
-    pl=[tuple(p) for p in pl]
+    # subtle blueprint wall like planet 1: a chain of small outlined blocks between two thin rails; gate=(x,y) leaves an opening
+    pl=[tuple(p) for p in pl];dense=[]
     for a,b in zip(pl[:-1],pl[1:]):
-        L=math.hypot(b[0]-a[0],b[1]-a[1]);n=max(1,int(L/6))
-        for t in range(n):
-            p=(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n);q=(a[0]+(b[0]-a[0])*(t+1)/n,a[1]+(b[1]-a[1])*(t+1)/n)
-            if gate is not None and math.hypot(p[0]-gate[0],p[1]-gate[1])<34:continue
-            dl.line([p,q],fill=LC+(190,),width=10)
-            dl.line([p,q],fill=(10,30,90,255),width=4)
-    for a,b in zip(pl[:-1],pl[1:]):
-        L=math.hypot(b[0]-a[0],b[1]-a[1]);k=max(1,int(L/55))
-        for t in range(k+1):
-            p=(a[0]+(b[0]-a[0])*t/k,a[1]+(b[1]-a[1])*t/k)
-            if gate is not None and math.hypot(p[0]-gate[0],p[1]-gate[1])<34:continue
-            dl.rectangle([p[0]-8,p[1]-8,p[0]+8,p[1]+8],fill=(12,34,100,255),outline=LC+(230,),width=3)
+        L=math.hypot(b[0]-a[0],b[1]-a[1]);n=max(1,int(L/4))
+        for t in range(n):dense.append((a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n,math.atan2(b[1]-a[1],b[0]-a[0])))
+    dense.append((pl[-1][0],pl[-1][1],dense[-1][2] if dense else 0))
+    ok=lambda p:gate is None or math.hypot(p[0]-gate[0],p[1]-gate[1])>=34
+    for s_ in(-13,13):
+        for p,q in zip(dense[:-1],dense[1:]):
+            if ok(p) and ok(q):
+                nx,ny=-math.sin(p[2]),math.cos(p[2])
+                dl.line([(p[0]+nx*s_,p[1]+ny*s_),(q[0]+nx*s_,q[1]+ny*s_)],fill=LC+(80,),width=2)
+    acc=0;last=None;k=0
+    for p in dense:
+        if last is not None:acc+=math.hypot(p[0]-last[0],p[1]-last[1])
+        last=p
+        if acc>=22 or k==0:
+            acc=0;k+=1
+            if ok(p):rsq(p,p[2],8,(50,100,190,30),LC+(150,),2)
 def gatepost(g,ang):
     for s in(-1,1):
         px,py=g[0]+s*40*math.cos(ang),g[1]+s*40*math.sin(ang)
-        dl.rectangle([px-11,py-11,px+11,py+11],fill=(12,34,100,255),outline=(255,200,120,230),width=3)
+        rsq((px,py),ang,11,(50,100,190,40),LC+(190,),2)
 walls=[]
 # --- 1. necks between water bodies (land bridges)
 water=~mk
@@ -208,7 +215,7 @@ for k in range(8):
         mid=((a[0]+b[0])/2,(a[1]+b[1])/2);v=(b[0]-a[0],b[1]-a[1]);L=math.hypot(*v);v=(v[0]/L,v[1]/L)
         wall([a,(mid[0]-v[0]*42,mid[1]-v[1]*42)]);wall([(mid[0]+v[0]*42,mid[1]+v[1]*42),b]);gatepost(mid,math.atan2(v[1],v[0]))
     else:wall([a,b])
-for p in oct_:dl.rectangle([p[0]-17,p[1]-17,p[0]+17,p[1]+17],fill=(12,34,100,255),outline=(255,170,120,240),width=4)
+for p in oct_:rsq(p,0.785,15,(50,100,190,45),LC+(200,),2);dl.ellipse([p[0]-6,p[1]-6,p[0]+6,p[1]+6],outline=LC+(160,),width=2)
 # inner keep + barracks
 dl.rectangle([c[0]-125,c[1]-125,c[0]+125,c[1]+125],outline=LC+(120,),width=2)
 for k in range(8):
