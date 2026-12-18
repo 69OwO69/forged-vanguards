@@ -9339,6 +9339,22 @@ function dxAct(a,ds){const d=dxS();
   if(window.mpExp)window.mpExp();sync()}
 window.dxApi={S:dxS,DIF,SUC,ch,fmt,ready:nowReady,copies:dxCopies,eq:dxEq,sortEq:dxSort,art,pk:()=>PK,rs:()=>RS,cc:()=>CC,TKI:TKI,act:dxAct,rows:rwRows,COIN:RES.coin,BOXI:CRI.b,GIFT:GIFT,boxArt:boxArt,FULLB};
 }catch(err){console.error("dx",err)}})();
+
+/* ---- touch: first tap shows what hover shows on PC, second tap on the same thing acts ---- */
+(()=>{let armed=null,down=null,swallow=0;const vis=()=>{const o=new Set;for(const e of document.body.querySelectorAll("body>*,#boxes *,#work *")){const c=e.className&&e.className.baseVal==null?String(e.className):"";if(!/tip|tt|hv|card|pop/i.test(c+e.id))continue;const r=e.getBoundingClientRect(),st=getComputedStyle(e);if(r.width>2&&r.height>2&&st.display!="none"&&st.visibility!="hidden"&&+st.opacity>0&&(st.position=="fixed"||st.position=="absolute"))o.add(e)}return o};
+const mv=(t,x,y,ty)=>{try{t.dispatchEvent(new MouseEvent(ty||"mousemove",{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}))}catch(e){}};
+addEventListener("pointerdown",e=>{if(e.pointerType=="mouse")return;down={x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}},true);
+addEventListener("pointerup",e=>{if(e.pointerType=="mouse"||!down)return;const d=down;down=null;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>500)return;
+ const el=document.elementFromPoint(e.clientX,e.clientY)||e.target;if(!el)return;
+ if(armed&&armed.contains(el)){swallow=0;return}
+ const before=vis();mv(el,e.clientX,e.clientY,"mouseover");mv(el,e.clientX,e.clientY);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const now=vis();let n=0;now.forEach(x=>{if(!before.has(x))n++});
+  if(n){armed=el.closest("button,.tile,.sh,[data-fkit],[data-daily],[data-mkc],[data-m],.bkb,.evn")||el}else{armed=null}}));
+ /* decide synchronously whether to hold the click: look at tip elements right after dispatch */
+ const now=vis();let n=0;now.forEach(x=>{if(!before.has(x))n++});if(n){swallow=Date.now()+600;armed=el.closest("button,.tile,.sh,[data-fkit],[data-daily],[data-mkc],[data-m],.bkb,.evn")||el}else if(armed){mv(document.body,0,0);mv(document.body,0,0,"mouseleave");armed=null}
+},true);
+addEventListener("click",e=>{if(swallow&&Date.now()<swallow){swallow=0;e.stopImmediatePropagation();e.preventDefault()}},true);
+})();
 </script>
 
 
