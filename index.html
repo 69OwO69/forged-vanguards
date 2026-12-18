@@ -7013,7 +7013,7 @@ async function barrage(a,b){
   await Promise.all(jobs);
   if(!B.over&&b.hp>0&&!a.dead&&a.hp>0){say("All blades rise...");sfx(110,.7,"sawtooth");sfx(220,.7,"triangle");await Promise.all(sw.map(i=>swUp(a,i,.9)));sfx(330,.5,"triangle");await sleep(650);say("All blades swing together!");await Promise.all(sw.map(i=>swDown(a,i,()=>hitB(true),.45)))}
   await sleep(250);say((a==B.p?"Your":"Enemy")+" Barrage landed "+hits+" hits for "+tot+" total.");
-  B.busy=--B.nb>0;if(b.hp<=0){if(b.dead)return;await kill(b);return finish(b==B.e)}controls()}
+  B.busy=--B.nb>0;if(b.hp<=0){if(b.dead)return;await kill(b);return endBy(b)}controls()}
 async function shoot(a,b,i){
   if(!B.act)B.act={n:0,sum:0,d:0};const act=B.act;act.d++;const hp0=b.hp;b._wv=(b._wv||0)+1;
   try{await shoot0(a,b,i)}finally{try{const w_=a.weps&&a.weps[i];shdAuto(a);if(w_&&!w_.nodmg&&b)shdAuto(b,0,b.hp<hp0)}catch(e){}b._wv=Math.max(0,b._wv-1);if(b.hp<hp0)b._wpd=b._wpd||performance.now();if(!b._wv&&b._wpd)b._wfire=1;act.d--;if(act.d==0){{let n0;do{n0=act.n;await sleep(300)}while(act.n!=n0&&act.d==0)}if(act.d==0&&B.act===act){B.act=null;if(act.n>1&&act.sum>0&&!B.over||act.n>1&&act.sum>0){const tb=act.tb||b;B.fl.push({x:px(tb.vx!=null?tb.vx:tb.x),y:GY-210,t:"-"+act.sum,l:100,tot:1});try{playBuf("rank",1)}catch(e){}await sleep(500)}else B.act=null}}}
@@ -7134,10 +7134,10 @@ async function shoot0(a,b,i){
       PSH()}
     if(!dead&&b.hp<=0)PSH(1);
     if(b.hp<=0)dead=true};
-  if(w.melee){const far=!!(w.scythe&&Math.abs(b.x-a.x)>=2),hx=()=>{const bx=px(b.x);if(far)a._scyHold=true;try{hit(0,bx)}finally{a._scyHold=false}swordFx(a,b,w,bx)};if(w.rgt)await regretAnim(a,b,i,hx,w);else if(w.ysw)await yoshiAnim(a,b,i,hx,w);else if(w.bhb)await bhbAnim(a,b,i,hx,w);else if(w.charge)await slamAnim(a,i,hx,far,b,w);else await swingAnim(a,i,hx);await sleep(150);B.busy=--B.nb>0;if(b.hp<=0){if(b.dead)return;await kill(b);return finish(b==B.e)}controls();return}
+  if(w.melee){const far=!!(w.scythe&&Math.abs(b.x-a.x)>=2),hx=()=>{const bx=px(b.x);if(far)a._scyHold=true;try{hit(0,bx)}finally{a._scyHold=false}swordFx(a,b,w,bx)};if(w.rgt)await regretAnim(a,b,i,hx,w);else if(w.ysw)await yoshiAnim(a,b,i,hx,w);else if(w.bhb)await bhbAnim(a,b,i,hx,w);else if(w.charge)await slamAnim(a,i,hx,far,b,w);else await swingAnim(a,i,hx);await sleep(150);B.busy=--B.nb>0;if(b.hp<=0){if(b.dead)return;await kill(b);return endBy(b)}controls();return}
   if(w.aimUp){a.aim=a.aim||[];if(!w.behind)sweepSnd();const t0=performance.now(),D=w.behind?240:650;while(performance.now()-t0<D){a.aim[i]=w.aimUp*Math.min(1,(performance.now()-t0)/D);await sleep(16)}a.aim[i]=w.aimUp;await sleep(120)}
   if(w.chg)await sleep(w.chg);
-  if(w.rkp||w.nova||w.wipe||w.orb||w.fan||w.flm||w.rein){await (w.flm?flameVolley:w.rein?reinVolley:w.nova?novaVolley:w.wipe?wipeVolley:w.orb?orbVolley:w.fan?fanVolley:rkVolley)(a,b,i,w,hit);say((a==B.p?"You":"Enemy")+" hit with "+w.n+" for "+tot+" total.");B.busy=--B.nb>0;if(b.hp<=0){if(b.dead)return;await kill(b);return finish(b==B.e)}controls();return}
+  if(w.rkp||w.nova||w.wipe||w.orb||w.fan||w.flm||w.rein){await (w.flm?flameVolley:w.rein?reinVolley:w.nova?novaVolley:w.wipe?wipeVolley:w.orb?orbVolley:w.fan?fanVolley:rkVolley)(a,b,i,w,hit);say((a==B.p?"You":"Enemy")+" hit with "+w.n+" for "+tot+" total.");B.busy=--B.nb>0;if(b.hp<=0){if(b.dead)return;await kill(b);return endBy(b)}controls();return}
   for(let s=0;s<n;s++){
     const nh_=w.alt?(()=>{let c=0;while(a.muz[i+"h"+c])c++;return c})():0,rk_=Math.random()*nh_|0,mz=w.alt&&nh_>1&&a.muz[i+"h"+(w.ralt?rk_:s%nh_)]||(w.bolt&&s%2&&a.muz[i+"b"])||a.muz[i],x0=px(a.vx)+(mz?dr*mz[0]:0),x1=px(b.x)+(w.behind?dr*TS*.2*(w.behind<0?-1:1):0)+(w.shotgun?(Math.random()-.5)*34:0),y=(mz?GY+mz[1]+(s%2?1:-1)*(mz[2]||0):GY-52)+(w.shotgun?(Math.random()-.5)*2:0);
     if(w.shell){a.shl=a.shl||[];const sx=7+(Math.random()*5-2.5),pt=a.port&&a.port[i];let lx_=pt?pt[0]:(mz?mz[0]/MK:0),ly_=pt?pt[1]:(mz?mz[1]/MK:-60);a.shl.push({wi:i,x:lx_,y:ly_,vx:-sx*.27/MK,vy:(Math.random()*20-10)*.14/MK-.5,fy:Math.random()*2,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,t0:performance.now(),lt:performance.now(),life:1000+Math.random()*500})}
@@ -7151,7 +7151,7 @@ async function shoot0(a,b,i){
   await sleep(rapid?200:DUR+40);
   if(rapid||w.shotgun){say((a==B.p?"You":"Enemy")+" hit with "+w.n+" for "+tot+" total.")}
   B.busy=--B.nb>0;
-  if(b.hp<=0){if(b.dead)return;await kill(b);return finish(b==B.e)}
+  if(b.hp<=0){if(b.dead)return;await kill(b);return endBy(b)}
   controls();
 }
 const SHSH={};const shShell=c=>SHSH[c]||(SHSH[c]=(()=>{const cv=document.createElement("canvas");cv.width=64;cv.height=32;const g=cv.getContext("2d"),rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
@@ -7168,7 +7168,10 @@ function burstScrap(x,y,n,k,set){B.scrap=B.scrap||[];const tn=performance.now();
 function pieceBoom(d){const h=(d.e?d.e.h:12)*MK,y=d.y-h*.3;B.boom.push({x:d.x,y,t0:performance.now(),s:Math.max(.25,Math.min(.6,h/110))});playBuf("small",.9,.9+Math.random()*.2);B.shake=Math.max(B.shake||0,4);
   burstScrap(d.x,y,4+Math.floor(Math.random()*3),1,d.sc);
   for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2,v=2+Math.random()*4;B.sparks.push({x:d.x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,z:7+Math.random()*5,l:30+Math.random()*25|0,L:55})}}
-async function kill(m){
+/* one death per mech: a second hit landing during the death animation (e.g. the drone at end of turn) waits for the same death, and the fight is decided by who the mech was when it died, not by who B.e is after a wave swap */
+async function kill(m){if(m._kp)return m._kp;if(m._wasE==null)m._wasE=m==B.e;return m._kp=kill0(m)}
+function endBy(m){if(m._fd)return;m._fd=1;finish(m._wasE!=null?m._wasE:m==B.e)}
+async function kill0(m){
   if(m.summon){B.skipFin=true;m.gone=true;m.dead=true;B.shake=10;B.boom.push({x:px(m.vx),y:GY-45,t0:performance.now(),s:.6});burstScrap(px(m.vx),GY-50,12,1.2);try{playBuf("blast",.6)}catch(_){}await sleep(500);return}
   if(m.swarm){m.dead=true;B.shake=14;playBuf("blast",.8);await sleep(900);return}
   if(m.vx!=null){const w0=performance.now();while(Math.abs(m.vx-m.x)>.02&&performance.now()-w0<1400&&B&&!m.gone)await sleep(30)}/* a killing push / pull slides him first, then he blows up where he lands */
@@ -7280,7 +7283,7 @@ $("ctl").onclick=async e=>{
   }else if(b.dataset.a=="bar"){p.did=true;await barrage(p,B.e);autoEnd()}else if(b.dataset.a=="drone"){await droneOn(p);autoEnd()}else if(b.dataset.a=="droneoff"){await droneOff(p);autoEnd()}else if(b.dataset.a=="swpick"){swMech(+b.dataset.swi)}else if(b.dataset.a=="stompA"){await stompHit(p);autoEnd()}else if(b.dataset.a=="stomp"){await stompOn(p);autoEnd()}else if(b.dataset.a=="gas"){await gasOn(p);autoEnd()}else if(b.dataset.a=="ovd"){await ovdOn(p);autoEnd()}else if(b.dataset.a=="hook"){await hookFire(p);autoEnd()}else if(b.dataset.a=="chg"){await chargeFire(p);autoEnd()}
   else if(b.dataset.f!=null){p.did=true;await shoot(p,B.e,+b.dataset.f);autoEnd()}
   else if(b.dataset.a=="kit"){await kitUse(p,+b.dataset.ki);autoEnd()}
-  else if(b.dataset.a=="cool"){const amt=Math.min(p.heat,p.cool);B.busy=true;p.did=true;p.heat-=amt;if(amt>0)B.fl.push({x:px(p.vx!=null?p.vx:p.x),y:GY-170,t:"-"+amt,c:"orange",l:70});say("Engine shut down. Cooling.");shutFx(p);p.sdKeep=1;p.shutT=1;controls();await sleep(1500);B.busy=false;await endTurn()}else if(b.dataset.a=="sur"){B.noBench=1;B.busy=true;controls();if(B.t2)B.t2.p.length=0;p.hp=0;await kill(p);finish(false)}
+  else if(b.dataset.a=="cool"){const amt=Math.min(p.heat,p.cool);B.busy=true;p.did=true;p.heat-=amt;if(amt>0)B.fl.push({x:px(p.vx!=null?p.vx:p.x),y:GY-170,t:"-"+amt,c:"orange",l:70});say("Engine shut down. Cooling.");shutFx(p);p.sdKeep=1;p.shutT=1;controls();await sleep(1500);B.busy=false;await endTurn()}else if(b.dataset.a=="sur"){B.noBench=1;B.busy=true;controls();if(B.t2)B.t2.p.length=0;p.hp=0;await kill(p);endBy(p)}
 };
 /* ---------- kits: two Kit slots, each kit is used once per battle and takes one action. Restores only up to the max capacity. ---------- */
 function kitEff(p,m){const a=m.ka;switch(m.kc){
@@ -7467,7 +7470,7 @@ async function sdvTp(a,t,f){
   await sleep(SDV.LIFE-60);B.tpfx=null;
   B.busy=false;controls();
   
-  if(dd&&!B.over){B.busy=true;controls();await kill(dd);finish(dd==B.e)}
+  if(dd&&!B.over){B.busy=true;controls();await kill(dd);endBy(dd)}
 }
 async function tpOn(a,t){
   if(!a.tp||(a.tpUsed||0)>=a.tp||B.over||a.did)return;if(B.tpSel){B.tpSel=0;B.tpMode=0;B.tpHov=null;if(!a.tpsh){if(B.tpPz!=null){B.zin=B.tpPz;$("zoomb").classList.toggle("out",!B.zin)}B.tpPz=null}}
@@ -7480,7 +7483,7 @@ async function tpOn(a,t){
   await sleep(27*1000/30);if(B.over){B.tpfx=null;return}B.tpfx=null;
   B.busy=false;controls();
   
-  if(dd&&!B.over){B.busy=true;controls();await kill(dd);finish(dd==B.e)}
+  if(dd&&!B.over){B.busy=true;controls();await kill(dd);endBy(dd)}
 }
 /* ---------- Stomp: same slam animation as the Brutality stomp but no ground cracks. Hits everything of the enemy's within range 2 and shoves it back 1 tile. ---------- */
 async function stompHit(a){
@@ -7509,7 +7512,7 @@ async function stompHit(a){
   a.stk=0;if(!slam)land();}
   if(sm&&!B.sms.includes(sm)){sm.t0=performance.now();B.sms.push(sm)}
   await sleep(rm?120:380);
-  if(dead){B.busy=true;controls();await kill(dead);finish(dead==B.e);return}
+  if(dead){B.busy=true;controls();await kill(dead);endBy(dead);return}
   B.busy=false;controls();
 }
 async function stompOn(a){
@@ -7549,7 +7552,7 @@ async function chargeFire(a){
       if(t2!=ox0){DX(o);o.x=t2;o.ch={a:ox0,b:t2,t0:performance.now(),dur:520,e:"out"};}}}
   if(hit&&!dead){a.ch={a:ox0,b:tt,t0:performance.now(),dur:380,e:"out"}}
   await sleep(560);await rtr;c.k=0;a.chf=null;a.ch=null;a.vx=a.x;await sleep(120);
-  if(dead){B.busy=true;controls();await kill(dead);finish(dead==B.e);return}
+  if(dead){B.busy=true;controls();await kill(dead);endBy(dead);return}
   B.busy=false;controls();
 }
 /* ---------- Hook / harpoon: the body unfolds on the shoulder, the rope shoots at 60px a frame, the head bites, the enemy gets reeled in at 50px a frame ---------- */
@@ -7577,7 +7580,7 @@ async function hookFire(a){
       if(tt!=ox0){DX(o);o.x=tt;const dur=Math.max(300,Math.abs(ox0-tt)*TS/.583);o.ps={a:o.vx!=null?o.vx:ox0,b:tt,t0:performance.now(),dur};
         const t0=performance.now();await anim(dur+60,()=>{const dv=Math.abs(px(o.vx)-px(a.vx));h.len=Math.max(0,(dv-.7*TS)/MK)})}}}
   h.len=0;await anim(333,k=>{h.sc=1-.8*k});a.hk=null;await sleep(200);
-  if(dead){B.busy=true;controls();await kill(dead);finish(dead==B.e);return}
+  if(dead){B.busy=true;controls();await kill(dead);endBy(dead);return}
   B.busy=false;controls();
 }
 const GASS=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),gr=x.createRadialGradient(64,64,2,64,64,62);gr.addColorStop(0,"rgba(255,80,60,.9)");gr.addColorStop(.45,"rgba(210,30,35,.5)");gr.addColorStop(1,"rgba(130,8,20,0)");x.fillStyle=gr;x.fillRect(0,0,128,128);return c})();
@@ -7649,7 +7652,7 @@ async function gasTick(){
   tg.hp=Math.max(0,tg.hp-dmg);B.hit[side]=.5;B.fl.push({x:px(tg.vx!=null?tg.vx:tg.x),y:GY-150,t:"-"+dmg,l:60,tot:1});
   for(let k=0;k<18;k++)B.gp.push({x:px(tg.vx!=null?tg.vx:tg.x)+(Math.random()-.5)*70,y:GY-14-Math.random()*55,vx:(Math.random()-.5)*1,vy:-.3-Math.random()*.5,s:12+Math.random()*13,t0:performance.now(),l:800+Math.random()*600});
   say((tg==B.p?"You choke":"The enemy chokes")+" on toxic gas (-"+dmg+").");await sleep(450);
-  if(tg.hp<=0&&!tg.dead){B.busy=true;await kill(tg);finish(tg==B.e);return true}
+  if(tg.hp<=0&&!tg.dead){B.busy=true;await kill(tg);endBy(tg);return true}
   return false;
 }
 async function summonVolley(a,b){
@@ -7726,7 +7729,7 @@ async function droneVolley_(a,b){
     if(w.dk){await projFire(a,b,i,w);if(B.over)return;continue}
   }
   await droneTot(act,b);B.busy=false;controls();
-  if(b.hp<=0&&!b.dead){B.busy=true;controls();await kill(b);finish(b==B.e);return !b.summon}}
+  if(b.hp<=0&&!b.dead){B.busy=true;controls();await kill(b);endBy(b);return !b.summon}}
 const rkTop=()=>GY-(B.cam?B.cam.fy/(B.cam.sc*B.cam.cz):600)-500;
 async function rocketTick(){
   const due=[];
@@ -7750,7 +7753,7 @@ async function rocketStrike(r,k=0,tl=null){
   for(let k=0;k<40;k++){const an=Math.random()*Math.PI*2,v=3+Math.random()*8;B.sparks.push({x:hx,y:GY-55,vx:Math.cos(an)*v,vy:Math.sin(an)*v-4,z:8+Math.random()*9,l:35+Math.random()*35|0,L:70})}
   const raw=w.dr[0]+Math.floor(Math.random()*(w.dr[1]-w.dr[0]+1)),dmg=RDM(a,b,w,raw,true);RBRK(b,w,true,hx);XBK(b,w,true,1,1);
   b.hp=Math.max(0,b.hp-dmg);if(tl)tl[side]=(tl[side]||0)+dmg;B.hit[side]=1.2;gotHit(false);B.fl.push({x:hx,y:GY-170,t:"-"+dmg,l:80});say("The rocket hits "+(b==B.p?"you":"the enemy")+" for "+dmg+"!");
-  if(b.hp<=0&&!b.dead){B.busy=true;await kill(b);finish(b==B.e);return !b.summon}
+  if(b.hp<=0&&!b.dead){B.busy=true;await kill(b);endBy(b);return !b.summon}
   await sleep(700);return false;
 }
 function mkBolt(x0,y0,x1,y1){
@@ -8289,7 +8292,7 @@ async function swarmAI(){
     B.sbul=B.sbul||[];B.sbul.push({x0:q.x,y0:q.y,x1:tx,y1:ty,t0:t,dur});B.sw++;try{playBuf("swl",.45,.9+Math.random()*.2)}catch(_){}
     setTimeout(()=>{B.sw--;if(B.over||p.dead||tg.dead)return;const dmg=Math.max(1,Math.round((2+Math.floor(Math.random()*3))*(1-(tg.res||0)/100)));tg.hp=Math.max(0,tg.hp-dmg);if(!tg.summon)B.hit.p=.3;else if(tg.hp<=0)killS(tg);B.fl.push({x:tx,y:GY-130-Math.random()*40,t:"-"+dmg,l:40})},dur)},200+Math.random()*3000)}
   while((pend>0||B.sw>0)&&!B.over)await sleep(60);
-  if(p.hp<=0&&!p.dead){B.busy=true;await kill(p);finish(false);return}
+  if(p.hp<=0&&!p.dead){B.busy=true;await kill(p);endBy(p);return}
   B.busy=false;if(!B.over)endTurn();
 }
 /* ================= smarter AI (plans each action by expected damage, range, heat, ammo, resistance and the foe's reply) ================= */
