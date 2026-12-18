@@ -1822,7 +1822,7 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
 #cmv .mr .mi img{width:100%;height:100%;object-fit:contain}
 #cmv .mr .mt{flex:1;min-width:0}
 #cmv .mr .mh{display:flex;justify-content:space-between;gap:calc(16*var(--cu));font-weight:900;font-size:calc(34*var(--cu));color:#fff;text-shadow:calc(1*var(--cu)) calc(2*var(--cu)) 0 #000}
-#cmv .mr.un .mh b{color:#ff9a0a}#cmv .mr .mh em{font-style:normal;font-size:calc(24*var(--cu));color:#8fa3b5;white-space:nowrap}
+#cmv .mrw{display:block;margin-top:calc(4*var(--cu));color:#ffd24a;font-weight:900}#cmv .mclm{flex:none;--h:calc(80*var(--cu));width:calc(230*var(--cu));height:var(--h);box-sizing:border-box;padding:0;border-style:solid;border-color:transparent;border-width:0 calc(var(--h)*62/130);border-image:var(--i_a_btn) 0 62 0 62 fill/0 calc(var(--h)*62/130) 0 calc(var(--h)*62/130) stretch;background:none;color:#fff;font:inherit;font-weight:900;font-size:calc(34*var(--cu));text-shadow:calc(2*var(--cu)) calc(3*var(--cu)) 0 #000;cursor:pointer}#cmv .mclm:hover{filter:brightness(1.15)}#cmv .mr.un .mh b{color:#ff9a0a}#cmv .mr .mh em{font-style:normal;font-size:calc(24*var(--cu));color:#8fa3b5;white-space:nowrap}
 #cmv .mr .mb{margin-top:calc(6*var(--cu));font-weight:700;font-size:calc(28*var(--cu));line-height:1.22;color:#cfd8e0;word-break:break-word}
 #cmv .mr .ma{flex:none;display:flex;gap:calc(14*var(--cu))}
 #cmv .mr .ma .cb{position:static;width:calc(80*var(--cu));height:calc(80*var(--cu))}
@@ -8732,7 +8732,9 @@ function sbars(){st.querySelectorAll(".lst[data-sb]").forEach(l=>{const x=+l.dat
 D.mail=D.mail||[];D.upd=D.upd||[];
 const UPD=[["u1","Update: Arena screens rebuilt","Community chat, the leaderboard, player profiles, inspect and the clans screens have a new look."],["u2","Update: Quests and milestones","Daily, weekly and monthly quests with completion bonuses, plus the milestone tiers."],["u3","Welcome to your inbox","Clan join requests, clan news and update logs arrive here."]];
 /* every message and request disappears 14 days after it arrived (an unanswered clan join request too) */
-function mailPrune(){const cut=Date.now()-14*864e5,old=D.mail.filter(m=>(m.ts||0)<cut);if(!old.length)return;D.mail=D.mail.filter(m=>(m.ts||0)>=cut);if(D.clan&&D.clan.req)old.forEach(m=>{if(m.k=="req"&&m.st=="pending")D.clan.req=D.clan.req.filter(i=>i!=m.p)});sv()}
+/* a mail that still needs an action (clan request to answer, reward to claim) can't be read-all'd, cleared or expire */
+const mailHold=m=>(m.k=="req"&&m.st=="pending")||(m.rw&&!m.cl);
+function mailPrune(){const cut=Date.now()-14*864e5,old=D.mail.filter(m=>(m.ts||0)<cut&&!(m.rw&&!m.cl));if(!old.length)return;D.mail=D.mail.filter(m=>(m.ts||0)>=cut||(m.rw&&!m.cl));if(D.clan&&D.clan.req)old.forEach(m=>{if(m.k=="req"&&m.st=="pending")D.clan.req=D.clan.req.filter(i=>i!=m.p)});sv()}
 const mailUnread=()=>{mailPrune();return D.mail.filter(m=>!m.r).length};
 function mailBadge(){const b=$("mbdg");if(!b)return;const n=mailUnread();b.textContent=n>99?"99+":n;b.classList.toggle("hide",!n)}
 function mailAdd(m){D.mail.unshift(Object.assign({id:"m"+Date.now()+Math.random().toString(36).slice(2,6),ts:Date.now(),r:0},m));D.mail=D.mail.slice(0,60);sv();mailBadge();if(scr=="mail"&&!$("cmx").classList.contains("hide"))draw(1)}
@@ -8741,10 +8743,12 @@ UPD.forEach(u=>{if(!D.upd.includes(u[0])){D.upd.push(u[0]);D.mail.unshift({id:"u
 const ago=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/6e4));return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" hr ago":Math.floor(m/1440)+" days ago"};
 function reqDone(id,acc){const c=D.clan;D.mail.forEach(m=>{if(m.k=="req"&&m.p==id&&m.st=="pending"){m.st=acc?"accepted":"declined";m.r=1;m.b=(acc?"Accepted: ":"Declined: ")+(find(id)||{name:"Player"}).name+(acc?" joined your clan.":" was declined.")}});sv();mailBadge()}
 function cvMail(){mailPrune();let h=`<div class="rkf"></div><div class="rkdv" style="top:${u(170)}"></div>`+LV("mailBack","auto",u(12),158,`left:auto;right:${u(12)};border-radius:0;`)+`<div class="rkt" style="top:${u(40)}">Inbox</div><div class="rkt" style="top:${u(100)};font-size:${u(30)};color:#9fd4f5">${D.mail.filter(m=>!m.r).length?D.mail.filter(m=>!m.r).length+" unread":"All read"}</div>`;
-  h+=`<button class="rktb" data-a="mAll" style="left:${u(36)};top:${u(56)};width:${u(250)};height:${u(70)};font-size:${u(30)}">Read all</button>`;
-  const rows=D.mail.map(m=>{const ic=m.k=="req"?"clanRequestToJoin":m.k=="clan"?"clan":"info",pend=m.k=="req"&&m.st=="pending";
-    return `<div class="mr ${m.r?"":"un"}" data-a="mRead" data-id="${m.id}"><div class="mi"><img src="${A["i_"+ic].u}"></div><div class="mt"><div class="mh"><b>${esc(m.t)}</b><em>${ago(m.ts)}</em></div><div class="mb">${esc(m.b)}</div></div>${pend?`<div class="ma"><button class="cb" data-a="mAcc" data-id="${m.id}">${IM("acceptClanInvitation")}</button><button class="cb" data-a="mDec" data-id="${m.id}">${IM("declineClanInvitation")}</button></div>`:""}</div>`}).join("");
-  h+=`<div class="clst" id="mpL" style="left:${u(26)};right:${u(110)};top:${u(204)};bottom:${u(14)}">${rows||`<div class="lbl" style="padding-top:${u(200)}">No messages</div>`}</div>`+sbar("mpL",`right:${u(22)};top:${u(204)};bottom:${u(14)};width:${u(88)}`);return h}
+  h+=`<button class="rktb" data-a="mAll" style="left:auto;right:${u(182)};top:${u(12)};width:${u(300)};height:${u(158)};--h:${u(158)};font-size:${u(34)};white-space:nowrap">Read all</button>`;
+  const rows=D.mail.map(m=>{const ic=m.k=="req"?"clanRequestToJoin":m.k=="clan"?"clan":"info",pend=m.k=="req"&&m.st=="pending",rwd=m.rw&&!m.cl;
+    return `<div class="mr ${m.r?"":"un"}" data-a="mRead" data-id="${m.id}"><div class="mi"><img src="${A["i_"+ic].u}"></div><div class="mt"><div class="mh"><b>${esc(m.t)}</b><em>${ago(m.ts)}</em></div><div class="mb">${esc(m.b)}${m.rw?`<span class="mrw">${m.cl?"Claimed":[m.rw.cr?"+"+m.rw.cr.toLocaleString()+" coins":"",m.rw.tk?"+"+m.rw.tk+" tokens":""].filter(Boolean).join("  ")}</span>`:""}</div></div>${rwd?`<button class="mclm" data-a="mClaim" data-id="${m.id}">CLAIM</button>`:""}${pend?`<div class="ma"><button class="cb" data-a="mAcc" data-id="${m.id}">${IM("acceptClanInvitation")}</button><button class="cb" data-a="mDec" data-id="${m.id}">${IM("declineClanInvitation")}</button></div>`:""}</div>`}).join("");
+  h+=`<div class="clst" id="mpL" style="left:${u(12)};right:${u(12)};top:${u(173)};bottom:${u(12)}">${rows||`<div class="lbl" style="padding-top:${u(200)}">No messages</div>`}</div>`+sbar("mpL",`right:${u(12)};top:${u(173)};bottom:${u(12)};width:${u(88)}`);
+  /* the list runs edge to edge; only when it really scrolls does it make room for the scrollbar */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const l=$("mpL"),b=document.querySelector('#cmv .cs[data-for="mpL"]');if(l&&scr=="mail"){const ov=l.scrollHeight>l.clientHeight+1;l.style.right=ov?u(100):u(12);if(b)b.style.display=ov?"":"none"}}));return h}
 function mailBtn(){let b=$("mbtn");if(b)return b;b=document.createElement("button");b.id="mbtn";b.title="Inbox";b.setAttribute("aria-label","Inbox");
   b.innerHTML='<div class="mf"><i><svg viewBox="0 0 64 48"><rect x="3" y="5" width="58" height="38" rx="6" fill="#fff"/><path d="M3 11 32 31 61 11V9Q61 5 57 5H7Q3 5 3 9Z" fill="#bcd6ee"/><path d="M5 9 32 28 59 9" fill="none" stroke="#1a5f9a" stroke-width="3" stroke-linejoin="round"/><path d="M5 41 24 24M59 41 40 24" stroke="#1a5f9a" stroke-width="2.5" stroke-linecap="round"/></svg></i></div><div id="mbdg" class="hide">0</div>';
   document.body.appendChild(b);b.onclick=()=>{try{window.mpOpen("mail")}catch(e){}};return b}
@@ -9097,7 +9101,7 @@ function draw(keep){if(cvOn()){st.style.display="none";cv.style.display="block";
   if(ai){const n=$(ai);if(n){n.value=av;n.focus();try{n.setSelectionRange(ss,ss)}catch(e){}}}
   const H=$("mpH");if(H)H.scrollTop=H.scrollHeight;if(scr=="insp"&&ST.itab=="mech"&&!mrAF)mrAF=requestAnimationFrame(drawMechCanvas)}
 const go=(s,keep)=>{scr=s;draw(keep)};window.mpExp=()=>{if(scr=="exp"&&!$("cmx").classList.contains("hide"))go("exp",1)};window.mpScr=()=>scr;
-window.mpOpen=function(w){if(w=="exp"){ST.pp=null;ST.cp=null;ST.csr=0;ST.cr=0;ST.cs=null;$("cmx").classList.remove("hide");ST.ret="exp";return go("exp")}if(w=="mail"){D.mail.forEach(m=>{if(m.k!="req"||m.st!="pending")m.r=1});sv();mailBadge();ST.pp=null;ST.cp=null;ST.csr=0;ST.cr=0;$("cmx").classList.remove("hide");ST.ret="mail";mailSync();return go("mail")}ST.pp=null;ST.cp=null;ST.csr=0;ST.cr=0;ST.cq="";$("cmx").classList.remove("hide");ST.sel=null;ST.chans=false;ST.online=false;
+window.mpOpen=function(w){if(w=="exp"){ST.pp=null;ST.cp=null;ST.csr=0;ST.cr=0;ST.cs=null;$("cmx").classList.remove("hide");ST.ret="exp";return go("exp")}if(w=="mail"){D.mail.forEach(m=>{if(!mailHold(m))m.r=1});sv();mailBadge();ST.pp=null;ST.cp=null;ST.csr=0;ST.cr=0;$("cmx").classList.remove("hide");ST.ret="mail";mailSync();return go("mail")}ST.pp=null;ST.cp=null;ST.csr=0;ST.cr=0;ST.cq="";$("cmx").classList.remove("hide");ST.sel=null;ST.chans=false;ST.online=false;
   if(w=="chat"){ST.ret="chat";go("chat")}else if(w=="clan"){ST.ret="clan";ST.cp=myCid();go("clans")}else{ST.ret="rank";ST.tab="players";ST.rt="players";ST.cp=null;go("rank")}};
 const close=()=>{$("cmx").classList.add("hide");setTimeout(mailSync,50);cv.style.display="none";mrAF=0};
 const BK={exp:close,mail:close,rank:close,clans:()=>ST.ret=="clan"?close():go("rank"),chat:close,clan:()=>go("clans"),create:()=>go("clans"),flag:()=>go("create"),insp:()=>go(ST.ib||"rank"),srch:()=>{if(ST.sres){ST.sres=null;return go("srch")}go(ST.sb||"chat")}};
@@ -9213,9 +9217,10 @@ const onClk=e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.data
   case"srGo":{const q=(($("mpSq")||{}).value||"").trim().toLowerCase(),id=(($("mpSi")||{}).value||"").trim();ST.srch=q;ST.sid=id;const all=[...BOTS,me()];ST.sres=(!q&&!id)?all.filter(b=>D.friends.includes(b.id)):all.filter(b=>(q&&b.name.toLowerCase().includes(q))||(id&&String(b.pid)==id));return go("srch")}
   case"srRow":return openInsp(id,"srch");
   case"mailBack":return close();
-  case"mAll":D.mail.forEach(m=>{if(m.k!="req"||m.st!="pending")m.r=1});sv();mailBadge();return go("mail",1);
-  case"mClear":D.mail=D.mail.filter(m=>m.k=="req"&&m.st=="pending");sv();mailBadge();return go("mail");
-  case"mRead":{const m=D.mail.find(x=>x.id==id);if(m&&(m.k!="req"||m.st!="pending")){m.r=m.r?0:1;sv();mailBadge();go("mail",1)}return}
+  case"mAll":D.mail.forEach(m=>{if(!mailHold(m))m.r=1});sv();mailBadge();return go("mail",1);
+  case"mClear":D.mail=D.mail.filter(mailHold);sv();mailBadge();return go("mail");
+  case"mClaim":{const m=D.mail.find(x=>x.id==id);if(m&&m.rw&&!m.cl){m.cl=1;m.r=1;S.cr=(S.cr||0)+(m.rw.cr||0);S.tk=(S.tk||0)+(m.rw.tk||0);sv();try{head()}catch(e){}try{playBuf("click",.8)}catch(e){}mailBadge();toast("Claimed!")}return go("mail",1)}
+  case"mRead":{const m=D.mail.find(x=>x.id==id);if(m&&!mailHold(m)){m.r=m.r?0:1;sv();mailBadge();go("mail",1)}return}
   case"mAcc":{const m=D.mail.find(x=>x.id==id),c=D.clan;if(m&&c){c.req=c.req.filter(i=>i!=m.p);if(!c.mem.includes(m.p)&&c.mem.length+1<24)c.mem.push(m.p);reqDone(m.p,1)}return go("mail",1)}
   case"mDec":{const m=D.mail.find(x=>x.id==id),c=D.clan;if(m&&c){c.req=c.req.filter(i=>i!=m.p);reqDone(m.p,0)}return go("mail",1)}
   case"invsx":return tip("Battle invitation sent");
