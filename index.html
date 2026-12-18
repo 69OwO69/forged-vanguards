@@ -4578,8 +4578,10 @@ function mkBook(k,i,c,sh){const M=mkS(),e=Math.floor(Date.now()/MKSL),key=k+":"+
 const mkNames=["Rustbucket","Ironclad","Volt","Gearhead","Nova","Bolt","Kestrel","Mako","Rogue","Cinder","Havoc","Zephyr","Titan","Ember","Wraith","Vector"];
 const mkWho=s=>mkNames[Math.floor(mkH(s)*mkNames.length)]+"_"+(10+Math.floor(mkH(s+"n")*990));
 const mkOwnC=(k,i,sh)=>S.own[k].includes(i)?XS(k,i).filter(c=>!!c.s==!!sh):[];
-const mkEq=(k,i,c)=>{if(EQU(c.u))return true;if(S.xs[k][i].length>1)return false;const q=S.sel;return k=="t"?q.t===i:k=="l"?q.l===i:k=="w"?(q.w||[]).includes(i):(q.m===i||(q.mx||[]).includes(i))};
-const mkFree=(k,i,sh)=>mkOwnC(k,i,sh).filter(c=>!mkEq(k,i,c)).sort((a,b)=>(a.x||0)-(b.x||0));
+const EQL=u=>(S.loads||[]).some(q=>q&&((q.wu||[]).includes(u)||q.tu===u||q.lu===u||q.mu===u||(q.mxu||[]).includes(u)));
+const mkEq=(k,i,c)=>{if(EQU(c.u)||EQL(c.u))return true;if(S.xs[k][i].length>1)return false;const q=S.sel;return k=="t"?q.t===i:k=="l"?q.l===i:k=="w"?(q.w||[]).includes(i):(q.m===i||(q.mx||[]).includes(i))};
+const mkUsedIdx=(k,i)=>{const L=[S.sel].concat(S.loads||[]);return L.some(q=>q&&(k=="t"?q.t===i:k=="l"?q.l===i:k=="w"?(q.w||[]).includes(i):(q.m===i||(q.mx||[]).includes(i))))};
+const mkFree=(k,i,sh)=>{const all=mkOwnC(k,i,sh);let f=all.filter(c=>!mkEq(k,i,c)).sort((a,b)=>(a.x||0)-(b.x||0));/* equipped by item only (copy not recorded): keep the best copy back */if(!sh&&f.length&&f.length==all.length&&mkUsedIdx(k,i))f=f.slice(0,-1);return f};
 const mkCnt=ty=>mkS().o.filter(o=>o.ty==ty).length;
 const mkHist=(ty,k,i,c,p,q,who,net,sh)=>{const M=mkS();M.h.unshift({t:Date.now(),ty,k,i,c,p,q,who,net,sh:sh?1:0});if(M.h.length>150)M.h.length=150};
 const mkGive=(k,i,cp)=>{if(!S.own[k].includes(i)){S.own[k].push(i);S.xs[k][i]=[cp]}else XS(k,i).push(cp)};
