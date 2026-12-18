@@ -1,6 +1,6 @@
 # Forged Vanguards – standing rules (from the owner, keep forever)
 
-- Single-file game: `index.html`. Behaviour, UI and art are 1:1 from the APK (Super_Mechs 2.7.21), except the Reaper Scythe (owner's own art).
+- Single-file game: `index.html` is the source of truth and is still delivered as `mech-foundry.html` for quick testing. `python3 tools/build-split.py` builds `dist/` (small index.html + `assets/audio/*.bin`) for the web, EXE and APK; GitHub Actions (`.github/workflows/build.yml`) does that on every push. Never edit `dist/`. Behaviour, UI and art are 1:1 from the APK (Super_Mechs 2.7.21), except the Reaper Scythe (owner's own art).
 - The project must be completely bug free. UI must never overflow, clip or misalign at 1280x720, 1366x768, 1440x900, 1600x900, 1920x1080, 2560x1440.
 - Before starting any NEW piece of work, ask the owner 3 questions (AskUserQuestion). Small tweaks to something just discussed can skip it.
 - New items are granted to the owner's account automatically (no box farming) and are included in the output file.

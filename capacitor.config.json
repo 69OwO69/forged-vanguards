@@ -1,0 +1,7 @@
+{
+  "appId": "com.forgedvanguards.game",
+  "appName": "Forged Vanguards",
+  "webDir": "dist",
+  "backgroundColor": "#000000",
+  "android": { "allowMixedContent": false }
+}

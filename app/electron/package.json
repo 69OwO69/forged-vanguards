@@ -1,0 +1,17 @@
+{
+  "name": "forged-vanguards",
+  "productName": "Forged Vanguards",
+  "version": "1.0.0",
+  "main": "main.js",
+  "description": "Forged Vanguards",
+  "author": "Forged Vanguards",
+  "devDependencies": { "electron": "^31.0.0", "electron-builder": "^24.13.3" },
+  "build": {
+    "appId": "com.forgedvanguards.game",
+    "productName": "Forged Vanguards",
+    "directories": { "output": "out" },
+    "files": ["main.js", "dist/**/*"],
+    "win": { "target": [ { "target": "portable", "arch": ["x64"] } ] },
+    "portable": { "artifactName": "Forged-Vanguards.exe" }
+  }
+}
