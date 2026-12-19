@@ -6760,7 +6760,7 @@ window.rpyHas=id=>!!id&&(S.rps||[]).some(x=>x.id==id&&Date.now()-x.ts<DAY3);
 /* start of every battle: record the builds and the seed, or (replay) swap in the recorded builds */
 {const _s0=startBattle0;startBattle0=function(mi){const r=_s0.apply(this,arguments);try{RPY.lg=null;RPY.rec=null;if(B){const P=RPY.play;
   if(P){applyBg(P.bg);B.p=JSON.parse(JSON.stringify(P.p));B.e=JSON.parse(JSON.stringify(P.e));B.e.c="#d9604f";B.p.vx=B.p.x;B.e.vx=B.e.x;swInit(B.p);B.rpPlay=1;RPY.lg=RPY.m32(P.seed)}
-  else{const seed=(RPY.real()*4294967296)>>>0;B.rpR={v:1,seed,mi:mi?MIS.indexOf(mi):-1,cdif:CDIF,p:rpySnap(B.p),e:rpySnap(B.e),bg:BGD.indexOf(B.bgd),ev:[],bf:[],ts:Date.now(),en:B.e.name||"Opponent"};if(mi&&(mi.boss||mi.swarm||mi.gm))B.rpR.bad=1;RPY.rec=B.rpR;RPY.lg=RPY.m32(seed)}}}catch(e){console.error(e)}return r}}
+  else{if(RPY.sim){const sm=RPY.sim;RPY.sim=null;const m=botMech();m.name=sm.pn;m.x=B.p.x;m.vx=B.p.vx;B.p=m;B.e.name=sm.en;B.priv=1;B.sim=1;swInit(m)}const seed=(RPY.real()*4294967296)>>>0;B.rpR={v:1,seed,mi:mi?MIS.indexOf(mi):-1,cdif:CDIF,p:rpySnap(B.p),e:rpySnap(B.e),bg:BGD.indexOf(B.bgd),ev:[],bf:[],ts:Date.now(),en:B.e.name||"Opponent"};if(mi&&(mi.boss||mi.swarm||mi.gm))B.rpR.bad=1;RPY.rec=B.rpR;RPY.lg=RPY.m32(seed)}}}catch(e){console.error(e)}return r}}
 setInterval(()=>{if(RPY.lg&&(!B||B.over||$("battle").classList.contains("hide")))RPY.lg=null},500);
 /* recording the player's inputs */
 RPY.ctl=d=>{const r=B&&B.rpR;if(!r||RPY.play||B.turn!="p"||B.over)return;const A=["l","r","jl","jr","bar","drone","droneoff","stompA","stomp","gas","ovd","hook","chg","kit","cool","sur","shd","swpick"];let o=null;
@@ -6781,7 +6781,7 @@ const rpyBar=()=>{let o=$("rpb");if(!o){o=document.createElement("div");o.id="rp
   o.innerHTML=rpyBtn("rpP","PAUSE")+'<div class="tr"><i id="rpF"></i></div><span class="t" id="rpT">0 / 0</span>'+rpyBtn("rpS",(window.__spdGet&&__spdGet()==2)?"2X":"1X")+rpyBtn("rpC","CODE")+rpyBtn("rpX","EXIT");
   $("rpP").onclick=()=>{RPY.pause=RPY.pause?0:1;$("rpP").querySelector("span").textContent=RPY.pause?"PLAY":"PAUSE"};
   $("rpS").onclick=()=>{const w=window.__spdGet&&__spdGet()==2?1:2;if(window.__spd)window.__spd(w);$("rpS").querySelector("span").textContent=w==2?"2X":"1X"};
-  $("rpC").onclick=async()=>{try{const c=await rpyCode(RPY.play);try{await navigator.clipboard.writeText(c);toast("Replay code copied.")}catch(_){prompt("Replay code",c)}}catch(e){toast("Could not make a code.")}};
+  $("rpC").onclick=async()=>{if(!RPY.play){toast("Only recorded matches have a code.");return}try{const c=await rpyCode(RPY.play);try{await navigator.clipboard.writeText(c);toast("Replay code copied.")}catch(_){prompt("Replay code",c)}}catch(e){toast("Could not make a code.")}};
   $("rpX").onclick=()=>rpyExit()};
 const rpySync=()=>{const f=$("rpF"),t=$("rpT");if(f)f.style.width=(RPY.tot?Math.min(100,100*RPY.idx/RPY.tot):0)+"%";if(t)t.textContent=RPY.idx+" / "+RPY.tot};
 /* codes: the replay as compressed text so it can be pasted to a friend */
@@ -6806,12 +6806,25 @@ window.rpyWatch=rec=>{if(!rec||!rec.ok&&!rec.ev){toast("This replay can't be pla
 const rpyExit=()=>{const b=B;if(b)b.rpDone=1;RPY.play=null;RPY.lg=null;CDIF=RPY.cd!=null?RPY.cd:CDIF;if(RPY.ae){autoEnd=RPY.ae;RPY.ae=null}document.body.classList.remove("rpl");try{if(window.__spd)window.__spd(1)}catch(e){}const o=$("rpb");if(o)o.remove();try{stopMusic(1)}catch(e){}
   $("battle").classList.add("hide");$("hangar").classList.remove("hide");try{$("over").classList.add("hide")}catch(e){}hangar()};
 window.rpyExit=rpyExit;
-{const _f4=finish;finish=function(won){const b=B;if(b&&b.rpPlay){if(b.over&&!b.skipFin)return;if(b.skipFin){b.skipFin=false;b.busy=false;controls();return}b.over=true;b.rpDone=1;try{stopMusic(1)}catch(e){}RPY.idx=RPY.tot;rpySync();return}
+{const _f4=finish;finish=function(won){const b=B;if(b&&(b.rpPlay||b.sim)){if(b.over&&!b.skipFin)return;if(b.skipFin){b.skipFin=false;b.busy=false;controls();return}b.over=true;b.rpDone=1;try{stopMusic(1)}catch(e){}RPY.idx=RPY.tot;rpySync();return}
   const r=_f4.apply(this,arguments);try{rpySave(b,won)}catch(e){console.error(e)}RPY.lg=null;return r}}
 /* the Review panel can open the replay of the match that was just played */
 window.rpyOfMatch=b=>b&&b.rpR&&b.rpR.ok&&!b.rpR.bad?b.rpR:null;
 /* a replay link in a profile row */
-document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-rid]");if(!r)return;e.stopPropagation();e.preventDefault();const id=r.dataset.rid,x=(S.rps||[]).find(q=>q.id==id);if(!x||Date.now()-x.ts>=DAY3){toast("This replay has expired.");return}rpyWatch(x.rec)},true);
+document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-rid]");if(!r)return;e.stopPropagation();e.preventDefault();const id=r.dataset.rid;if(id.startsWith("sim:")){const q=id.split(":");rpySim(q[1],q[2]);return}const x=(S.rps||[]).find(q=>q.id==id);if(!x||Date.now()-x.ts>=DAY3){toast("This replay has expired.");return}rpyWatch(x.rec)},true);
+/* spectate a simulated match for other players' rows: their name vs a bot, the player side played by the move grader's engine */
+window.rpySim=(pn,en)=>{if(RPY.play||RPY.sim)return;RPY.sim={pn,en};RPY.pause=0;document.body.classList.add("rpl");RPY.ae=autoEnd;try{$("cmx").classList.add("hide")}catch(e){}startBattle();const b=B;rpyBar();RPY.idx=0;RPY.tot=0;simDrive(b).catch(e=>console.error(e))};
+const simPick=b=>{const cl=GRX.cl,snap={p:cl(b.p),e:cl(b.e),tl:{p:b.tl.p,e:b.e.t3?3:2},gas:b.gas?(b.gas.own==b.p?"p":"e"):null},res=GRX.analyse(snap).filter(r=>["m","f","c","d","h"].includes(r.ac.k)),pr=a=>a.k=="f"?4:a.k=="m"?(Math.abs(a.x-b.e.x)<Math.abs(b.p.x-b.e.x)?3:1):a.k=="c"?-1:0;let best=null;for(const r of res)if(!best||r.v>best.v+1e-9||(Math.abs(r.v-best.v)<1e-9&&pr(r.ac)>pr(best.ac)))best=r;if(!best)return{a:"cool"};const a=best.ac;
+  if(a.k=="f")return{f:a.i};if(a.k=="c")return{a:"cool"};if(a.k=="d")return{a:"drone"};if(a.k=="h")return{a:"shd"};
+  const mv=moveMap(b.p,b.e).get(a.x);return mv?{a:"mvx",d:mv.dir,n:mv.n,j:mv.jump?1:0}:{a:"cool"}};
+window.__simPick=simPick;const simDrive=async b=>{for(let g=0;g<1500&&B===b&&!$("vs").classList.contains("hide");g++)await sleep(100);let n=0;
+  while(B===b&&!b.rpDone&&!b.over&&n<400){b.clk=999;if(RPY.pause||!rdy(b)){await sleep(120);continue}n++;let o;try{o=simPick(b)}catch(e){console.error(e);o={a:"cool"}}
+    try{await fire(b,o);if(o.a=="mvx"){controls();autoEnd()}}catch(e){console.error(e)}await sleep(250)}
+  if(B===b&&!b.rpDone)b.rpDone=1};
+/* load a replay from a pasted code */
+window.rpyLoad=()=>{let o=document.getElementById("bch");if(o){o.remove();return}o=document.createElement("div");o.id="bch";o.innerHTML='<input id="bchi" autocomplete="off" placeholder="Paste replay code" aria-label="Replay code"><button type="button" id="bchs">Watch</button>';document.body.appendChild(o);
+  const i=document.getElementById("bchi"),done=()=>o.remove(),go=async()=>{const t=i.value.trim();if(!t)return;try{const r=await rpyDecode(t);done();r.ok=1;rpyWatch(r)}catch(e){toast("That replay code isn't valid.")}};
+  document.getElementById("bchs").onclick=go;i.onkeydown=e=>{e.stopPropagation();if(e.key=="Enter")go();else if(e.key=="Escape")done()};i.onpaste=e=>e.stopPropagation();i.focus()};
 }
 
 
@@ -9081,7 +9094,7 @@ function cvIvPop(){let m=null;for(const k in D.chat){const f=D.chat[k].find(x=>x
   return cfram(560,330,`${RK(p)}<span>${esc(p.name)}</span>`,B5("ivD","declineBattleInvitation",90)+B5("ivA","acceptBattleInvitation",360),"ivX")}
 function cvInsp(){const p=find(ST.insp)||me(),c=clanOf(p.clan);
   let b=`<div class="bl" style="left:${u(380)};top:0;width:${u(14)};bottom:0"></div><div class="bl" style="left:0;top:${u(318)};width:${u(380)};height:${u(14)}"></div>`;
-  b+=TABB("mech","mech",30,22,ST.itab=="mech")+TABB("clan","clan",208,22,ST.itab=="clan")+TABB("rep","replays",118,170,ST.itab=="rep");
+  b+=TABB("mech","mech",30,22,ST.itab=="mech")+TABB("clan","clan",208,22,ST.itab=="clan")+TABB("rep","replays",118,170,ST.itab=="rep");if(p.me)b+=TABB("code","chat",208,170,false);
   b+=`<div class="ipt" style="left:0;width:${u(380)};top:${u(360)};text-align:center;font-size:${u(40)};color:${p.on?"#12b012":"#8a8f94"}">${p.on?"Online":"Offline"}</div><div class="ipt" style="left:0;width:${u(380)};bottom:${u(26)};text-align:center;font-size:${u(34)}">${esc(p.name)}-${p.pid}</div>`;
   if(ST.itab=="mech"){const n=p.me?1:3;ST.mi=Math.min(ST.mi,n-1);
     b+=`<canvas id="mpM" width="492" height="492" style="position:absolute;left:${u(560)};top:${u(8)};width:${u(740)};height:${u(740)}"></canvas>`;
@@ -9096,7 +9109,7 @@ function cvInsp(){const p=find(ST.insp)||me(),c=clanOf(p.clan);
       b+=`<div class="ml" style="left:${u(414)};top:${u(236)}">Medals:</div><div style="position:absolute;left:${u(620)};right:0;top:${u(188)};height:${u(130)};background:#00366a;display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:${u(14)};padding:${u(8)} ${u(14)}">${rk<=3?`<img src="${A["medal"+rk].u}" style="height:${u(100)}">`:""}</div>`;
       b+=`<div class="rkh" style="left:${u(402)};right:${u(88)};top:${u(332)};height:${u(66)}"><span style="left:${u(12)}">LEVEL</span><span style="left:${u(260)}">NAME</span></div>`;
       b+=`<div class="clst" id="mpI" style="left:${u(402)};right:${u(88)};top:${u(398)};bottom:0">${list.map(m=>`<div class="rr ${m.me?"me":""}" data-a="cmOpen" data-id="${m.id}" style="height:${u(68)}"><span style="left:${u(12)}">${lvOf(m)}</span><img src="${RANKI[Math.max(0,Math.min(RANKI.length-1,rkP(m)-1))]}" style="left:${u(140)};width:${u(56)};height:${u(56)}"><span style="left:${u(204)}">${esc(m.name)}</span></div>`).join("")}</div>`+sbar("mpI",`right:0;top:${u(332)};bottom:0;width:${u(88)}`)}}
-  else{const rows=[];if(p.me){(S.hist||[]).filter(x=>x.m=="Arena").slice(0,10).forEach(x=>rows.push([x.w?"Victory":"Defeat",x.n?"vs "+x.n:(x.m||""),rpyHas(x.rid)?x.rid:""]))}else for(let i=0;i<10;i++){const q=BOTS[(i*7+p.bat)%BOTS.length];rows.push([(i+p.wins)%3?"Victory":"Defeat","vs "+q.name])}
+  else{const rows=[];if(p.me){(S.hist||[]).filter(x=>x.m=="Arena").slice(0,10).forEach(x=>rows.push([x.w?"Victory":"Defeat",x.n?"vs "+x.n:(x.m||""),rpyHas(x.rid)?x.rid:""]))}else for(let i=0;i<10;i++){const q=BOTS[(i*7+p.bat)%BOTS.length];rows.push([(i+p.wins)%3?"Victory":"Defeat","vs "+q.name,"sim:"+p.name+":"+q.name])}
     b+=`<div class="clst" id="mpI" style="left:${u(394)};right:0;top:0;bottom:0;overflow:hidden">${rows.slice(0,10).map(x=>`<div class="rr"${x[2]?` data-rid="${x[2]}"`:""}><span style="left:${u(20)}">${x[0]}</span><span style="left:${u(266)};color:#9fc4e6">${esc(x[1])}</span>${x[2]?`<span style="left:auto;right:${u(30)};color:#3fdc3f">Watch</span>`:""}</div>`).join("")||`<div class="lbl" style="padding-top:${u(200)}">No replays</div>`}</div>`}
   return cfram(1500,880,`${RK(p)}<span>${esc(p.name)}</span>`,b,"back",medStrip(p))}
 
@@ -9243,7 +9256,7 @@ function vInspect(){const p=find(ST.insp)||me(),c=clanOf(p.clan),fr=D.friends.in
   else if(ST.itab=="clan"){h+=c?flag(c.f,620,100,113,76)+T(262,110,340,esc(c.name),"","font-size:24px;color:#fff")+T(262,148,340,(c.me?c.mem.length+1:c.n)+" members")+T(262,172,340,fmt(c.wins)+" wins"):T(262,110,340,"No clan","","color:#6d8aa0;font-size:20px")+"";
     if(c&&sortedClans().findIndex(x=>x.id==c.id)<3)h+=art(A["medal"+(sortedClans().findIndex(x=>x.id==c.id)+1)],352,179,.6);
     if(D.clan&&!c&&!p.me)h+=B("inInv",262,300,70,70,"i:clanInviteToJoin")}
-  else{const rows=[];if(p.me){(S.hist||[]).filter(x=>x.m=="Arena").slice(0,10).forEach(x=>rows.push([x.w?"Victory":"Defeat",x.n?"vs "+x.n:(x.m||""),rpyHas(x.rid)?x.rid:""]))}else for(let i=0;i<10;i++){const b=BOTS[(i*7+p.bat)%BOTS.length];rows.push([(i+p.wins)%3?"Victory":"Defeat","vs "+b.name])}
+  else{const rows=[];if(p.me){(S.hist||[]).filter(x=>x.m=="Arena").slice(0,10).forEach(x=>rows.push([x.w?"Victory":"Defeat",x.n?"vs "+x.n:(x.m||""),rpyHas(x.rid)?x.rid:""]))}else for(let i=0;i<10;i++){const b=BOTS[(i*7+p.bat)%BOTS.length];rows.push([(i+p.wins)%3?"Victory":"Defeat","vs "+b.name,"sim:"+p.name+":"+b.name])}
     h+=`<div class="lst" id="mpI" data-sb="12" style="left:250px;top:98px;width:473px;height:269px"><div style="width:455px">${rows.map(r=>`<div class="row nc"${r[2]?` data-rid="${r[2]}"`:""}><span style="left:12px;width:120px">${r[0]}</span><span style="left:140px;width:230px;color:#9fc4e6">${esc(r[1])}</span>${r[2]?`<span style="left:380px;width:70px;color:#3fdc3f">Watch</span>`:""}</div>`).join("")||`<div class="empty">No replays</div>`}</div></div>`}
   return h}
 function vSearch(){let h=bg("SearchPlayer");
@@ -9437,7 +9450,7 @@ const onClk=e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.data
     if(allClans().some(c=>c.name.toLowerCase()==n.toLowerCase()))return tip("Name taken");
     if(typeof S!=="undefined"){if((S.tk||0)<D.tcost)return tip("Not enough tokens");S.tk-=D.tcost;msAdd("tk",D.tcost);try{save()}catch(e){}try{head()}catch(e){}}
     D.clan={id:"mine",name:n,f:ST.fd,me:1,wins:gs("wins",0),mem:[],req:BOTS.filter(b=>!b.clan).slice(0,2).map(b=>b.id)};sv();ST.clanView=null;ST.fd=null;return go("clan")}
-  case"it_mech":case"it_clan":case"it_rep":ST.itab=a.slice(3);return go("insp");
+  case"it_code":rpyLoad();return;case"it_mech":case"it_clan":case"it_rep":ST.itab=a.slice(3);return go("insp");
   case"mPrev":ST.mi=(ST.mi+2)%3;return go("insp");case"mNext":ST.mi=(ST.mi+1)%3;return go("insp");
   case"itUp":case"itDn":{const l=$("mpI");if(l)l.scrollTop+=(a=="itUp"?-96:96);return}
   case"inChat":ST.ch="Global";return go("chat");
