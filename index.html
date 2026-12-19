@@ -6640,15 +6640,16 @@ const act=(S,side,ac)=>{const N={p:cl(S.p),e:cl(S.e),tl:{p:S.tl.p,e:S.tl.e},turn
   return fin(N,side,ac)};
 const fin=(N,side,ac)=>{const a=N[side],o=side=="p"?"e":"p",b=N[o];
   if(a.hp<=0||b.hp<=0)return N;
-  if(N.tl[side]<=1&&a.don&&!(ac&&ac.k=="d")){a.weps.forEach(w=>{if(!w.drone||b.hp<=0)return;const d=Math.abs(a.x-b.x);if(d<w.min||d>w.max||(w.en||0)>a.en||(w.am||0)>(a.am||0)||(w.ra||0)>(a.ra||0))return;a.en-=w.en||0;a.heat+=w.ht||0;hit(a,b,w)});if(b.hp<=0)return N}
+  if(N.tl[side]<=1&&a.don){a.weps.forEach(w=>{if(!w.drone||b.hp<=0)return;const d=Math.abs(a.x-b.x);if(d<w.min||d>w.max||(w.en||0)>a.en||(w.am||0)>(a.am||0)||(w.ra||0)>(a.ra||0))return;a.en-=w.en||0;a.heat+=w.ht||0;hit(a,b,w)});if(b.hp<=0)return N}
   N.tl[side]--;if(N.tl[side]>0)return N;
   let cur=side;
   for(let g=0;g<4;g++){const c=N[cur],nx=cur=="p"?"e":"p",m=N[nx];c.en=Math.min(c.en+c.enMax,c.enCap||c.enMax*2);N.h++;N.turn=nx;m.used=[];N.tl[nx]=nx=="e"&&m.t3?3:2;
     if(m.heat>m.hc){const one=m.heat-m.cool<=m.hc,ap=one?1:2;m.heat=Math.max(0,m.heat-m.cool*ap);if(one)N.tl[nx]=Math.max(1,N.tl[nx]-1);else{N.tl[nx]=0;cur=nx;continue}}
     break}
   return N};
+const dd=(a,b)=>{let t=0;if(!a.don)return 0;for(const w of a.weps){if(!w.drone)continue;const d=Math.abs(a.x-b.x);if(d>=w.min&&d<=w.max)t+=wdmg(a,b,w)}return t};
 const ev=S=>{const p=S.p,e=S.e;if(e.hp<=0)return 10;if(p.hp<=0)return -10;
-  let v=p.hp/p.max-e.hp/e.max;const hp_=p.heat/p.hc,he=e.heat/e.hc;v-=.12*Math.max(0,hp_-.6)-.12*Math.max(0,he-.6);if(p.heat>p.hc)v-=.2;if(e.heat>e.hc)v+=.2;
+  let v=p.hp/p.max-e.hp/e.max+.5*dd(p,e)/e.max-.5*dd(e,p)/p.max;const hp_=p.heat/p.hc,he=e.heat/e.hc;v-=.12*Math.max(0,hp_-.6)-.12*Math.max(0,he-.6);if(p.heat>p.hc)v-=.2;if(e.heat>e.hc)v+=.2;
   v+=.03*(p.en/(p.enCap||1))-.03*(e.en/(e.enCap||1));return v};
 let nodes=0;
 const val=(S,K)=>{if(S.p.hp<=0||S.e.hp<=0||S.h>=2||++nodes>150000)return ev(S);
@@ -6667,7 +6668,7 @@ const infer=(s,m)=>{for(let i=0;i<m.weps.length;i++)if(!(s.p.used[i])&&m.used[i]
 const desc=(m,ac)=>ac.k=="m"?"Move to tile "+(ac.x+1):ac.k=="f"?m.weps[ac.i].n:ac.k=="c"?"Cool down":"Launch drone";
 const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analyse(snap);const me=res.find(r=>same(r.ac,ac));if(!me)return null;
   let bst=res[0];for(const r of res)if(r.v>bst.v)bst=r;let gr=res[0];for(const r of res)if(r.nv>gr.nv)gr=r;
-  const L=bst.v-me.v;let g;
+  let L=bst.v-me.v;if(ac.k=="d"&&bst.v<9)L*=.25;let g;
   if(bst.v>=9&&me.v<9)g="missed";
   else if(L<=.004){g="best";if(me.nv<gr.nv-.1&&me.v-gr.v>=.08)g="brill"}
   else if(L<=.035)g="good";else if(L<=.08)g="inacc";else if(L<=.18)g="mistake";else g="blunder";
