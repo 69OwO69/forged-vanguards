@@ -5320,7 +5320,7 @@ function draw(){hudUpdate();
   {orbAir(g,performance.now())}
   for(const r of B.rk||[]){if(r.b.dead)continue;g.save();g.font="18px ACE,sans-serif";g.textAlign="center";g.shadowColor="#000";g.shadowBlur=4;g.fillStyle="#ff8a5a";g.fillText("ROCKET IN "+r.left+(r.left>1?" TURNS":" TURN"),px(r.b.vx),GY-215);g.restore()}
   if(B.rg&&RMK.complete&&!B.over){const rm=B.rg.m,w=rm.weps[B.rg.wi];if(w&&!rm.dead){const hw=TS/2,st=TS/5,pul=.8+.2*Math.sin(performance.now()/180);g.globalAlpha=pul;
-    for(const sd of[1,-1]){let lo=rm.x+sd*w.min,hi=rm.x+sd*w.max;if(sd<0)[lo,hi]=[hi,lo];lo=Math.max(0,lo);hi=Math.min(MAXT,hi);if(hi<lo)continue;const x0=px(lo)-hw,n=(hi-lo+1)*5;
+    for(const sd of[fdir(rm)>=0?1:-1]){let lo=rm.x+sd*w.min,hi=rm.x+sd*w.max;if(sd<0)[lo,hi]=[hi,lo];lo=Math.max(0,lo);hi=Math.min(MAXT,hi);if(hi<lo)continue;const x0=px(lo)-hw,n=(hi-lo+1)*5;
       for(let j=0;j<=n;j++){const big=j%5==0,h=big?218:118,wd=92;g.drawImage(RMK,x0+j*st-wd/2,GY+8-h,wd,h)}}g.globalAlpha=1}}
   drawTPT(g);
   const now=performance.now(),fd=Math.min(3,Math.max(.2,(now-(B.lt||now))/16.667));B.lt=now;for(const d of B.debris){if(now>=d.die){pieceBoom(d);d.gone=1;continue}const dt=.45*fd;d.vy+=.35*dt*.6;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt;const gy=GY-d.off;if(d.y>=gy){d.y=gy;if(d.vy>1.4)d.vy*=-.35;else d.vy=0;d.vx*=Math.pow(.93,fd);d.vr*=Math.pow(.9,fd)}
