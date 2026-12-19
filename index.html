@@ -6621,11 +6621,11 @@ const GRA={"i":{"brill":"data:image/webp;base64,UklGRugLAABXRUJQVlA4WAoAAAAQAAAA
 const GRX=(()=>{
 const NM={brill:"Brilliant",best:"Excellent",good:"Good",inacc:"Inaccuracy",mistake:"Mistake",blunder:"Blunder",missed:"Missed win"};
 const CL={brill:"#1fb3a9",best:"#7fb44a",good:"#7fb44a",inacc:"#f6c52f",mistake:"#ffa459",blunder:"#e04a45",missed:"#ff7566"};
-const cl=m=>{const c=Object.assign({},m);c.used=(m.used||[]).slice();c.wuse=(m.wuse||[]).slice();return c};
+const cl=m=>{const c=Object.assign({},m);c.used=(m.used||[]).slice();c.wuse=(m.wuse||[]).slice();c.kits=(m.kits||[]).map(k=>({i:k.i,used:k.used}));c.rs=Object.assign({},m.rs||{});c.tpl=(m.tpl||[]).map(l=>Object.assign({},l));return c};
 const av=a=>(a[0]+a[1])/2;
 const wdmg=(a,b,w)=>{if(w.nodmg)return 0;const n=w.shots||1,raw=(w.dr?av(w.dr)*n:(w.dmg||0)*n);return Math.max(0,Math.floor((raw*OVM(a)-rsOf(b,w))*(1-(b.res||0)/100)))};
 const canFire=(a,b,w,i)=>!w.drone&&!a.used[i]&&!(w.uses&&!w.hook&&!w.chrg&&(a.wuse[i]||0)>=w.uses)&&a.en>=(w.en||0)&&(a.am||0)>=(w.am||0)&&(a.ra||0)>=(w.ra||0)&&Math.abs(a.x-b.x)>=w.min&&Math.abs(a.x-b.x)<=w.max;
-const hit=(a,b,w)=>{b.hp-=wdmg(a,b,w);if(w.hd)b.heat+=w.hdr?av(w.hdr):w.hd;if(w.ed)b.en=Math.max(0,b.en-w.ed);if(w.hcd&&b.hc>2)b.hc=Math.max(2,b.hc-w.hcd);if(w.cd&&b.cool>1)b.cool=Math.max(1,b.cool-w.cd);if(w.ecd&&b.enCap>2){b.enCap=Math.max(2,b.enCap-w.ecd);b.en=Math.min(b.en,b.enCap)}if(w.erd&&b.enMax>1)b.enMax=Math.max(1,b.enMax-w.erd);
+const hit=(a,b,w)=>{let d=wdmg(a,b,w);if(b.shdOn&&b.shd&&b.shd[0]&&d>0){const s=b.shd[0],ab=Math.floor(d*s.p/100),need=Math.ceil(ab/s.b),bl=s.h>0?need:Math.min(Math.floor(Math.max(0,b.en)/(s.e||1)),need);if(bl>0){d-=Math.min(bl*s.b,ab);b.en=Math.max(0,b.en-bl*s.e);b.heat+=bl*s.h}}b.hp-=d;if(w.hd)b.heat+=w.hdr?av(w.hdr):w.hd;if(w.ed)b.en=Math.max(0,b.en-w.ed);if(w.hcd&&b.hc>2)b.hc=Math.max(2,b.hc-w.hcd);if(w.cd&&b.cool>1)b.cool=Math.max(1,b.cool-w.cd);if(w.ecd&&b.enCap>2){b.enCap=Math.max(2,b.enCap-w.ecd);b.en=Math.min(b.en,b.enCap)}if(w.erd&&b.enMax>1)b.enMax=Math.max(1,b.enMax-w.erd);
   const pv=pushOf(w),pl=pullOf(w);if(pv||pl){const sg=Math.sign(b.x-a.x);let t=Math.max(0,Math.min(MAXT,b.x+(pv||-pl)*sg));if(sg>0&&t<=a.x)t=a.x+1;if(sg<0&&t>=a.x)t=a.x-1;b.x=t}};
 const gen=(a,b)=>{const r=[],seen={},add=x=>{if(x!==a.x&&!seen[x]&&x>=0&&x<=MAXT&&x!==b.x){seen[x]=1;r.push({k:"m",x})}};
   const s=a.s||0,j=a.j||0;for(const d of[-1,1])for(let n=1;n<=s;n++){let t=Math.max(0,Math.min(MAXT,a.x+d*n));if(a.x<b.x&&t>=b.x)t=b.x-1;if(a.x>b.x&&t<=b.x)t=b.x+1;add(t)}
@@ -6634,15 +6634,23 @@ const gen=(a,b)=>{const r=[],seen={},add=x=>{if(x!==a.x&&!seen[x]&&x>=0&&x<=MAXT
   if(a.heat>0)r.push({k:"c"});
   if(!a.don&&a.weps.some(w=>w.drone))r.push({k:"d"});
   if(a.don)r.push({k:"r"});
+  if(a.shd&&a.shd.length&&(a.shdOn||!(a.shd[0].e>0&&a.en<=0)))r.push({k:"h"});
+  (a.kits||[]).forEach((kk,j)=>{if(!kk.used&&M[kk.i]){const ef=kitEff(a,M[kk.i]);if(ef.ok)r.push({k:"k",j})}});
+  if(a.buff&&!a.ovUsed&&!(a.ovT>0)&&a.en>=3)r.push({k:"o"});
+  if(a.gas&&!a.gsUsed&&a.en>=3&&!GRX.gasOn)r.push({k:"g"});
+  if(a.stomp&&!a.stUsed&&Math.abs(a.x-b.x)>=2)r.push({k:"w"});
+  if(a.tp>(a.tpUsed||0)&&(a.tpl||[]).some(L=>L.used<L.u&&a.en>=L.e)){const q={};[b.x-3,b.x-2,b.x-1,b.x+1,b.x+2,b.x+3,0,MAXT].forEach(t=>{if(t>=0&&t<=MAXT&&t!==b.x&&t!==a.x&&!q[t]){q[t]=1;r.push({k:"t",x:t})}})}
   {const sp=SP(a);if(SPU(a)&&a.en>=sp.en&&Math.abs(a.x-b.x)<=sp.rg)r.push({k:"s"})}
   return r};
-const act=(S,side,ac)=>{const N={p:cl(S.p),e:cl(S.e),tl:{p:S.tl.p,e:S.tl.e},turn:S.turn,h:S.h},a=N[side],b=N[side=="p"?"e":"p"];
+const act=(S,side,ac)=>{const N={p:cl(S.p),e:cl(S.e),tl:{p:S.tl.p,e:S.tl.e},turn:S.turn,h:S.h,gas:S.gas},a=N[side],b=N[side=="p"?"e":"p"];
   if(ac.k=="m")a.x=ac.x;else if(ac.k=="f"){const w=a.weps[ac.i];a.used[ac.i]=true;a.en-=w.en||0;if(w.am)a.am-=w.am;if(w.ra)a.ra-=w.ra;a.heat+=w.ht||0;if(w.uses)a.wuse[ac.i]=(a.wuse[ac.i]||0)+1;hit(a,b,w)}
-  else if(ac.k=="c")a.heat-=Math.min(a.heat,a.cool);else if(ac.k=="d")a.don=true;else if(ac.k=="r")a.don=false;else if(ac.k=="s"){const sp=SP(a);a.en-=sp.en||0;if(a.mag&&a.mag.uses)a.magUsed=(a.magUsed||0)+1;hit(a,b,{dr:sp.dmg,shots:1,ty:sp.ty||"phys",push:sp.push,hd:sp.hd,ed:sp.ed,hcd:sp.hcd,cd:sp.cd,ecd:sp.ecd,erd:sp.erd})}
+  else if(ac.k=="c")a.heat-=Math.min(a.heat,a.cool);else if(ac.k=="d")a.don=true;else if(ac.k=="r")a.don=false;else if(ac.k=="h")a.shdOn=!a.shdOn;else if(ac.k=="o"){a.en-=3;a.ovT=4;a.ovUsed=true}else if(ac.k=="g"){a.en-=3;a.gsUsed=true;N.gas=side}else if(ac.k=="w"){a.stUsed=true;a.wk=true}else if(ac.k=="t"){const L=a.tpl.find(q=>q.used<q.u&&a.en>=q.e);a.en-=L.e||0;a.heat+=L.h||0;L.used++;a.tpUsed=(a.tpUsed||0)+1;a.x=ac.x;if(L.d&&Math.abs(a.x-b.x)==1)hit(a,b,{dr:L.d,shots:1,ty:"phys"})}else if(ac.k=="k"){const kk=a.kits[ac.j],m=M[kk.i],ef=kitEff(a,m);kk.used=1;const q=ef.amt;switch(m.kc){case"hp":a.hp+=q;break;case"en":a.en+=q;break;case"ht":a.heat-=q;break;case"am":a.am=(a.am||0)+q;break;case"ra":a.ra=(a.ra||0)+q;break;default:{const k_=({rp:"p",rf:"f",re:"e"})[m.kc];a.rs[k_]=(a.rs[k_]||0)+q}}}else if(ac.k=="s"){const sp=SP(a);a.en-=sp.en||0;if(a.mag&&a.mag.uses)a.magUsed=(a.magUsed||0)+1;hit(a,b,{dr:sp.dmg,shots:1,ty:sp.ty||"phys",push:sp.push,hd:sp.hd,ed:sp.ed,hcd:sp.hcd,cd:sp.cd,ecd:sp.ecd,erd:sp.erd})}
   return fin(N,side,ac)};
 const fin=(N,side,ac)=>{const a=N[side],o=side=="p"?"e":"p",b=N[o];
   if(a.hp<=0||b.hp<=0)return N;
   if(N.tl[side]<=1&&a.don){a.weps.forEach(w=>{if(!w.drone||b.hp<=0)return;const d=Math.abs(a.x-b.x);if(d<w.min||d>w.max||(w.en||0)>a.en||(w.am||0)>(a.am||0)||(w.ra||0)>(a.ra||0))return;a.en-=w.en||0;a.heat+=w.ht||0;hit(a,b,w)});if(b.hp<=0)return N}
+  if(N.gas){const tg=N[N.gas=="p"?"e":"p"];tg.hp-=Math.max(1,Math.round(tg.hp*.03));if(tg.hp<=0)return N}
+  if(a.ovT>0)a.ovT--;
   N.tl[side]--;if(N.tl[side]>0)return N;
   let cur=side;
   for(let g=0;g<4;g++){const c=N[cur],nx=cur=="p"?"e":"p",m=N[nx];c.en=Math.min(c.en+c.enMax,c.enCap||c.enMax*2);N.h++;N.turn=nx;m.used=[];N.tl[nx]=nx=="e"&&m.t3?3:2;
@@ -6651,25 +6659,31 @@ const fin=(N,side,ac)=>{const a=N[side],o=side=="p"?"e":"p",b=N[o];
   return N};
 const dd=(a,b)=>{let t=0;if(!a.don)return 0;for(const w of a.weps){if(!w.drone)continue;const d=Math.abs(a.x-b.x);if(d>=w.min&&d<=w.max)t+=wdmg(a,b,w)}return t};
 const ev=S=>{const p=S.p,e=S.e;if(e.hp<=0)return 10;if(p.hp<=0)return -10;
-  let v=p.hp/p.max-e.hp/e.max+.5*dd(p,e)/e.max-.5*dd(e,p)/p.max;const hp_=p.heat/p.hc,he=e.heat/e.hc;v-=.12*Math.max(0,hp_-.6)-.12*Math.max(0,he-.6);if(p.heat>p.hc)v-=.2;if(e.heat>e.hc)v+=.2;
+  let v=p.hp/p.max-e.hp/e.max+.5*dd(p,e)/e.max-.5*dd(e,p)/p.max+(p.wk?.08:0)-(e.wk?.08:0);const hp_=p.heat/p.hc,he=e.heat/e.hc;v-=.12*Math.max(0,hp_-.6)-.12*Math.max(0,he-.6);if(p.heat>p.hc)v-=.2;if(e.heat>e.hc)v+=.2;
   v+=.03*(p.en/(p.enCap||1))-.03*(e.en/(e.enCap||1));return v};
 let nodes=0;
-const val=(S,K)=>{if(S.p.hp<=0||S.e.hp<=0||S.h>=2||++nodes>150000)return ev(S);
+const val=(S,K)=>{GRX.gasOn=!!S.gas;if(S.p.hp<=0||S.e.hp<=0||S.h>=2||++nodes>150000)return ev(S);
   const side=S.turn,o=side=="p"?"e":"p",acs=gen(S[side],S[o]);if(!acs.length)return ev(S);
   const ch=acs.map(ac=>{const N=act(S,side,ac);return{N,v:ev(N)}});ch.sort((x,y)=>side=="p"?y.v-x.v:x.v-y.v);
   let best=side=="p"?-1e9:1e9;for(const c of ch.slice(0,K)){const v=val(c.N,K);best=side=="p"?Math.max(best,v):Math.min(best,v)}return best};
-const analyse=(snap)=>{const S={p:cl(snap.p),e:cl(snap.e),tl:{p:snap.tl.p,e:snap.tl.e},turn:"p",h:0};nodes=0;
+const analyse=(snap)=>{const S={p:cl(snap.p),e:cl(snap.e),tl:{p:snap.tl.p,e:snap.tl.e},turn:"p",h:0,gas:snap.gas};nodes=0;
   const acs=gen(S.p,S.e),K=S.tl.p>1||S.tl.e>2?5:7;
   const res=acs.map(ac=>{const N=act(S,"p",ac);return{ac,v:val(N,K),nv:ev(N)}});return res};
 const same=(x,y)=>x.k==y.k&&x.x==y.x&&x.i==y.i;
 const infer=(s,m)=>{for(let i=0;i<m.weps.length;i++)if(!(s.p.used[i])&&m.used[i])return{k:"f",i};
+  (m.kits||[]).forEach(()=>0);for(let j=0;j<(m.kits||[]).length;j++)if(m.kits[j].used&&!(s.p.kits[j]&&s.p.kits[j].used))return{k:"k",j};
+  if((m.tpUsed||0)>(s.p.tpUsed||0))return{k:"t",x:m.x};
+  if(!!m.shdOn!==!!s.p.shdOn)return{k:"h"};
+  if(m.ovUsed&&!s.p.ovUsed)return{k:"o"};
+  if(m.gsUsed&&!s.p.gsUsed)return{k:"g"};
+  if(m.stUsed&&!s.p.stUsed)return{k:"w"};
   if(m.x!==s.p.x)return{k:"m",x:m.x};
   if(m.don&&!s.p.don)return{k:"d"};
   if(!m.don&&s.p.don)return{k:"r"};
   if(m.heat<s.p.heat&&m.en==s.p.en)return{k:"c"};
   if(B.e.hp<s.e.hp||m.magUsed>(s.p.magUsed||0))return{k:"s"};
   return null};
-const desc=(m,ac)=>ac.k=="m"?"Move to tile "+(ac.x+1):ac.k=="f"?m.weps[ac.i].n:ac.k=="c"?"Cool down":ac.k=="s"?(TRDL(m.lid)?"Ram":"Stomp"):ac.k=="r"?"Recall drone":"Launch drone";
+const desc=(m,ac)=>ac.k=="m"?"Move to tile "+(ac.x+1):ac.k=="f"?m.weps[ac.i].n:ac.k=="c"?"Cool down":ac.k=="s"?(TRDL(m.lid)?"Ram":"Stomp"):ac.k=="r"?"Recall drone":ac.k=="h"?"Shield":ac.k=="k"?"Use a kit":ac.k=="o"?"Overdrive":ac.k=="g"?"Toxic gas":ac.k=="w"?"Twin Walker":ac.k=="t"?"Teleport to tile "+(ac.x+1):"Launch drone";
 const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analyse(snap);const me=res.find(r=>same(r.ac,ac));if(!me)return null;
   const rs2=res.filter(r=>r.ac.k!="r");let bst=rs2[0]||res[0];for(const r of rs2)if(r.v>bst.v)bst=r;let gr=rs2[0]||res[0];for(const r of rs2)if(r.nv>gr.nv)gr=r;
   let L=bst.v-me.v;if(ac.k=="d"&&bst.v<9)L*=.25;if(ac.k=="r"&&bst.v<9)L=Math.max(L,.06);let g;
@@ -6685,11 +6699,11 @@ const show=(r)=>{let el=document.getElementById("grb");if(!el){el=document.creat
   el.classList.remove("on");void el.offsetWidth;el.classList.add("on");clearTimeout(tm);tm=setTimeout(()=>el.classList.remove("on"),2600);snd(r.g)};
 const skip=()=>!B||B.over||B.egg||B.t2||B.p.swarm||B.e.swarm||(B.sms&&B.sms.some(o=>o&&!o.gone&&!o.dead));
 const poll=()=>{if(!B||B.over||$("battle").classList.contains("hide")){return}if(document.querySelector("#bfp.on")){B.grS=null;return}
-  if(B.turn=="p"&&!B.busy&&!B.p.did&&!B.grS&&B.p.hp>0&&!skip())B.grS={p:cl(B.p),e:cl(B.e),tl:{p:B.tl.p,e:B.e.t3?3:2}}};
+  if(B.turn=="p"&&!B.busy&&!B.p.did&&!B.grS&&B.p.hp>0&&!skip())B.grS={p:cl(B.p),e:cl(B.e),tl:{p:B.tl.p,e:B.e.t3?3:2},gas:B.gas?(B.gas.own==B.p?"p":"e"):null}};
 const onEnd=()=>{try{const s=B&&B.grS;if(!s||B.turn!="p"||B.over)return;B.grS=null;if(skip())return;const t0=performance.now(),r=judge(s,B.p);if(r){r.ms=performance.now()-t0;GRX.last=r;show(r)}}catch(e){GRX.err=e}};
 setInterval(()=>{try{poll()}catch(e){GRX.err=e}},120);
 (()=>{const st=document.createElement("style");st.textContent="#grb{position:fixed;left:50%;top:23%;transform:translate(-50%,-10px) scale(.7);display:flex;align-items:center;gap:12px;padding:8px 22px 8px 10px;background:rgba(6,18,32,.88);border:2px solid #2a6db5;border-radius:40px;z-index:60;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}#grb.on{opacity:1;transform:translate(-50%,0) scale(1)}#grb img{width:clamp(38px,4.4vw,64px);height:clamp(38px,4.4vw,64px)}#grb span{display:flex;flex-direction:column;gap:2px}#grb b{font-size:clamp(15px,1.7vw,26px);letter-spacing:.06em;text-transform:uppercase}#grb i{font-style:normal;font-size:clamp(11px,1.1vw,16px);color:#9fc4e6}";document.head.appendChild(st)})();
-return{analyse,judge,infer,onEnd,show,cl,gen,act,ev,nodes:()=>nodes,last:null,err:null,poll}})();
+return{gasOn:false,analyse,judge,infer,onEnd,show,cl,gen,act,ev,nodes:()=>nodes,last:null,err:null,poll}})();
 {const _g=endTurn;endTurn=async function(){GRX.onEnd();return _g.apply(this,arguments)}}
 
 {const _f2=finish;finish=function(won){const b=B;if(b&&b.t2&&!b.over&&!b.skipFin){const q=won?b.t2.e:b.t2.p;if(q.length){t2Drop(won?"e":"p");return}}
