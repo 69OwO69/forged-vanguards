@@ -6718,7 +6718,7 @@ const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analy
   if(bst.v>=9&&me.v<9)g="missed";
   else if(L<=.004){g="best";if(me.nv<gr.nv-.1&&me.v-gr.v>=.08)g="brill"}
   else if(L<=.035)g="good";else if(L<=.08)g="inacc";else if(L<=.18)g="mistake";else g="blunder";
-  return{g,L,best:desc(snap.p,bst.ac),n:res.length}};
+  return{g,L,best:desc(snap.p,bst.ac),a:desc(snap.p,ac),n:res.length}};
 const snd=k=>{try{if(BUF["gr_"+k]){playBuf("gr_"+k,1);return}if(!AC||GRX._dec)return;GRX._dec=1;Promise.all(Object.keys(GRA.s).map(async q=>{const u8=Uint8Array.from(atob(GRA.s[q].split(",")[1]),c=>c.charCodeAt(0)),r=u8.buffer;BUF["gr_"+q]=await AC.decodeAudioData(r)})).then(()=>{GRX._dec=0;if(BUF["gr_"+k])playBuf("gr_"+k,1)},()=>{GRX._dec=0})}catch(e){}};
 let tm=0;
 const show=(r)=>{let el=document.getElementById("grb");if(!el){el=document.createElement("div");el.id="grb";document.body.appendChild(el)}
@@ -6728,14 +6728,24 @@ const show=(r)=>{let el=document.getElementById("grb");if(!el){el=document.creat
 const skip=()=>!B||B.over||B.egg||B.t2||B.p.swarm||B.e.swarm||(B.sms&&B.sms.some(o=>o&&!o.gone&&!o.dead));
 const poll=()=>{if(!B||B.over||$("battle").classList.contains("hide")){return}if(document.querySelector("#bfp.on")){B.grS=null;return}
   if(B.turn=="p"&&!B.busy&&!B.p.did&&!B.grS&&B.p.hp>0&&!skip())B.grS={p:cl(B.p),e:cl(B.e),tl:{p:B.tl.p,e:B.e.t3?3:2},gas:B.gas?(B.gas.own==B.p?"p":"e"):null}};
-const onEnd=()=>{try{const s=B&&B.grS;if(!s||B.turn!="p"||B.over)return;B.grS=null;if(skip())return;const t0=performance.now(),r=judge(s,B.p);if(r){r.ms=performance.now()-t0;GRX.last=r;show(r)}}catch(e){GRX.err=e}};
+const onEnd=()=>{try{const s=B&&B.grS;if(!s||B.turn!="p"||B.over)return;B.grS=null;if(skip())return;const t0=performance.now(),r=judge(s,B.p);if(r){r.ms=performance.now()-t0;GRX.last=r;(B.grl=B.grl||[]).push({n:B.grl?B.grl.length+1:1,g:r.g,a:r.a,best:r.best});show(r)}}catch(e){GRX.err=e}};
 setInterval(()=>{try{poll()}catch(e){GRX.err=e}},120);
 (()=>{const st=document.createElement("style");st.textContent="#grb{position:fixed;left:50%;top:23%;transform:translate(-50%,-10px) scale(.7);display:flex;align-items:center;gap:12px;padding:8px 22px 8px 10px;background:rgba(6,18,32,.88);border:2px solid #2a6db5;border-radius:40px;z-index:60;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}#grb.on{opacity:1;transform:translate(-50%,0) scale(1)}#grb img{width:clamp(38px,4.4vw,64px);height:clamp(38px,4.4vw,64px)}#grb span{display:flex;flex-direction:column;gap:2px}#grb b{font-size:clamp(15px,1.7vw,26px);letter-spacing:.06em;text-transform:uppercase}#grb i{font-style:normal;font-size:clamp(11px,1.1vw,16px);color:#9fc4e6}";document.head.appendChild(st)})();
-return{gasOn:false,analyse,judge,infer,onEnd,show,cl,gen,act,ev,nodes:()=>nodes,last:null,err:null,poll}})();
+return{CL,gasOn:false,analyse,judge,infer,onEnd,show,cl,gen,act,ev,nodes:()=>nodes,last:null,err:null,poll}})();
 {const _g=endTurn;endTurn=async function(){GRX.onEnd();return _g.apply(this,arguments)}}
 
 {const _f2=finish;finish=function(won){const b=B;if(b&&b.t2&&!b.over&&!b.skipFin){const q=won?b.t2.e:b.t2.p;if(q.length){t2Drop(won?"e":"p");return}}
   const r=_f2.apply(this,arguments);if(b&&b.t2){setTimeout(()=>{const e=document.getElementById("t2h");if(e)e.remove()},50)}return r}}
+/* ---------- Game review: after a match, the graded moves of the player (Excellent / Good / Mistake ...) with an accuracy score ---------- */
+{const PTS={brill:1,best:1,good:.85,inacc:.6,mistake:.3,blunder:0,missed:0},NMR={brill:"Brilliant",best:"Excellent",good:"Good",inacc:"Inaccuracy",mistake:"Mistake",blunder:"Blunder",missed:"Missed win"},ORD=["brill","best","good","inacc","mistake","blunder","missed"];
+  const uk=v=>`calc(var(--rk)*${v})`,tf=(x,y,w,al,sz,col,txt)=>`<span class="rxt" style="left:${uk(x-2)};top:${uk(y)};width:${uk(w+2)};font-size:${uk(sz)};line-height:${uk(sz*1.2)};color:${col};text-align:${al}">${txt}</span>`;
+  function grReview(L,o){const n=L.length,cnt={};ORD.forEach(k=>cnt[k]=0);L.forEach(x=>cnt[x.g]++);const acc=Math.round(100*L.reduce((t,x)=>t+(PTS[x.g]||0),0)/n),RSX=window.RSXA||{},bad=L.filter(x=>x.g=="inacc"||x.g=="mistake"||x.g=="blunder"||x.g=="missed").sort((p,q)=>ORD.indexOf(q.g)-ORD.indexOf(p.g)||p.n-q.n);
+    const w=document.createElement("div");w.id="rsx";w.className="grvw";
+    const ic=ORD.filter(k=>cnt[k]).map((k,i)=>`<span style="position:absolute;left:${uk(282+i*47)};top:${uk(150)};width:${uk(44)};text-align:center"><img src="${GRA.i[k]}" alt="" style="width:${uk(26)};height:${uk(26)};display:block;margin:0 auto" title="${NMR[k]}"><span class="rxt" style="position:static;display:block;width:100%;font-size:${uk(13)};line-height:${uk(15)};color:#fff;text-align:center">${cnt[k]}</span></span>`).join("");
+    const rows=bad.slice(0,3).map((x,i)=>tf(282,236+i*26,336,"left",13,"#DDDDDD",`${x.n}. <b style="color:${GRX.CL[x.g]}">${NMR[x.g]}</b> - ${x.a}${x.best?" (best: "+x.best+")":""}`)).join("")||tf(282,262,336,"left",16,"#7fb44a","No mistakes - clean game!");
+    w.innerHTML=`<img class="rsa" src="${RSX.art}" alt="">${tf(168,54.15,466.95,"center",47,"#339900","GAME REVIEW")}${tf(282,128,200,"left",14,"#FF9900","ACCURACY")}${tf(500,122,113,"right",24,"#FF9900",acc+"%")}${ic}${rows}<button class="rok" style="left:${uk(325)};top:${uk(357)};width:${uk(150)};height:${uk(50)}"><img class="rb" src="${RSX.btn}" alt=""><img class="rm" src="${RSX.mo}" alt=""><img class="rd" src="${RSX.sel}" alt=""><span class="rl2">BACK</span></button>`;
+    w.querySelector("button").onclick=()=>w.remove();o.appendChild(w)}
+  const _f3=finish;finish=function(won){const b=B,r=_f3.apply(this,arguments);try{const L=b&&b.grl;if(L&&L.length&&!b.priv){const o=document.getElementById("over"),bk=o&&o.querySelector("#back");if(bk){const RSX=window.RSXA||{};bk.style.left=uk(415);const bt=document.createElement("button");bt.className="rok";bt.style.cssText=`left:${uk(235)};top:${uk(357)};width:${uk(150)};height:${uk(50)}`;bt.innerHTML=`<img class="rb" src="${RSX.btn}" alt=""><img class="rm" src="${RSX.mo}" alt=""><img class="rd" src="${RSX.sel}" alt=""><span class="rl2">REVIEW</span>`;bt.onclick=()=>grReview(L,o);bk.parentNode.appendChild(bt)}}}catch(e){console.error(e)}return r}}
 
 /* ---------- Switch Mech (APK action_switchMech): swap to another built mech mid-battle; each mech can be switched to once; a dead mech is replaced by the next living one ---------- */
 function swInit(p){B.ms=null;try{
