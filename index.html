@@ -2302,7 +2302,7 @@ const BUBI="data:image/webp;base64,UklGRkYEAABXRUJQVlA4TDoEAAAvj4EnEIWfa9uObbdta
 const BUBIM=new Image();BUBIM.src=BUBI;
 function battleChat(){if(!B||B.over)return;let o=document.getElementById("bch");if(o){o.remove();return}
  o=document.createElement("div");o.id="bch";o.innerHTML='<input id="bchi" maxlength="40" autocomplete="off" placeholder="Type to chat" aria-label="Chat"><button type="button" id="bchs">Send</button>';document.body.appendChild(o);
- const i=document.getElementById("bchi"),done=()=>{o.remove()},send=()=>{const t=i.value.trim();if(t&&B){B.cb={t:t.slice(0,40),u:performance.now()+4500}}done()};
+ const i=document.getElementById("bchi"),done=()=>{o.remove()},send=()=>{const t=i.value.trim();if(t&&B){B.cb={t:t.slice(0,40),u:performance.now()+6500}}done()};
  document.getElementById("bchs").onclick=send;i.onkeydown=e=>{e.stopPropagation();if(e.key=="Enter")send();else if(e.key=="Escape")done()};i.focus()}
 function drawChatBub(g){const c=B&&B.cb;if(!c)return;const now=performance.now();if(now>c.u){B.cb=null;return}const m=B.p;if(!m||m.dead||!BUBIM.complete)return;
  g.save();g.font="20px ACE,sans-serif";const tw=Math.max(60,Math.min(360,g.measureText(c.t).width))+34,bh=0,x=px(m.vx!=null?m.vx:m.x),y=(m.tbx&&m.wy!=null?m.wy+m.tbx[1]*(m.big||1):GY-215)-4,L=x-tw*.4-7;g.globalAlpha=Math.min(1,(c.u-now)/400);
