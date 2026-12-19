@@ -6672,7 +6672,7 @@ const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analy
   else if(L<=.004){g="best";if(me.nv<gr.nv-.1&&me.v-gr.v>=.08)g="brill"}
   else if(L<=.035)g="good";else if(L<=.08)g="inacc";else if(L<=.18)g="mistake";else g="blunder";
   return{g,L,best:desc(snap.p,bst.ac),n:res.length}};
-const snd=k=>{try{if(window.BUF&&BUF["gr_"+k]){playBuf("gr_"+k,1);return}if(!window.AC||GRX._dec)return;GRX._dec=1;Promise.all(Object.keys(GRA.s).map(async q=>{const u8=Uint8Array.from(atob(GRA.s[q].split(",")[1]),c=>c.charCodeAt(0)),r=u8.buffer;BUF["gr_"+q]=await AC.decodeAudioData(r)})).then(()=>{GRX._dec=0;if(BUF["gr_"+k])playBuf("gr_"+k,1)},()=>{GRX._dec=0})}catch(e){}};
+const snd=k=>{try{if(BUF["gr_"+k]){playBuf("gr_"+k,1);return}if(!AC||GRX._dec)return;GRX._dec=1;Promise.all(Object.keys(GRA.s).map(async q=>{const u8=Uint8Array.from(atob(GRA.s[q].split(",")[1]),c=>c.charCodeAt(0)),r=u8.buffer;BUF["gr_"+q]=await AC.decodeAudioData(r)})).then(()=>{GRX._dec=0;if(BUF["gr_"+k])playBuf("gr_"+k,1)},()=>{GRX._dec=0})}catch(e){}};
 let tm=0;
 const show=(r)=>{let el=document.getElementById("grb");if(!el){el=document.createElement("div");el.id="grb";document.body.appendChild(el)}
   const bad=r.g=="inacc"||r.g=="mistake"||r.g=="blunder"||r.g=="missed";
