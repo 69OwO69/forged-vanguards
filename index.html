@@ -6608,7 +6608,7 @@ function boot(done,mi){
   }
 const esc0=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const _sh=show;
-show=function(v){const was=!document.getElementById("arn").classList.contains("hide");_sh(v);if(v=="arn"&&!was&&!busy)boot(()=>{})};
+show=function(v){const was=!document.getElementById("arn").classList.contains("hide");_sh(v)};
 window.__boot=boot;
 })();
 
