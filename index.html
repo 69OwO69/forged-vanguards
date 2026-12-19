@@ -6714,7 +6714,9 @@ const infer=(s,m)=>{if(B.gc){B.gc=0;return{k:"c"}}for(let i=0;i<m.weps.length;i+
   if(B.e.hp<s.e.hp||m.magUsed>(s.p.magUsed||0))return{k:"s"};
   return null};
 const desc=(m,ac)=>ac.k=="m"?"Move to tile "+(ac.x+1):ac.k=="f"?m.weps[ac.i].n:ac.k=="c"?"Cool down":ac.k=="s"?(TRDL(m.lid)?"Ram":"Stomp"):ac.k=="r"?"Recall drone":ac.k=="h"?"Shield":ac.k=="k"?"Use a kit":ac.k=="o"?"Overdrive":ac.k=="g"?"Toxic gas":ac.k=="w"?"Twin Walker":ac.k=="t"?"Teleport to tile "+(ac.x+1):"Launch drone";
-const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analyse(snap);const me=res.find(r=>same(r.ac,ac));if(!me)return null;
+const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analyse(snap);let me=res.find(r=>same(r.ac,ac));
+  if(!me){/* an action the move list does not offer (teleport to another tile, a kit, a hook ...): simulate it the same way */try{const S0={p:cl(snap.p),e:cl(snap.e),tl:{p:snap.tl.p,e:snap.tl.e},turn:"p",h:0,gas:snap.gas};nodes=0;const K0=S0.tl.p>1||S0.tl.e>2?5:7,N0=act(S0,"p",ac);me={ac,v:val(N0,K0),nv:ev(N0)};res.push(me)}catch(e){GRX.err=e;return null}}
+  if(!me)return null;
   const rs2=res.filter(r=>r.ac.k!="r");let bst=rs2[0]||res[0];for(const r of rs2)if(r.v>bst.v)bst=r;let gr=rs2[0]||res[0];for(const r of rs2)if(r.nv>gr.nv)gr=r;
   let L=bst.v-me.v;if(ac.k=="d"&&bst.v<9)L*=.25;if(ac.k=="r"&&bst.v<9)L=Math.max(L,.06);let g;
   if(bst.v>=9&&me.v<9)g="missed";
