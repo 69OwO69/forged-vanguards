@@ -6633,10 +6633,12 @@ const gen=(a,b)=>{const r=[],seen={},add=x=>{if(x!==a.x&&!seen[x]&&x>=0&&x<=MAXT
   a.weps.forEach((w,i)=>{if(canFire(a,b,w,i))r.push({k:"f",i})});
   if(a.heat>0)r.push({k:"c"});
   if(!a.don&&a.weps.some(w=>w.drone))r.push({k:"d"});
+  if(a.don)r.push({k:"r"});
+  {const sp=SP(a);if(SPU(a)&&a.en>=sp.en&&Math.abs(a.x-b.x)<=sp.rg)r.push({k:"s"})}
   return r};
 const act=(S,side,ac)=>{const N={p:cl(S.p),e:cl(S.e),tl:{p:S.tl.p,e:S.tl.e},turn:S.turn,h:S.h},a=N[side],b=N[side=="p"?"e":"p"];
   if(ac.k=="m")a.x=ac.x;else if(ac.k=="f"){const w=a.weps[ac.i];a.used[ac.i]=true;a.en-=w.en||0;if(w.am)a.am-=w.am;if(w.ra)a.ra-=w.ra;a.heat+=w.ht||0;if(w.uses)a.wuse[ac.i]=(a.wuse[ac.i]||0)+1;hit(a,b,w)}
-  else if(ac.k=="c")a.heat-=Math.min(a.heat,a.cool);else if(ac.k=="d")a.don=true;
+  else if(ac.k=="c")a.heat-=Math.min(a.heat,a.cool);else if(ac.k=="d")a.don=true;else if(ac.k=="r")a.don=false;else if(ac.k=="s"){const sp=SP(a);a.en-=sp.en||0;if(a.mag&&a.mag.uses)a.magUsed=(a.magUsed||0)+1;hit(a,b,{dr:sp.dmg,shots:1,ty:sp.ty||"phys",push:sp.push,hd:sp.hd,ed:sp.ed,hcd:sp.hcd,cd:sp.cd,ecd:sp.ecd,erd:sp.erd})}
   return fin(N,side,ac)};
 const fin=(N,side,ac)=>{const a=N[side],o=side=="p"?"e":"p",b=N[o];
   if(a.hp<=0||b.hp<=0)return N;
@@ -6663,12 +6665,14 @@ const same=(x,y)=>x.k==y.k&&x.x==y.x&&x.i==y.i;
 const infer=(s,m)=>{for(let i=0;i<m.weps.length;i++)if(!(s.p.used[i])&&m.used[i])return{k:"f",i};
   if(m.x!==s.p.x)return{k:"m",x:m.x};
   if(m.don&&!s.p.don)return{k:"d"};
+  if(!m.don&&s.p.don)return{k:"r"};
   if(m.heat<s.p.heat&&m.en==s.p.en)return{k:"c"};
+  if(B.e.hp<s.e.hp||m.magUsed>(s.p.magUsed||0))return{k:"s"};
   return null};
-const desc=(m,ac)=>ac.k=="m"?"Move to tile "+(ac.x+1):ac.k=="f"?m.weps[ac.i].n:ac.k=="c"?"Cool down":"Launch drone";
+const desc=(m,ac)=>ac.k=="m"?"Move to tile "+(ac.x+1):ac.k=="f"?m.weps[ac.i].n:ac.k=="c"?"Cool down":ac.k=="s"?(TRDL(m.lid)?"Ram":"Stomp"):ac.k=="r"?"Recall drone":"Launch drone";
 const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analyse(snap);const me=res.find(r=>same(r.ac,ac));if(!me)return null;
-  let bst=res[0];for(const r of res)if(r.v>bst.v)bst=r;let gr=res[0];for(const r of res)if(r.nv>gr.nv)gr=r;
-  let L=bst.v-me.v;if(ac.k=="d"&&bst.v<9)L*=.25;let g;
+  const rs2=res.filter(r=>r.ac.k!="r");let bst=rs2[0]||res[0];for(const r of rs2)if(r.v>bst.v)bst=r;let gr=rs2[0]||res[0];for(const r of rs2)if(r.nv>gr.nv)gr=r;
+  let L=bst.v-me.v;if(ac.k=="d"&&bst.v<9)L*=.25;if(ac.k=="r"&&bst.v<9)L=Math.max(L,.06);let g;
   if(bst.v>=9&&me.v<9)g="missed";
   else if(L<=.004){g="best";if(me.nv<gr.nv-.1&&me.v-gr.v>=.08)g="brill"}
   else if(L<=.035)g="good";else if(L<=.08)g="inacc";else if(L<=.18)g="mistake";else g="blunder";
