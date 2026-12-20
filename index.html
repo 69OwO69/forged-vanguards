@@ -3477,11 +3477,12 @@ function drawParts(g,m,tm){
   const MID=wi=>(W[m.wids[wi]]||{}).mid;
   if(m.hk&&!m._dm){const q1_=slotPos(2),q2_=slotPos(3);m._hka=[(q1_[0]+q2_[0])/2+8,(q1_[1]+q2_[1])/2-5+sw];drawHook(g,m,m._hka[0],m._hka[1])}
   if(m.chf&&!m._dm)drawChEng(g,m,tx0+tw*.04,ty-th*.5);
-  m._g1=m.pk?()=>m.wids.forEach((_,wi)=>{if(!MID(wi)&&m.wsl[wi]==1)gun(wi,false,true)}):null;m.wids.forEach((_,wi)=>{if(MID(wi))return;if(m.wsl[wi]==3)gun(wi,true);else if(m.wsl[wi]==1)gun(wi,false,true);else if(m.wsl[wi]==6){if(m.dp!=null&&m.dp<.5)gun(wi,true,true);else gun(wi,false)}});
+  m.wids.forEach((_,wi)=>{if(MID(wi))return;if(m.wsl[wi]==3)gun(wi,true);else if(m.wsl[wi]==1)gun(wi,false,true);else if(m.wsl[wi]==6){if(m.dp!=null&&m.dp<.5)gun(wi,true,true);else gun(wi,false)}});
   m.wids.forEach((_,wi)=>{if(!MID(wi)&&m.wsl[wi]==2)gun(wi,true)});
   if(le&&le.three&&m._dm!=2){g.save();g.translate(m.kbx||0,0);if("filter" in g)g.filter="brightness(.8) "+(m.gf||"");sp(g,le.bk,tx0+tw*.98,-1.5,le.bk.h);g.restore()}if(!(le&&le.over)){g.save();g.translate(m.kbx||0,0);legs(true);g.restore()}if(le&&le.two){g.save();g.translate(m.kbx||0,0);legs(false);g.restore()}
   m.wids.forEach((_,wi)=>{if(MID(wi))gun(wi,false)});
   if(GWO===m&&GWT){g.save();g.setTransform(GWT);drawGP(g);g.restore();GWO=null}
+  /* Santa hat: behind the torso and behind the top guns */if(m.pk&&!m._dm){try{drawHat(g,m,tm)}catch(e){}}
   if(m._dm==2);else if(te){if(m.tid==7&&(m.tsh||m.ovT>0))drawExhaust(g,tm,hx-3+TDX-te.ax*tw,ty+TDY-th,tw,th,m.ovT>0,!!m.tsh);sp(g,te,hx-3+TDX,ty+TDY,th,sw*.01);if(m.tsh&&m.tid==3)drawDivWheel(g,m,tm,hx-3+TDX-te.ax*tw+tw*.5,ty+TDY-th,th);if(m.tsh&&m.tid==7&&GLW.complete&&GLW.naturalWidth){GLWE.ax=te.ax;GLWE.ay=te.ay;g.save();g.globalCompositeOperation="lighter";g.globalAlpha=Math.pow(.5+.5*Math.sin(tm*1.9),1.4);sp(g,{img:GLW,ax:te.ax,ay:te.ay},hx-3+TDX,ty+TDY,th,sw*.01,1);g.restore()}if(m.tsh)shnShine(g,te,hx-3+TDX,ty+TDY,sw*.01)}
   else if(m.tid!=null){g.fillStyle=m.c;g.fillRect(hx-22,ty-44,44,44);g.fillStyle="#0e1520";g.fillRect(hx+2,ty-36,14,8);g.fillStyle=m.c;g.fillRect(hx-9,ty-54,18,10)}
   if(le&&le.three&&m._dm!=2){const sm_=le.bk,ty0=0;g.save();g.translate(m.kbx||0,0);if("filter" in g)g.filter=m.gf||"none";sp(g,sm_,tx0+tw*.63,ty0,sm_.h);sp(g,le,tx0+tw*.19,ty0,le.h);g.restore()}g.save();g.translate(m.kbx||0,0);legs(false);g.restore();
@@ -3522,7 +3523,7 @@ function drawMech(g,x,y,dir,m,hit){
     g.save();g.globalCompositeOperation="lighter";g.globalAlpha=Math.min(1,ga);g.drawImage(m._g4,bx,by,bw,bh);g.restore();
     drawParts(g,m,tm)}
   else drawParts(g,m,tm);
-  if(m.pk){try{drawHat(g,m,tm);if(m._g1&&m.pkBeh!==0)m._g1()}catch(e){}}
+  
   if(m.big&&m.big!=1){const bz=a=>{if(a&&!a._bg){for(let i=0;i<a.length;i++)a[i]*=m.big;a._bg=1}};if(m.muz)for(const i in m.muz)bz(m.muz[i]);if(m.dmz)m.dmz.forEach(z=>{if(z){bz(z.m);z.f.forEach(bz);z.s.forEach(bz)}})}/* scaled bosses (The Sovereign x1.2): barrel and charge points follow the art scale */
   if(lc)lcFix(m,lc);
   g.restore()}
