@@ -6692,7 +6692,11 @@ const fin=(N,side,ac)=>{const a=N[side],o=side=="p"?"e":"p",b=N[o];
 const dd=(a,b)=>{let t=0;if(!a.don)return 0;for(const w of a.weps){if(!w.drone)continue;const d=Math.abs(a.x-b.x);if(d>=w.min&&d<=w.max)t+=wdmg(a,b,w)}return t};
 const ev=S=>{const p=S.p,e=S.e;if(e.hp<=0)return 10;if(p.hp<=0)return -10;
   let v=p.hp/p.max-e.hp/e.max+.5*dd(p,e)/e.max-.5*dd(e,p)/p.max+(p.wk?.08:0)-(e.wk?.08:0);const hp_=p.heat/p.hc,he=e.heat/e.hc;v-=.12*Math.max(0,hp_-.6)-.12*Math.max(0,he-.6);if(p.heat>p.hc)v-=.2;if(e.heat>e.hc)v+=.2;
-  v+=.03*(p.en/(p.enCap||1))-.03*(e.en/(e.enCap||1));return v};
+  v+=.06*(p.en/(p.enCap||1))-.06*(e.en/(e.enCap||1));
+  /* starving: not enough energy to fire anything next, or heat near the cap, is a real cost (shields drain these) */
+  const st=m=>{let c=0;const mn=MNE(m);if(mn>0&&m.en<mn)c+=.12;c+=.3*Math.max(0,m.heat/m.hc-.75);return c};v-=st(p);v+=st(e);return v};
+const MNE=m=>{let r=0;for(const w of m.weps||[])if(!w.drone&&(w.en||0)>0)r=r?Math.min(r,w.en):w.en;return r};
+const shLow=m=>{const s=m.shd&&m.shd[0];if(!s||m.shdOn)return false;return s.e>0?m.en<Math.max(1,MNE(m))*2:m.heat>=m.hc*.7};
 let nodes=0;
 const val=(S,K)=>{GRX.gasOn=!!S.gas;if(S.p.hp<=0||S.e.hp<=0||S.h>=2||++nodes>150000)return ev(S);
   const side=S.turn,o=side=="p"?"e":"p",acs=gen(S[side],S[o]);if(!acs.length)return ev(S);
@@ -6719,7 +6723,7 @@ const desc=(m,ac)=>ac.k=="m"?"Move to tile "+(ac.x+1):ac.k=="f"?m.weps[ac.i].n:a
 const judge=(snap,m)=>{const ac=infer(snap,m);if(!ac)return null;const res=analyse(snap);let me=res.find(r=>same(r.ac,ac));
   if(!me){/* an action the move list does not offer (teleport to another tile, a kit, a hook ...): simulate it the same way */try{const S0={p:cl(snap.p),e:cl(snap.e),tl:{p:snap.tl.p,e:snap.tl.e},turn:"p",h:0,gas:snap.gas};nodes=0;const K0=S0.tl.p>1||S0.tl.e>2?5:7,N0=act(S0,"p",ac);me={ac,v:val(N0,K0),nv:ev(N0)};res.push(me)}catch(e){GRX.err=e;return null}}
   if(!me)return null;
-  const rs2=res.filter(r=>r.ac.k!="r");let bst=rs2[0]||res[0];for(const r of rs2)if(r.v>bst.v)bst=r;let gr=rs2[0]||res[0];for(const r of rs2)if(r.nv>gr.nv)gr=r;
+  const rs2=res.filter(r=>r.ac.k!="r"&&!(r.ac.k=="h"&&ac.k!="h"&&shLow(snap.p)));let bst=rs2[0]||res[0];for(const r of rs2)if(r.v>bst.v)bst=r;let gr=rs2[0]||res[0];for(const r of rs2)if(r.nv>gr.nv)gr=r;
   let L=bst.v-me.v;if(ac.k=="d"&&bst.v<9)L*=.25;if(ac.k=="r"&&bst.v<9)L=Math.max(L,.06);let g;
   if(bst.v>=9&&me.v<9)g="missed";
   else if(L<=.004){g="best";if(me.nv<gr.nv-.1&&me.v-gr.v>=.08)g="brill"}
