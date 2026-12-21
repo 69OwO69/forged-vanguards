@@ -4,10 +4,11 @@
 -- helpers ---------------------------------------------------------------
 create or replace function public.fv_uname(p uuid) returns text
 language sql stable security definer set search_path=public,auth as $$
-  select upper(coalesce(raw_user_meta_data->>'username','PILOT')) from auth.users where id=p $$;
+  select coalesce((select upper(split_part(email,'@',1)) from auth.users
+    where id=p and lower(email) like '%@players.forgedvanguards.game'),'PILOT') $$;
 create or replace function public.fv_is_owner(p uuid) returns boolean
 language sql stable security definer set search_path=public,auth as $$
-  select coalesce(lower(raw_user_meta_data->>'username') in ('anju'),false) from auth.users where id=p $$;
+  select exists(select 1 from auth.users where id=p and lower(email)='anju@players.forgedvanguards.game') $$;
 
 -- 1. ANTI-CHEAT: the server keeps every account's coins (cr) and tokens (tk).
 -- Gains come out of an allowance that refills over time; anything above it is cut and flagged.
