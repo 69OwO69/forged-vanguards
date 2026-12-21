@@ -532,6 +532,13 @@ html body #qx,html body #skx,html body #dxx{width:max(var(--gb,66px),min(calc(10
 #set .sx .nb{font-size:calc(var(--Q)*12);padding:calc(var(--Q)*5) calc(var(--Q)*12)}
 #set .sx select{font-size:calc(var(--Q)*12);padding:calc(var(--Q)*4) calc(var(--Q)*6);background:#121c2a;color:#e6eefb;border:1px solid #3a5070;border-radius:6px}
 #set .sx input[type=range]{width:calc(var(--Q)*150);accent-color:#ffb02e}
+/* volume sliders drawn by the game, not the browser, so they look the same in every browser (Opera GX restyles native sliders) */
+#set .sx input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;overflow:visible!important;padding:0!important}
+#set .sx input[type=range]::-webkit-slider-runnable-track{height:calc(var(--Q)*5);border-radius:99px;background:linear-gradient(90deg,#ffb02e 0 var(--p,50%),#3a3f47 var(--p,50%) 100%)}
+#set .sx input[type=range]::-moz-range-track{height:calc(var(--Q)*5);border-radius:99px;background:#3a3f47}
+#set .sx input[type=range]::-moz-range-progress{height:calc(var(--Q)*5);border-radius:99px;background:#ffb02e}
+#set .sx input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:calc(var(--Q)*13);height:calc(var(--Q)*13);margin-top:calc(var(--Q)*-4);border-radius:50%;background:#ffb02e;border:0;box-shadow:0 1px 2px #000a}
+#set .sx input[type=range]::-moz-range-thumb{width:calc(var(--Q)*13);height:calc(var(--Q)*13);border-radius:50%;background:#ffb02e;border:0}
 #set .sx .sxh{margin:0;font-size:calc(var(--Q)*12);letter-spacing:.1em;color:#7fb4e0;text-transform:uppercase}
 #set{overflow:hidden!important;display:flex;align-items:center;justify-content:center}
 #set .stw{position:relative;flex:none;width:calc(var(--Q)*800);height:calc(var(--Q)*480);background:#00101a;border-radius:calc(var(--Q)*14);overflow:hidden;box-shadow:inset 0 0 0 calc(var(--Q)*7) #0a72b2,inset 0 0 0 calc(var(--Q)*10) #003c66}
@@ -7301,7 +7308,7 @@ function bfPick(b){return new Promise(res=>{const el=$("bfp"),row=el.querySelect
 function lobbyOff(){pairStop();menuTrackSync()}
 async function lobbyOn(){if(PR||S.mute||!AC||!$("battle").classList.contains("hide")){menuTrackSync();return}await pairStart("lobby");menuTrackSync()}
 {const vm=$("vm"),vs=$("vs2");vm.value=Math.round(100*(S.vm==null?.2:S.vm));vs.value=Math.round(100*(S.vs==null?.4:S.vs));
- vm.oninput=()=>{S.vm=vm.value/100;if(MB)MB.gain.value=S.vm};vm.onchange=()=>save();
+ const rp=e=>e.style.setProperty("--p",e.value+"%");rp(vm);rp(vs);vm.addEventListener("input",()=>rp(vm));vs.addEventListener("input",()=>rp(vs));vm.oninput=()=>{S.vm=vm.value/100;if(MB)MB.gain.value=S.vm};vm.onchange=()=>save();
  vs.oninput=()=>{S.vs=vs.value/100;if(SB)SB.gain.value=S.vs};vs.onchange=()=>{save();playBuf("click",.8)}}
 {const gq=$("gq"),sf=$("sf");gq.value=String(S.gq==null?-1:S.gq);if(S.gq>0){Q.lv=S.gq;Q.rs=QRS[Q.lv]}
  gq.onchange=()=>{S.gq=+gq.value;Q.good=0;Q.hold=0;Q.lv=S.gq>0?S.gq:0;Q.rs=QRS[Q.lv];save()};/* Highest = full resolution + every effect, never auto-lowered (the default); Auto adapts to the frame rate */
