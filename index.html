@@ -2160,7 +2160,7 @@ setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide"
 
 /* Welcome / login screens (APK flow: new or existing player, login, guest warning, registration), scaled to fill the window. Accounts are not connected to a server yet: logins and registrations go to Supabase (main profile); the test profile stays local. */
 (()=>{const g=id=>document.getElementById(id),w=g("wl"),SK="fv_session"+(()=>{try{return localStorage.getItem("fv_profile")==="test"?"_test":""}catch(e){return""}})();
- try{if(localStorage.getItem(SK)&&(!sbOn()||sbSess())){if(sbOn())sbPull();return}}catch(e){}
+ try{if(localStorage.getItem(SK)&&(!sbOn()||sbSess())){if(sbOn())addEventListener("DOMContentLoaded",()=>sbPull());return}}catch(e){}
  const P={ne:g("wl_ne"),lg:g("wl_lg"),gs:g("wl_gs"),rg:g("wl_rg")};let cur="ne";
  const go=k=>{cur=k;for(const x in P)P[x].hidden=x!==k;const f={lg:"wl_lu",rg:"wl_ru"}[k];if(f)setTimeout(()=>g(f).focus(),30);for(const e of["wl_le","wl_re"])g(e).classList.remove("on");if(k=="ne")for(const i of["wl_lu","wl_lp","wl_ru","wl_rp","wl_rq"]){g(i).value="";if(i=="wl_lp"||i=="wl_rp"){g(i).type="password";const b=g(i=="wl_lp"?"wl_lps":"wl_rps");if(b)b.textContent="SHOW"}}};
  const err=(id,m)=>{const e=g(id);e.textContent=m;e.classList.add("on")};
@@ -9212,7 +9212,7 @@ const GT=T,GL=L,GW=W;/* the community module shadows T and L with helpers */
 (()=>{
 const A=MPA,$=id=>document.getElementById(id),K="fv_mp"+(typeof PFK!="undefined"?PFK:"");
 let D={};try{D=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
-D=Object.assign({name:"Pilot",clan:null,friends:[],blocked:[],chat:{},inv:true,tcost:25,ccost:5000},D);
+D=Object.assign({name:"Pilot",clan:null,friends:[],blocked:[],chat:{},inv:true,tcost:25,ccost:5000},D);try{const v=typeof sbOn=="function"&&sbOn()&&sbSess();if(v&&v.n)D.name=v.n}catch(e){}
 const sv=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>Number(n).toLocaleString("en-US");
