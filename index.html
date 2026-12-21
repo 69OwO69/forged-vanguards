@@ -2153,7 +2153,7 @@ let sbLast="",sbBusy=0;
 async function sbPut(quick){if(!sbOn())return;const v=quick?sbSess():await sbTok();if(!v)return;const body=JSON.stringify(S);if(body===sbLast)return;if(sbBusy&&!quick)return;sbBusy=1;const t=new Date().toISOString();
  try{const r=await fetch(SUPA.u+"/rest/v1/saves?on_conflict=user_id",{method:"POST",keepalive:quick&&body.length<60000,headers:{apikey:SUPA.k,Authorization:"Bearer "+v.a,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:'{"user_id":"'+v.id+'","updated_at":"'+t+'","data":'+body+'}'});if(r.ok){sbLast=body;try{localStorage.setItem(SBT,t)}catch(e){}}}catch(e){}finally{sbBusy=0}}
 /* cloud copy is newer than what this browser last synced (played on another device): take it */
-async function sbPull(){if(!sbOn()||!sbSess())return;try{const row=await sbGet();if(!row)return sbPut();let mine="";try{mine=localStorage.getItem(SBT)||""}catch(e){}if(row.updated_at&&row.updated_at>mine&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at);location.reload()}else sbLast=""}catch(e){}}
+async function sbPull(){if(!sbOn()||!sbSess())return;try{{const v=sbSess();if(v&&v.n&&S.pname!==v.n){S.pname=v.n;save()}}const row=await sbGet();if(!row)return sbPut();let mine="";try{mine=localStorage.getItem(SBT)||""}catch(e){}if(row.updated_at&&row.updated_at>mine&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at);location.reload()}else sbLast=""}catch(e){}}
 setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide",()=>{try{sbPut(true)}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden)try{sbPut(true)}catch(e){}});
 
 /* Welcome / login screens (APK flow: new or existing player, login, guest warning, registration), scaled to fill the window. Accounts are not connected to a server yet: logins and registrations go to Supabase (main profile); the test profile stays local. */
@@ -2171,7 +2171,7 @@ setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide"
   try{const v=await fn();if(!v.n){v.n=u;sbSet(v)}const row=await sbGet();
    if(row&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at||"");localStorage.setItem(SK,JSON.stringify({m:"login",n:u,t:Date.now()}));location.reload();return}
    done("login",u,keep);sbLast="";await sbPut()}
-  catch(e){err(eid,String(e.message||e).toUpperCase().slice(0,60))}finally{b.disabled=false;b.textContent=t}};
+  catch(e){sbSet(null);err(eid,String(e.message||e).toUpperCase().slice(0,60))}finally{b.disabled=false;b.textContent=t}};
  g("wl_new").onclick=()=>go("rg");g("wl_ex").onclick=()=>go("lg");g("wl_has").onclick=()=>go("lg");
  g("wl_gx").onclick=()=>go("ne");g("wl_gr").onclick=()=>go("rg");g("wl_gg").onclick=()=>go("rg");
  g("wl_lb").onclick=()=>go("ne");g("wl_rb").onclick=()=>go("ne");
