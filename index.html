@@ -7002,7 +7002,7 @@ return{CL,gasOn:false,analyse,judge,infer,onEnd,show,cl,gen,act,ev,nodes:()=>nod
     /* review layout: best move of the game where the SM coin was, accuracy where XP was (both spin like a slot before landing); good moves on the top bar, bad moves on the bottom bar, as icons with their count */
     const GOOD=["brill","best","good"],BAD=["missed","inacc","mistake","blunder"],top_=(()=>{/* the icon you "earned": any Brilliant shows Brilliant. Otherwise score = Excellent x1 minus (Inaccuracy 1, Mistake 2, Missed win 2, Blunder 3), Good scores nothing:
       +2 or more Excellent, +1 Good, 0 Inaccuracy, -1 Mistake, -2 or less Blunder */
-      if(cnt.brill)return"brill";const P={inacc:1,mistake:2,missed:2,blunder:3},d=(cnt.best||0)-Object.keys(P).reduce((t,k)=>t+(cnt[k]||0)*P[k],0);
+      if(cnt.brill)return"brill";const P={inacc:1,mistake:2,missed:2,blunder:3};if(!Object.keys(P).some(k=>cnt[k]))return (cnt.best||0)>=2?"best":"good";/* no bad moves at all: never worse than Good */const d=(cnt.best||0)-Object.keys(P).reduce((t,k)=>t+(cnt[k]||0)*P[k],0);
       return d>=2?"best":d==1?"good":d==0?"inacc":d==-1?"mistake":"blunder"})();
     const row=(ks,y)=>{const a=ks.filter(k=>cnt[k]),n=a.length,sp=Math.min(80,320/Math.max(1,n)),x0=448-sp*n/2;return a.map((k,i)=>`<img src="${GRA.i[k]}" alt="" title="${NMR[k]}" style="position:absolute;left:${uk(x0+i*sp+sp/2-17)};top:${uk(y)};width:${uk(34)};height:${uk(34)}"><span class="rxt" style="left:${uk(x0+i*sp)};top:${uk(y+46)};width:${uk(sp)};font-size:${uk(19)};line-height:${uk(23)};color:#fff;text-align:center">${cnt[k]}</span>`).join("")};
     const cov=y=>`<i style="position:absolute;left:${uk(177)};top:${uk(y)};width:${uk(87)};height:${uk(88)};background:#00111a"></i>`;
