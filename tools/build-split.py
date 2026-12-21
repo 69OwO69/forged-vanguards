@@ -55,5 +55,7 @@ if WEB:
         return f'assets/img/{i}.{ext}'
     out=re.sub(r'data:image/(png|webp|jpeg|gif);base64,([A-Za-z0-9+/=]+)',isub,out)
     print('images moved',ni)
+    # security headers for the web host (Cloudflare reads _headers): no framing (clickjacking), no MIME sniffing
+    open(D+'/_headers','w').write("/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n")
 open(D+'/index.html','w',encoding='utf8').write(out)
 print('audio files',n,'call sites',c,'index MB',len(out)/1e6,'audio MB',sum(os.path.getsize(f'{D}/assets/audio/{f}') for f in os.listdir(D+'/assets/audio'))/1e6)
