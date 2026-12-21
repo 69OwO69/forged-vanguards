@@ -2122,6 +2122,7 @@ button,[role=button],.nb,.bkb{touch-action:manipulation;-webkit-user-select:none
 #wl .wf label{flex:none;width:calc(var(--Q)*230);display:flex;align-items:center;padding-left:calc(var(--Q)*12);background:#a3121a;border:calc(var(--Q)*2) solid #5a0000;font-size:calc(var(--Q)*24);text-shadow:0 2px 0 #000}
 #wl .wf input{flex:1;min-width:0;box-sizing:border-box;margin:0;border:calc(var(--Q)*2) solid #1b1b1b;background:#3b3b3b;color:#fff;font:inherit;font-size:calc(var(--Q)*24);padding:0 calc(var(--Q)*12);outline:0;user-select:text}
 #wl .wf input::placeholder{color:#8a8a8a}
+#wl #wl_lp,#wl #wl_rp{font-family:"Segoe UI",Arial,system-ui,sans-serif;font-weight:700;letter-spacing:.04em}/* passwords keep their case: the ACE font only has capitals */
 #wl .wf .wsp{flex:none;width:calc(var(--Q)*96);box-sizing:border-box;margin:0;padding:0;cursor:pointer;font:inherit;font-size:calc(var(--Q)*20);font-weight:700;color:#fff;background:#0a5a94;border:calc(var(--Q)*2) solid #06121e;text-shadow:0 2px 0 #000}#wl .wf .wsp:hover{background:#0f7ac4}
 #wl .wf input:focus{background:#4a4a4a;border-color:#4aa3ff}
 #wl .wck{position:absolute;left:calc(var(--Q)*24);top:calc(var(--Q)*198);display:flex;align-items:center;gap:calc(var(--Q)*12);font-size:calc(var(--Q)*22);cursor:pointer;text-shadow:0 2px 0 #000}
@@ -2168,6 +2169,7 @@ setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide"
  let rem=true;const sv=g("wl_sv"),tick=()=>{sv.setAttribute("aria-checked",rem);sv.firstChild.style.color=rem?"#fff":"transparent"};tick();sv.onclick=()=>{rem=!rem;tick()};sv.onkeydown=e=>{if(e.key==" "||e.key=="Enter"){e.preventDefault();rem=!rem;tick()}};
  const done=(mode,name,keep,dc)=>{try{if(keep!==false)localStorage.setItem(SK,JSON.stringify({m:mode,n:name||"",t:Date.now()}));else sessionStorage.setItem(SK,"1")}catch(e){}try{S.pname=name||"";if(dc)S.discord=dc;save()}catch(e){}w.classList.add("hide")};
  const U=/^[A-Za-z0-9_]{3,16}$/;
+ for(const id of["wl_lu","wl_ru"]){const e=g(id);if(e)e.addEventListener("input",()=>{const p=e.selectionStart,v=e.value.toUpperCase();if(v!==e.value){e.value=v;try{e.setSelectionRange(p,p)}catch(_){}}})}/* usernames are capitals only (they are not case-sensitive anyway) */
  /* log in / sign up on the server, then: an account that already has a cloud save loads it (page reloads); a new one uploads this browser's save */
  const sbGo=async(eid,bid,fn,u,keep)=>{const b=g(bid),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="...";g(eid).classList.remove("on");
   try{const v=await fn();if(!v.n){v.n=u;sbSet(v)}const row=await sbGet();
