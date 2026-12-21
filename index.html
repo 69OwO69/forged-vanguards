@@ -5275,7 +5275,7 @@ function arnQueue(q){if(!ARD)return;const c=ARD[4];
   if(arGuest()&&q!="2v2"){toast("Only the party leader can start the queue");return}
   if(q=="cancel"||ARQM==q){ARQT++;ARQM=null;c.classList.remove("inq");arnBn();toast("Queue cancelled");return}
   if(q=="2v2"){ARFS={};c.classList.add("inf");arnPanel();return}
-  ARQM=q;c.classList.remove("inf");c.classList.add("inq");arnBn();toast("Searching for a "+q+" match...")}
+  ARQM=q;c.classList.remove("inf");c.classList.add("inq");arnBn();toast("Searching for a "+q+" match...");if(q=="1v1"){const tk=++ARQT;setTimeout(()=>{if(ARQT!=tk||ARQM!="1v1")return;ARQM=null;c.classList.remove("inq");arnBn();arena()},2500)}}
 let ARFILL=null;
 function arnPF(a,keep){if(!ARD)return;const c=ARD[4];
   if(a=="back"){c.classList.remove("inf");ARFS={};return}
