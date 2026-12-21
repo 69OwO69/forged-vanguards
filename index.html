@@ -2149,11 +2149,13 @@ async function sbAuth(path,body){let r;try{r=await fetch(SUPA.u+"/auth/v1/"+path
 function sbKeep(j){if(!j||!j.access_token)throw new Error("Sign-up needs email confirmation turned off");const v={a:j.access_token,r:j.refresh_token,e:Date.now()+(j.expires_in||3600)*1000,id:j.user&&j.user.id,n:j.user&&j.user.user_metadata&&j.user.user_metadata.username||""};sbSet(v);return v}
 async function sbTok(){let v=sbSess();if(!v)return null;if(Date.now()>v.e-60000){try{const n=v.n;v=sbKeep(await sbAuth("token?grant_type=refresh_token",{refresh_token:v.r}));if(!v.n&&n){v.n=n;sbSet(v)}}catch(e){return null}}return v}
 async function sbGet(){const v=await sbTok();if(!v)throw new Error("Session expired, log in again");const r=await fetch(SUPA.u+"/rest/v1/saves?user_id=eq."+v.id+"&select=data,updated_at",{headers:{apikey:SUPA.k,Authorization:"Bearer "+v.a}});if(!r.ok)throw new Error("Couldn't load your save ("+r.status+")");const a=await r.json();return a[0]||null}
+/* the account username is the player's name everywhere (hangar/battle nick, arena profile name) */
+function sbName(n){try{if(S.pname!==n||S.nick!==n){S.pname=n;S.nick=n;save()}const k="fv_mp";const d=JSON.parse(localStorage.getItem(k)||"{}");if(d.name!==n){d.name=n;localStorage.setItem(k,JSON.stringify(d))}}catch(e){}}
 let sbLast="",sbBusy=0;
 async function sbPut(quick){if(!sbOn())return;const v=quick?sbSess():await sbTok();if(!v)return;const body=JSON.stringify(S);if(body===sbLast)return;if(sbBusy&&!quick)return;sbBusy=1;const t=new Date().toISOString();
  try{const r=await fetch(SUPA.u+"/rest/v1/saves?on_conflict=user_id",{method:"POST",keepalive:quick&&body.length<60000,headers:{apikey:SUPA.k,Authorization:"Bearer "+v.a,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:'{"user_id":"'+v.id+'","updated_at":"'+t+'","data":'+body+'}'});if(r.ok){sbLast=body;try{localStorage.setItem(SBT,t)}catch(e){}}}catch(e){}finally{sbBusy=0}}
 /* cloud copy is newer than what this browser last synced (played on another device): take it */
-async function sbPull(){if(!sbOn()||!sbSess())return;try{{const v=sbSess();if(v&&v.n&&S.pname!==v.n){S.pname=v.n;save()}}const row=await sbGet();if(!row)return sbPut();let mine="";try{mine=localStorage.getItem(SBT)||""}catch(e){}if(row.updated_at&&row.updated_at>mine&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at);location.reload()}else sbLast=""}catch(e){}}
+async function sbPull(){if(!sbOn()||!sbSess())return;try{{const v=sbSess();if(v&&v.n)sbName(v.n)}const row=await sbGet();if(!row)return sbPut();let mine="";try{mine=localStorage.getItem(SBT)||""}catch(e){}if(row.updated_at&&row.updated_at>mine&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at);location.reload()}else sbLast=""}catch(e){}}
 setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide",()=>{try{sbPut(true)}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden)try{sbPut(true)}catch(e){}});
 
 /* Welcome / login screens (APK flow: new or existing player, login, guest warning, registration), scaled to fill the window. Accounts are not connected to a server yet: logins and registrations go to Supabase (main profile); the test profile stays local. */
@@ -2170,7 +2172,7 @@ setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide"
  const sbGo=async(eid,bid,fn,u,keep)=>{const b=g(bid),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="...";g(eid).classList.remove("on");
   try{const v=await fn();if(!v.n){v.n=u;sbSet(v)}const row=await sbGet();
    if(row&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at||"");localStorage.setItem(SK,JSON.stringify({m:"login",n:u,t:Date.now()}));location.reload();return}
-   done("login",u,keep);sbLast="";await sbPut()}
+   sbName(u);done("login",u,keep);sbLast="";await sbPut();location.reload()}
   catch(e){sbSet(null);err(eid,String(e.message||e).toUpperCase().slice(0,60))}finally{b.disabled=false;b.textContent=t}};
  g("wl_new").onclick=()=>go("rg");g("wl_ex").onclick=()=>go("lg");g("wl_has").onclick=()=>go("lg");
  g("wl_gx").onclick=()=>go("ne");g("wl_gr").onclick=()=>go("rg");g("wl_gg").onclick=()=>go("rg");
