@@ -2153,10 +2153,12 @@ async function sbGet(){const v=await sbTok();if(!v)throw new Error("Session expi
 /* the account username is the player's name everywhere (hangar/battle nick, arena profile name) */
 function sbName(n){try{if(S.pname!==n||S.nick!==n){S.pname=n;S.nick=n;save()}const k="fv_mp";const d=JSON.parse(localStorage.getItem(k)||"{}");if(d.name!==n){d.name=n;localStorage.setItem(k,JSON.stringify(d))}}catch(e){}}
 let sbLast="",sbBusy=0;
-async function sbPut(quick){if(!sbOn())return;const v=quick?sbSess():await sbTok();if(!v)return;const body=JSON.stringify(S);if(body===sbLast)return;if(sbBusy&&!quick)return;sbBusy=1;const t=new Date().toISOString();
+/* a normal player's account never stores or loads a god/testing save (only the owner has one) */
+const sbGodFor=d=>!!(d&&!d.tpInit&&d.own&&d.own.w&&d.own.w.length>5)&&!(typeof sbIsOwner=="function"&&sbIsOwner());
+async function sbPut(quick){if(!sbOn()||window.SBNOPUT||sbGodFor(S))return;const v=quick?sbSess():await sbTok();if(!v)return;const body=JSON.stringify(S);if(body===sbLast)return;if(sbBusy&&!quick)return;sbBusy=1;const t=new Date().toISOString();
  try{const r=await fetch(SUPA.u+"/rest/v1/saves?on_conflict=user_id",{method:"POST",keepalive:quick&&body.length<60000,headers:{apikey:SUPA.k,Authorization:"Bearer "+v.a,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:'{"user_id":"'+v.id+'","updated_at":"'+t+'","data":'+body+'}'});if(r.ok){sbLast=body;try{localStorage.setItem(SBT,t)}catch(e){}}}catch(e){}finally{sbBusy=0}}
 /* cloud copy is newer than what this browser last synced (played on another device): take it */
-async function sbPull(){if(!sbOn()||!sbSess())return;try{{const v=sbSess();if(v&&v.n)sbName(v.n)}const row=await sbGet();if(!row)return sbPut();let mine="";try{mine=localStorage.getItem(SBT)||""}catch(e){}if(row.updated_at&&row.updated_at>mine&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at);location.reload()}else sbLast=""}catch(e){}}
+async function sbPull(){if(!sbOn()||!sbSess())return;try{{const v=sbSess();if(v&&v.n)sbName(v.n)}const row=await sbGet();if(!row)return sbPut();let mine="";try{mine=localStorage.getItem(SBT)||""}catch(e){}if(row.updated_at&&row.updated_at>mine&&row.data&&!sbGodFor(row.data)){window.SBNOPUT=1;localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at);location.reload()}else sbLast=""}catch(e){}}
 setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide",()=>{try{sbPut(true)}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden)try{sbPut(true)}catch(e){}});
 
 /* Welcome / login screens (APK flow: new or existing player, login, guest warning, registration), scaled to fill the window. Accounts are not connected to a server yet: logins and registrations go to Supabase (main profile); the test profile stays local. */
@@ -2173,10 +2175,10 @@ setInterval(()=>{if(sbOn()&&sbSess())sbPut()},20000);addEventListener("pagehide"
  /* log in / sign up on the server, then: an account that already has a cloud save loads it (page reloads); a new one uploads this browser's save */
  const sbGo=async(eid,bid,fn,u,keep)=>{const b=g(bid),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="...";g(eid).classList.remove("on");
   try{const v=await fn();if(!v.n){v.n=u;sbSet(v)}const row=await sbGet();
-   if(row&&row.data){localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at||"");localStorage.setItem(SK,JSON.stringify({m:"login",n:u,t:Date.now()}));location.reload();return}
+   if(row&&row.data&&!(sbGodFor(row.data)&&!SBOWN.includes(u.toLowerCase()))){window.SBNOPUT=1;localStorage.setItem("mechfoundry",JSON.stringify(row.data));localStorage.setItem(SBT,row.updated_at||"");localStorage.setItem(SK,JSON.stringify({m:"login",n:u,t:Date.now()}));location.reload();return}
    const own=SBOWN.includes(u.toLowerCase());
    if(!row){const bak=own&&localStorage.getItem("mechfoundry_ownerbak");const god=(()=>{try{const x=JSON.parse(localStorage.getItem("mechfoundry")||"null");return x&&!x.tpInit&&x.own&&x.own.w&&x.own.w.length>5}catch(e){return false}})();
-    if(bak||(!own&&localStorage.getItem("mechfoundry"))){if(!own&&god)localStorage.setItem("mechfoundry_ownerbak",localStorage.getItem("mechfoundry"));if(bak)localStorage.setItem("mechfoundry",bak);else{localStorage.removeItem("mechfoundry");localStorage.removeItem("fv_mp")}localStorage.setItem(SBT,"");localStorage.setItem(SK,JSON.stringify({m:"login",n:u,t:Date.now()}));location.reload();return}}
+    if(bak||(!own&&localStorage.getItem("mechfoundry"))){if(!own&&god)localStorage.setItem("mechfoundry_ownerbak",localStorage.getItem("mechfoundry"));if(bak)localStorage.setItem("mechfoundry",bak);else{localStorage.removeItem("mechfoundry");localStorage.removeItem("fv_mp")}localStorage.setItem(SBT,"");localStorage.setItem(SK,JSON.stringify({m:"login",n:u,t:Date.now()}));window.SBNOPUT=1;location.reload();return}}
    sbName(u);done("login",u,keep);sbLast="";await sbPut();location.reload()}
   catch(e){sbSet(null);err(eid,String(e.message||e).toUpperCase().slice(0,60))}finally{b.disabled=false;b.textContent=t}};
  g("wl_new").onclick=()=>go("rg");g("wl_ex").onclick=()=>go("lg");g("wl_has").onclick=()=>go("lg");
@@ -3009,7 +3011,7 @@ try{const r=localStorage.getItem("mechfoundry"+PFK);if(r)S=Object.assign(S,JSON.
    A non-owner account that still holds a copy of the god save is backed up locally and restarted fresh. */
 const SBOWN=["anju"],sbIsOwner=()=>{const v=typeof sbSess=="function"&&sbSess();return !!(v&&SBOWN.includes(String(v.n||"").toLowerCase()))};
 const FRESH=!!PFK||(typeof sbOn=="function"&&sbOn()&&!!sbSess()&&!sbIsOwner());
-if(FRESH&&!PFK&&!S.tpInit&&S.own&&S.own.w&&S.own.w.length>5){try{localStorage.setItem("mechfoundry_ownerbak",localStorage.getItem("mechfoundry")||"");localStorage.removeItem("mechfoundry");localStorage.removeItem("fv_mp");localStorage.setItem("fv_sbT","9999")}catch(e){}location.reload();throw new Error("fresh account: restarting")}
+if(FRESH&&!PFK&&!S.tpInit&&S.own&&S.own.w&&S.own.w.length>5){try{localStorage.setItem("mechfoundry_ownerbak",localStorage.getItem("mechfoundry")||"");localStorage.removeItem("mechfoundry");localStorage.removeItem("fv_mp");localStorage.setItem("fv_sbT","9999")}catch(e){}window.SBNOPUT=1;location.reload();throw new Error("fresh account: restarting")}
 /* the removed Heat Yoshimo Blade (W[461]) may still sit in saves made on b49: drop it everywhere */
 try{if(W.length<=461){const X=461,clr=a=>Array.isArray(a)&&a.forEach((v,j)=>{if(v===X)a[j]=null});S.own.w=S.own.w.filter(i=>i!==X);if(S.xs&&S.xs.w)delete S.xs.w[X];clr(S.sel.w);(S.loads||[]).forEach(l=>l&&clr(l.w));(S.mechs||[]).forEach(m=>m&&clr(m.w));delete S.hyb1}}catch(e){}
 const save=()=>{try{localStorage.setItem("mechfoundry"+PFK,JSON.stringify(S))}catch(e){}}
