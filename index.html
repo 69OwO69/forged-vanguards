@@ -2150,7 +2150,7 @@ async function sbAuth(path,body){let r;try{r=await fetch(SUPA.u+"/auth/v1/"+path
 function sbKeep(j){if(!j||!j.access_token)throw new Error("Sign-up needs email confirmation turned off");const v={a:j.access_token,r:j.refresh_token,e:Date.now()+(j.expires_in||3600)*1000,id:j.user&&j.user.id,n:j.user&&j.user.user_metadata&&j.user.user_metadata.username||""};sbSet(v);return v}
 async function sbTok(){let v=sbSess();if(!v)return null;if(Date.now()>v.e-60000){try{const n=v.n;v=sbKeep(await sbAuth("token?grant_type=refresh_token",{refresh_token:v.r}));if(!v.n&&n){v.n=n;sbSet(v)}}catch(e){return null}}return v}
 async function sbGet(){const v=await sbTok();if(!v)throw new Error("Session expired, log in again");const r=await fetch(SUPA.u+"/rest/v1/saves?user_id=eq."+v.id+"&select=data,updated_at",{headers:{apikey:SUPA.k,Authorization:"Bearer "+v.a}});if(!r.ok)throw new Error("Couldn't load your save ("+r.status+")");const a=await r.json();return a[0]||null}
-/* ---- real arena (phase 1): each account publishes its mech; 1V1 arena fights a real player's saved mech (AI-driven), bots fill in. Beating a real player's mech costs them a star. ---- */
+/* ---- real arena (phase 1): each account publishes its mech; 1V1 arena fights a real player's saved mech (AI-driven), bots fill in. Their stars never drop from AI fights. ---- */
 async function sbRest(path,opt={}){const v=await sbTok();if(!v)throw new Error("no session");const r=await fetch(SUPA.u+"/rest/v1/"+path,Object.assign({},opt,{headers:Object.assign({apikey:SUPA.k,Authorization:"Bearer "+v.a,"Content-Type":"application/json"},opt.headers||{})}));if(!r.ok)throw new Error("rest "+r.status);const t=await r.text();return t?JSON.parse(t):null}
 function arSnap(){const sel=JSON.parse(JSON.stringify(S.sel)),ids={t:[sel.t],l:[sel.l],w:sel.w||[],m:[sel.m].concat(sel.mx||[])},own={},xs={},up={};
  for(const k in ids){const u=[...new Set(ids[k].filter(x=>x!=null))];own[k]=u;xs[k]={};up[k]={};u.forEach(i=>{if(S.xs&&S.xs[k]&&S.xs[k][i])xs[k][i]=S.xs[k][i];if(S.up&&S.up[k]&&S.up[k][i]!=null)up[k][i]=S.up[k][i]})}
@@ -2166,7 +2166,8 @@ async function arFind(){const v=sbSess();if(!sbOn()||!v)return null;const st=S.s
  try{let a=await sbRest("arena_players?select=user_id,name,build,stars&user_id=neq."+v.id+"&stars=gte."+Math.max(0,st-6)+"&stars=lte."+(st+6)+"&order=updated_at.desc&limit=25");
   if(!a||!a.length)a=await sbRest("arena_players?select=user_id,name,build,stars&user_id=neq."+v.id+"&order=updated_at.desc&limit=25");
   if(!a||!a.length)return null;a=a.filter(r=>r.build&&r.build.sel);for(let n=0;n<6&&a.length;n++){const r=a.splice(Math.floor(Math.random()*a.length),1)[0];try{const m=arMechOf(r.build);if(m&&m.hp>0)return{id:r.user_id,name:String(r.name||"PILOT").toUpperCase(),m}}catch(e){}}}catch(e){}return null}
-async function arResult(won){const o=B&&B.arOpp;if(!o)return;try{await sbRest("rpc/arena_result",{method:"POST",body:JSON.stringify({opp:o,won:!!won})})}catch(e){}try{arPublish()}catch(e){}}
+/* beating a real player's AI mech never costs them a star (only your own stars go up); their mech beating you counts as a win for them */
+async function arResult(won){const o=B&&B.arOpp;if(!o)return;if(!won)try{await sbRest("rpc/arena_result",{method:"POST",body:JSON.stringify({opp:o,won:!!won})})}catch(e){}try{arPublish()}catch(e){}}
 /* the account username is the player's name everywhere (hangar/battle nick, arena profile name) */
 function sbName(n){try{if(S.pname!==n||S.nick!==n){S.pname=n;S.nick=n;save()}const k="fv_mp";const d=JSON.parse(localStorage.getItem(k)||"{}");if(d.name!==n){d.name=n;localStorage.setItem(k,JSON.stringify(d))}}catch(e){}}
 let sbLast="",sbBusy=0;
