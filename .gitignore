@@ -3,3 +3,4 @@ node_modules/
 app/electron/dist/
 app/electron/out/
 android/
+dist-web/
