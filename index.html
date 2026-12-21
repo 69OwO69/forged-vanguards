@@ -3762,7 +3762,7 @@ function fzKit(id){if(!FZ||FZ.k==null||FZ.k=="m")return;const cp=copyOf(FZ.k,FZ.
   if(cp.kit)return;
   askBuy(`<div>Apply <i>${ck.n}</i> to <i>${it.n}</i>? The kit is used up and the colour is permanent.</div>`,()=>{const c2=copyOf(FZ.k,FZ.i,FZ.u);if(!c2||(c2.s&&cskin(FZ.k,FZ.i))||c2.kit||!(S.ck[id]>0))return;S.ck[id]--;c2.kit=id;save();playBuf("equip",.5);toast(ck.n+" applied to "+it.n);fzRender()})}
 function fzFit(){const cv=document.createElement("canvas").getContext("2d");document.querySelectorAll("#fz .fzgo,#fz .fzb").forEach(b=>{b.style.removeProperty("font-size");const cs=getComputedStyle(b),av=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-6;let f=parseFloat(cs.fontSize);const tx=((b.firstChild&&b.firstChild.nodeType==3?b.firstChild.textContent:b.textContent)||"").trim();const m=s=>{cv.font=cs.fontStyle+" "+cs.fontWeight+" "+s+"px "+cs.fontFamily;return cv.measureText(tx).width+(tx.length)*(parseFloat(cs.letterSpacing)||0)};if(av<=0)return;while(m(f)>av&&f>9)f-=.5;if(f!==parseFloat(cs.fontSize))b.style.setProperty("font-size",f+"px","important")})}
-const FZCOST=.1/* upgrade price = 10% of the fuse power that actually goes in, rounded up */;
+const FZCOST=.2/* upgrade price = 20% of the fuse power that actually goes in, rounded up */;
 async function fzDo0(rv){
   if(FZ.busy)return;
   if(mkUp()){const fk=FZ.k,ids=Object.keys(FZ.ix).map(Number).filter(u=>fzOK(fk,FZ.i,u));if(ids.length!=evNeed())return;const i=FZ.i,ou=FZ.u,osh=!!(copyOf(fk,i,ou)||{}).s;
