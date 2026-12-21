@@ -9226,9 +9226,9 @@ function cvMail(){mailPrune();let h=`<div class="rkf"></div><div class="rkdv" st
 function mailBtn(){let b=$("mbtn");if(b)return b;b=document.createElement("button");b.id="mbtn";b.title="Inbox";b.setAttribute("aria-label","Inbox");
   b.innerHTML='<div class="mf"><i><svg viewBox="0 0 64 48"><rect x="3" y="5" width="58" height="38" rx="6" fill="#fff"/><path d="M3 11 32 31 61 11V9Q61 5 57 5H7Q3 5 3 9Z" fill="#bcd6ee"/><path d="M5 9 32 28 59 9" fill="none" stroke="#1a5f9a" stroke-width="3" stroke-linejoin="round"/><path d="M5 41 24 24M59 41 40 24" stroke="#1a5f9a" stroke-width="2.5" stroke-linecap="round"/></svg></i></div><div id="mbdg" class="hide">0</div>';
   document.body.appendChild(b);b.onclick=()=>{try{window.mpOpen("mail")}catch(e){}};return b}
-function mailSync(){const b=mailBtn(),q=$("qbtn");if(!q){b.style.display="none";return}
+function mailSync(){const b=mailBtn(),q=$("qbtn");if(!q){b.style.display="none";try{nwSync()}catch(e){}return}
   const hid=q.classList.contains("hide")||q.offsetParent===null&&getComputedStyle(q).position!="fixed"||!$("cmx").classList.contains("hide");
-  if(hid){b.style.display="none";return}
+  if(hid){b.style.display="none";try{nwSync()}catch(e){}return}
   const r=q.getBoundingClientRect(),sz=Math.round(r.width*.78);b.style.display="block";b.style.width=sz+"px";b.style.height=sz+"px";b.style.setProperty("--mh",sz+"px");b.style.left=Math.round(r.left+(r.width-sz)/2)+"px";b.style.top=Math.round(r.bottom+r.width*.12)+"px";mailBadge();try{nwSync()}catch(e){}}
 try{const q=$("qbtn");if(q)new MutationObserver(mailSync).observe(q,{attributes:true,attributeFilter:["class","style"]});new MutationObserver(mailSync).observe($("cmx"),{attributes:true,attributeFilter:["class"]})}catch(e){}
 addEventListener("resize",mailSync);setInterval(mailSync,1500);mailSync();
