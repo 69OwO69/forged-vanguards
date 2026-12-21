@@ -2175,6 +2175,56 @@ async function arFind(){const v=sbSess();if(!sbOn()||!v)return null;const st=S.s
   if(!a||!a.length)return null;a=a.filter(r=>r.build&&r.build.sel);for(let n=0;n<6&&a.length;n++){const r=a.splice(Math.floor(Math.random()*a.length),1)[0];try{const m=arMechOf(r.build);if(m&&m.hp>0)return{id:r.user_id,name:String(r.name||"PILOT").toUpperCase(),m}}catch(e){}}}catch(e){}return null}
 /* beating a real player's AI mech never costs them a star (only your own stars go up); their mech beating you counts as a win for them */
 async function arResult(won){const o=B&&B.arOpp;if(!o)return;if(!won)try{await sbRest("rpc/arena_result",{method:"POST",body:JSON.stringify({opp:o,won:!!won})})}catch(e){}try{arPublish()}catch(e){}}
+/* ---- live PvP (arena phase 2): the 1V1 queue looks for another player searching right now (30 s). Both play their own mech, turn by turn;
+   each action is sent to the other browser and replayed there with the same random seed, and the full mech state is re-synced at the end of every action.
+   Nobody found: the AI match against a saved player's mech (their stars never change). ---- */
+const sbRpc=(fn,args)=>sbRest("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})});
+async function lvQueue(c){const v=sbSess(),tk=ARQT;let m=null;
+ try{m=await sbRpc("arena_join",{p_name:String(v.n||S.nick||"PILOT"),p_build:arSnap(),p_stars:S.stars|0})}catch(e){m=null;if(ARQT===tk&&ARQM==="1v1"){ARQM=null;c.classList.remove("inq");arnBn();arena()}return}
+ if(m)return lvGo(c,m);
+ const t0=Date.now();
+ while(Date.now()-t0<30000){await new Promise(r=>setTimeout(r,1500));if(ARQT!==tk||ARQM!=="1v1"){try{const l=await sbRpc("arena_leave");if(l&&ARQM===null&&!B)return lvGo(c,l)}catch(e){}return}
+  try{m=await sbRpc("arena_poll")}catch(e){m=null}if(m)return lvGo(c,m)}
+ try{m=await sbRpc("arena_leave")}catch(e){m=null}
+ if(m)return lvGo(c,m);
+ if(ARQT!==tk||ARQM!=="1v1")return;ARQM=null;c.classList.remove("inq");arnBn();toast("No live player found - fighting a saved mech");arena()}
+function lvGo(c,m){ARQT++;ARQM=null;try{c.classList.remove("inq");arnBn()}catch(e){}
+ const v=sbSess(),host=m.a===v.id,ob=host?m.b_build:m.a_build,on=String((host?m.b_name:m.a_name)||"PILOT").toUpperCase();let om=null;try{om=arMechOf(ob)}catch(e){}
+ if(!om){toast("Match failed to load");return}om.cname=on;om.name=on;
+ ARREAL={m:om,name:on,id:null};startBattle();ARREAL=null;const b=B;if(!b)return;
+ const seed=Number(m.seed)>>>0,L=b.live={id:m.id,host,seed,me:v.id,sq:0,rq:0,q:[],last:Date.now(),hi:0};
+ b.e.cname=on;b.e.name=on;try{const n=document.querySelector("#vs .vr .nm");if(n)n.textContent=on}catch(e){}
+ {const pl=2+seed%3;b.p.x=b.p.vx=pl;b.e.x=b.e.vx=MAXT-pl}
+ RPY.lg=RPY.m32(seed);
+ if(!host){b.turn="e";b.tl={p:0,e:1}}
+ if(b.rpR&&b.rpR.ev){const ev=b.rpR.ev,P=ev.push.bind(ev);ev.push=function(o){const r=P(o);try{lvOut(b,o)}catch(e){}return r}}
+ lvPoll(b);lvSend(b,{t:"hi"});toast("Live match vs "+on+"!");
+ /* the guest waits for the host's first move */
+ if(!host)(async()=>{for(let i=0;i<300&&B===b;i++){if($("vs").classList.contains("hide")&&!b.busy&&!document.body.classList.contains("cine"))break;await sleep(100)}if(B===b&&!b.over&&b.turn=="e"){b.live.last=Date.now();ai()}})()}
+const LVF=["hp","max","heat","en","enCap","enMax","hc","cool","x","am","ra","res","rp","rf","re","ovT","tpUsed","chUsed","hkUsed","magUsed"];
+function lvPick(m){const o={};LVF.forEach(k=>{if(m[k]!=null)o[k]=m[k]});o.don=!!m.don;o.shdOn=!!m.shdOn;return o}
+function lvSend(b,payload){const L=b.live;if(!L)return;const sq=++L.sq;sbRest("arena_moves",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({match_id:L.id,sender:L.me,seq:sq,payload})}).catch(()=>{});return sq}
+function lvOut(b,o){const L=b.live;if(!L||B!==b)return;const p=Object.assign({},o);if(p.a=="end")p.st={p:lvPick(b.p),e:lvPick(b.e)};const sq=lvSend(b,p);RPY.lg=RPY.m32(L.seed+sq*7919+(L.host?0:3))}
+async function lvPoll(b){const L=b.live;while(B===b&&!b.over){try{const a=await sbRest("arena_moves?select=seq,payload&match_id=eq."+L.id+"&sender=neq."+L.me+"&seq=gt."+L.rq+"&order=seq.asc");if(a&&a.length){a.forEach(r=>{if(r.seq>L.rq&&!L.q.some(x=>x.seq===r.seq))L.q.push(r)});L.last=Date.now()}}catch(e){}await sleep(600)}}
+/* opponent's state, mirrored: their mech is my B.e and their x runs the other way */
+async function lvApply(b,st){const map=[[st.p,b.e],[st.e,b.p]];for(const[s,m]of map){if(!s)continue;for(const k in s){if(k=="x"){const x=MAXT-s.x;if(m.x!==x){m.x=x;m.vx=x}}else m[k]=s[k]}}
+ for(const m of[b.p,b.e])if(m.hp<=0&&!m.dead&&!b.over){try{await kill(m)}catch(e){}endBy(m);return true}return false}
+async function lvExec(b,p){const e=b.e,P=b.p,f=async fn=>{b.busy=false;await fn();b.busy=true};
+ if(p.f!=null){e.did=true;await shoot(e,P,+p.f);return}
+ switch(p.a){case"l":case"r":move(e,P,p.a=="l"?1:-1,e.s);await sleep(700);break;case"jl":case"jr":move(e,P,p.a=="jl"?1:-1,e.j,true);await sleep(1500);break;
+  case"mvx":move(e,P,-p.d,p.n,!!p.j);await sleep(p.j?1500:700);break;case"tp":await f(()=>tpOn(e,MAXT-p.t));break;
+  case"bar":e.did=true;await barrage(e,P);break;case"drone":await droneOn(e);break;case"droneoff":await droneOff(e);break;
+  case"stompA":await f(()=>stompHit(e));break;case"stomp":await stompOn(e);break;case"gas":await gasOn(e);break;case"ovd":await ovdOn(e);break;
+  case"hook":await f(()=>hookFire(e));break;case"chg":await f(()=>chargeFire(e));break;case"kit":await kitUse(e,+p.ki);break;case"shd":shdToggle(e);break;
+  case"cool":{const amt=Math.min(e.heat,e.cool);e.did=true;e.heat-=amt;try{shutFx(e)}catch(_){}e.sdKeep=1;e.shutT=1;controls();await sleep(1500);break}
+  case"sur":b.sur=0;e.hp=0;await kill(e);endBy(e);break}}
+async function lvAI(){const b=B,L=b.live;b.busy=true;L.last=Date.now();controls();
+ while(B===b&&!b.over){const o=L.q.find(x=>x.seq===L.rq+1);
+  if(!o){if(Date.now()-L.last>60000){say("Opponent disconnected - you win!");b.e.hp=0;try{await kill(b.e)}catch(e){}endBy(b.e);return}await sleep(150);continue}
+  L.rq=o.seq;L.q=L.q.filter(x=>x!==o);const p=o.payload||{};if(p.t=="hi"){L.hi=1;continue}
+  RPY.lg=RPY.m32(L.seed+o.seq*7919+(L.host?3:0));
+  if(p.a=="end"){if(p.st&&await lvApply(b,p.st))return;b.busy=false;controls();await endTurn();return}
+  window.LIVEREM=1;try{await lvExec(b,p)}catch(err){console.error("live move",err)}finally{window.LIVEREM=0}b.busy=true}}
 /* the account username is the player's name everywhere (hangar/battle nick, arena profile name) */
 function sbName(n){try{if(S.pname!==n||S.nick!==n){S.pname=n;S.nick=n;save()}const k="fv_mp";const d=JSON.parse(localStorage.getItem(k)||"{}");if(d.name!==n){d.name=n;localStorage.setItem(k,JSON.stringify(d))}}catch(e){}}
 let sbLast="",sbBusy=0;
@@ -5282,7 +5332,7 @@ function arnQueue(q){if(!ARD)return;const c=ARD[4];
   if(arGuest()&&q!="2v2"){toast("Only the party leader can start the queue");return}
   if(q=="cancel"||ARQM==q){ARQT++;ARQM=null;c.classList.remove("inq");arnBn();toast("Queue cancelled");return}
   if(q=="2v2"){ARFS={};c.classList.add("inf");arnPanel();return}
-  ARQM=q;c.classList.remove("inf");c.classList.add("inq");arnBn();toast("Searching for a "+q+" match...");if(q=="1v1"){const tk=++ARQT;setTimeout(()=>{if(ARQT!=tk||ARQM!="1v1")return;ARQM=null;c.classList.remove("inq");arnBn();arena()},2500)}}
+  ARQM=q;c.classList.remove("inf");c.classList.add("inq");arnBn();toast("Searching for a "+q+" match...");if(q=="1v1"){if(sbOn()&&sbSess()){if(S.sel.t==null||S.sel.l==null||!S.sel.w.some(i=>i!=null)){ARQM=null;c.classList.remove("inq");arnBn();return arena()}toast("Searching for a live player (30s)...");lvQueue(c);return}const tk=++ARQT;setTimeout(()=>{if(ARQT!=tk||ARQM!="1v1")return;ARQM=null;c.classList.remove("inq");arnBn();arena()},2500)}}
 let ARFILL=null;
 function arnPF(a,keep){if(!ARD)return;const c=ARD[4];
   if(a=="back"){c.classList.remove("inf");ARFS={};return}
@@ -7874,7 +7924,7 @@ function kitEff(p,m){const a=m.ka;switch(m.kc){
   case"rp":case"rf":case"re":return{ok:true,amt:a,txt:"+"+a+" "+({rp:"physical",rf:"explosive",re:"electric"})[m.kc]+" resistance for the rest of the battle"}}
   return{ok:false,amt:0,txt:""}}
 /* a kit is a consumable: using it in battle removes that copy from the inventory and every loadout */
-function consumeKit(kk){try{const i=kk.i,u=kk.u;if(u==null||!S.xs.m||!S.xs.m[i])return;S.xs.m[i]=S.xs.m[i].filter(c=>c.u!==u);if(!S.xs.m[i].length){delete S.xs.m[i];S.own.m=S.own.m.filter(x=>x!==i)}
+function consumeKit(kk){if(window.LIVEREM)return;try{const i=kk.i,u=kk.u;if(u==null||!S.xs.m||!S.xs.m[i])return;S.xs.m[i]=S.xs.m[i].filter(c=>c.u!==u);if(!S.xs.m[i].length){delete S.xs.m[i];S.own.m=S.own.m.filter(x=>x!==i)}
   const clr=s=>{if(!s||!s.mxu)return;for(let q=0;q<s.mx.length;q++)if(s.mxu[q]===u){s.mx[q]=null;s.mxu[q]=null}};clr(S.sel);(S.mechs||[]).forEach(clr);(S.loads||[]).forEach(clr);save()}catch(e){}}
 async function kitUse(p,j){const kk=p.kits&&p.kits[j];if(!kk||kk.used||B.busy||B.over||B.turn!="p"||p_did())return;const m=M[kk.i],ef=kitEff(p,m);if(!ef.ok)return;
   B.busy=true;p.did=true;kk.used=1;consumeKit(kk);const x=px(p.vx!=null?p.vx:p.x),a=ef.amt;let say_="";
@@ -8983,7 +9033,7 @@ function aiSimple(e,p){const d=dist();let best=-1;const val=w=>(w.shots||1)*(w.d
   if(d!=pref){const dir=(d>pref?1:-1)*(e.x>p.x?-1:1);return{t:"m",x:e.x+dir*Math.min(e.s,Math.abs(d-pref))}}return{t:"p"}}
 /* there is no skip-turn any more: a bot with nothing useful to do uses the cooldown action, same as the player */
 async function botCool(m){if(B.over||m.dead)return;const amt=Math.min(m.heat,m.cool);m.did=true;m.heat-=amt;if(amt>0)B.fl.push({x:px(m.vx!=null?m.vx:m.x),y:GY-170,t:"-"+amt,c:"orange",l:70});say("Enemy engine shut down. Cooling.");shutFx(m);m.sdKeep=1;m.shutT=1;controls();await sleep(1500)}
-async function ai(){
+async function ai(){if(B&&B.live)return lvAI();
   const e=B.e,p=B.p;B.busy=true;controls();if(e.swarm)return swarmAI();
   if(!B.over){
     {const sg=[e.hp,p.hp,e.x,p.x].join("|");B.stall=B.lastSig===sg?(B.stall||0)+1:0;B.lastSig=sg}
