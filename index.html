@@ -3190,7 +3190,7 @@ async function regretAnim0(a,b,i,onHit,w){
   if(B.over||b.dead||b.hp<=0||a.dead){await swRec(a,i,.15,0,300);await clear(300);return}
   const h0=performance.now();while(performance.now()-h0<1000){a.aim[i]=.15+(Math.random()-.5)*.012;if(B.over||b.dead||a.dead)break;await sleep(16)}
   await swRec(a,i,.15,-1.05,80);
-  const hs0=w.hsnd,sl0=w.slam;w.hsnd="heatsw";w.slam=1;playBuf("rgBoom",1);try{onHit(1)}finally{w.hsnd=hs0;w.slam=sl0}
+  const hs0=w.hsnd,sl0=w.slam;w.hsnd="heatsw";w.slam=1;playBuf("rgBoom",2);try{onHit(1)}finally{w.hsnd=hs0;w.slam=sl0}
   {const tb=b.tbx,x=px(b.x)+(tb?fdir(b)*(tb[0]+tb[2]/2):0);B.mush=B.mush||[];B.mush.push({x,y:GY-4,t0:performance.now(),dur:1700});B.shake=Math.max(B.shake||0,30)}
   clear(700);await swRec(a,i,-1.05,0,300)}
 /* Yoshimo Blade shiny: diamond-red blade (art at ART.w[1333]) with electric static running up and down it. Bolts are drawn in the sprite's own space, so they follow the swing/aim rotation. */
@@ -8503,7 +8503,7 @@ async function dgVolley(a,b,i,w){
   say(nm+" "+w.n+" fires!");const q=a.muz[i]||[0,-60],x0=px(a.vx)+dr*q[0],y0=GY+q[1],bx=px(b.vx!=null?b.vx:b.x),x1=bx+dr*TS*.2,y1=GY-40,D=w.dur||1300;
   a.rc[i]=2.6;playBuf("grenade",1);const p={x0,x1,y:y0,y1,t0:performance.now(),dur:D,c:w.c,arc:w.arc||150,msh:1,gty:w.ty,dir:dr};B.projs.push(p);
   await sleep(D);B.projs=B.projs.filter(z=>z!==p);if(B.over||b.dead)return;
-  B.boom.push({x:x1,y:y1,t0:performance.now(),s:1.5});B.shake=Math.max(B.shake||0,24);B.mush=B.mush||[];B.mush.push({x:x1,y:GY-4,t0:performance.now(),dur:1700,sc:1});playBuf("rgBoom",1);
+  B.boom.push({x:x1,y:y1,t0:performance.now(),s:1.5});B.shake=Math.max(B.shake||0,24);B.mush=B.mush||[];B.mush.push({x:x1,y:GY-4,t0:performance.now(),dur:1700,sc:1});playBuf("rgBoom",2);
   const dmg=RDM(a,b,w,PL[0],true,RS);b.hp=Math.max(0,b.hp-dmg);if(w.hd)b.heat+=w.hd;if(w.ed){b.en-=Math.min(b.en,w.ed)}RBRK(b,w,true,bx);B.hit[foe]=.4;gotHit(false);
   B.fl.push({x:bx,y:GY-170,t:"-"+dmg,l:50});say(nm+" "+w.n+" hits for "+dmg+".");
   if(w.pull){try{scyPull(a,b,w)}catch(e){}await sleep(b.ps?Math.min(900,b.ps.dur):0)}
