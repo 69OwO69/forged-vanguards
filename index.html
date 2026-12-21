@@ -7067,8 +7067,8 @@ const BPT=100,BPX=400,BPP={tk:2000,m:"$9.99"};
 const bpS=()=>{S.bp=S.bp||{x:0,paid:0,cf:{},cp:{}};S.bp.cf=S.bp.cf||{};S.bp.cp=S.bp.cp||{};return S.bp},bpTier=()=>Math.min(BPT,Math.floor(bpS().x/BPX)+1),lvcS=()=>(S.lvc=S.lvc||{});
 const bpFree=t=>t==50||t==100?{ty:"bx",i:3,n:1}:t%10==0?{ty:"bx",i:2,n:1}:t%5==0?{ty:"tk",n:40}:{ty:"cr",n:15000+t*500};
 const bpPaid=t=>t==100?{ty:"bx",i:5,n:3}:t%25==0?{ty:"bx",i:5,n:1}:t%10==0?{ty:"bx",i:3,n:2}:t%3==0?{ty:"kit",n:3}:t%2==0?{ty:"tk",n:60}:{ty:"cr",n:40000+t*1000};
-/* level road: every 50 Mythic box, 25 Covert box, 10 and 5 Silver box; in between a 4-step loop: 20 tokens, credits (growing), 20 tokens, 1 Ultra Power Kit */
-const lvRw=l=>l%50==0?{ty:"bx",i:5,n:1}:l%25==0?{ty:"bx",i:4,n:1}:l%5==0?{ty:"bx",i:2,n:1}:l%5==2?{ty:"cr",n:5000+1000*l}:l%5==4?{ty:"kit",n:1}:{ty:"tk",n:20};
+/* level road: every 50 Mythic box, 25 Covert box, 10 and 5 Silver box; in between: 20 tokens, except every 4th of the 5 which is 1 Ultra Power Kit */
+const lvRw=l=>l%50==0?{ty:"bx",i:5,n:1}:l%25==0?{ty:"bx",i:4,n:1}:l%5==0?{ty:"bx",i:2,n:1}:l%5==4?{ty:"kit",n:1}:{ty:"tk",n:20};
 const rwIc=r=>{if(r.ty=="cr")return RES.coin;if(r.ty=="tk")return TKI;if(r.ty=="prem")return PRI.d1;if(r.ty=="bx")return PSX.bx[BOX[r.i].c||"n"];if(r.ty=="kit"){try{const d=document.createElement("div");d.innerHTML=ICO("m",M[294],false);const q=d.querySelector("img");return q?q.src:""}catch(e){return ""}}return ""};
 const rwTx=r=>r.ty=="cr"?r.n.toLocaleString()+" credits":r.ty=="tk"?r.n+" tokens":r.ty=="prem"?"1 day premium":r.ty=="kit"?r.n+"x Ultra Power Kit":r.n+"x "+BOX[r.i].n.replace(" Item Box","");
 const rwGive=r=>{if(r.ty=="cr")S.cr+=r.n;else if(r.ty=="tk")S.tk=(S.tk||0)+r.n;else if(r.ty=="prem")S.prem=Math.max(Date.now(),S.prem||0)+r.n*36e5;else if(r.ty=="bx"){S.bi=S.bi||{};S.bi[r.i]=(S.bi[r.i]||0)+r.n;try{binvN()}catch(e){}}else if(r.ty=="kit"){for(let k=0;k<r.n;k++)addI("m",294,false)}save();head()};
