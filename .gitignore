@@ -2,5 +2,5 @@ dist/
 node_modules/
 app/electron/dist/
 app/electron/out/
-android/
+/android/
 dist-web/

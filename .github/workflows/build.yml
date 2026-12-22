@@ -59,7 +59,10 @@ jobs:
           # landscape, full screen
           sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' android/app/src/main/AndroidManifest.xml
           npx cap sync android
-          cd android && ./gradlew assembleDebug
+          # app icon (made from app/icon.png)
+          cp -r app/android/res/* android/app/src/main/res/
+          # the Maven servers sometimes answer 429 (too many requests): try up to 4 times
+          cd android && for i in 1 2 3 4; do ./gradlew assembleDebug && exit 0; sleep 45; done; exit 1
       - uses: actions/upload-artifact@v4
         with: { name: Forged-Vanguards-apk, path: android/app/build/outputs/apk/debug/*.apk }
   release:

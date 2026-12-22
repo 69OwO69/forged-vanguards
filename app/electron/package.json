@@ -11,7 +11,7 @@
     "productName": "Forged Vanguards",
     "directories": { "output": "out" },
     "files": ["main.js", "dist/**/*"],
-    "win": { "target": [ { "target": "portable", "arch": ["x64"] } ] },
+    "win": { "icon": "build/icon.ico", "target": [ { "target": "portable", "arch": ["x64"] } ] },
     "portable": { "artifactName": "Forged-Vanguards.exe" }
   }
 }
