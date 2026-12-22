@@ -92,14 +92,10 @@ begin
   if r->>'ty'='kit' then for j in 1..n::int loop d := e_give(d,'m',(c->>'ukit')::int,false); end loop; end if;
   return d;
 end $$;
--- XP, and the coins, tokens and boxes of every level gained
+-- XP (levels pay nothing by themselves: the Level Rewards road does)
 create or replace function public.e_xp(c jsonb, d jsonb, n numeric) returns jsonb language plpgsql as $$
-declare a int := e_lv(c,e_num(d,'xp')); b int; l int; r jsonb;
 begin
-  d := e_add(d,n,'xp'); b := e_lv(c,e_num(d,'xp'));
-  for l in a+1..b loop r := c->'lvrew'->l; d := e_add(e_add(d,(r->>'cr')::numeric,'cr'),(r->>'tk')::numeric,'tk');
-    d := (select e_fold(d,r->'bx')); end loop;
-  return d;
+  return e_add(d,n,'xp');
 end $$;
 create or replace function public.e_fold(d jsonb, bx jsonb) returns jsonb language plpgsql immutable as $$
 declare x jsonb; begin for x in select value from jsonb_array_elements(coalesce(bx,'[]')) loop d := e_add(d,(x->>1)::numeric,'bi',x->>0); end loop; return d; end $$;
@@ -305,7 +301,7 @@ begin
   when 'pass' then t := (p->>'t')::int; s := case when coalesce((p->>'paid')::boolean,false) then 'cp' else 'cf' end;
     if t<1 or t>least((c->>'bpt')::int,floor(e_num(d,'bp','x')/(c->>'bpx')::numeric)::int+1) or e_num(d,'bp',s,t::text)>0 or (s='cp' and e_num(d,'bp','paid')=0) then raise exception 'You can''t claim that'; end if;
     d := e_rw(c,e_set(d,array['bp',s,t::text],'1'),c->(case when s='cp' then 'bpp' else 'bpf' end)->t);
-  when 'pass_buy' then if e_num(d,'bp','paid')>0 then raise exception 'You already have it'; end if; d := e_set(e_pay(c,d,'tk',(c->>'bpc')::numeric),'{bp,paid}','1');
+  when 'pass_buy' then raise exception 'Coming soon';
 
   -- drone expedition -------------------------------------------------------------
   when 'dx_send' then if jsonb_typeof(d->'dx'->'pt')='object' then raise exception 'Your drones are already out'; end if;
@@ -529,6 +525,32 @@ begin
     perform fv_grant(me,coalesce((x->>'cr')::numeric,0),coalesce((x->>'tk')::numeric,0),'[]',x->>'k',(x->>'i')::int,case when jsonb_typeof(x->'item')='object' then x->'item' end); end loop; end if;
   return r;
 end $$;
+-- MARKET: open from level 15 (the owner is exempt). Every offer and every sale passes here.
+create or replace function public.fv_mk_level() returns trigger language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); lv int;
+begin
+  if me is null or fv_is_owner(me) then return new; end if;
+  select e_lv((select data from eco_cfg where id=1),e_num(s.data,'xp')) into lv from saves s where s.user_id=me;
+  if coalesce(lv,1)<15 then raise exception 'The Black Market opens at level 15'; end if;
+  return new;
+end $$;
+drop trigger if exists fv_mk_level on public.market_listings; create trigger fv_mk_level before insert on public.market_listings for each row execute function public.fv_mk_level();
+drop trigger if exists fv_mk_level on public.market_bids; create trigger fv_mk_level before insert on public.market_bids for each row execute function public.fv_mk_level();
+drop trigger if exists fv_mk_level on public.market_sales; create trigger fv_mk_level before insert on public.market_sales for each row execute function public.fv_mk_level();
+
+-- 2V2 QUEUE: saved mechs fill the empty seats after 20 seconds
+create or replace function public.t2_poll() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); q t2_queue; mid uuid;
+begin
+  update t2_queue set seen_at=now() where me=any(uids) returning * into q;
+  if not found then return '{"none":true}'; end if;
+  mid := q.match_id;
+  if mid is null and q.uids[1]=me then mid := fv_t2_match(q.id, q.created_at<now()-interval '19 seconds'); end if;
+  if mid is not null then return (select to_jsonb(m) from arena_matches m where m.id=mid); end if;
+  if q.uids[1]=me and q.created_at<now()-interval '21 seconds' then delete from t2_queue where id=q.id; return '{"alone":true}'; end if;
+  return null;
+end $$;
+
 create or replace function public.news_claim(p_id bigint) returns jsonb language plpgsql security definer set search_path=public as $$
 declare n news;
 begin
@@ -574,7 +596,7 @@ begin
 end $$;
 
 do $$ declare f record; begin
-  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_clan_create0','fv_pulse0')) loop
+  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0')) loop
     execute 'revoke execute on function '||f.s||' from public, anon, authenticated'; end loop;
   for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','pulse') loop
     execute 'revoke execute on function '||f.s||' from public, anon'; execute 'grant execute on function '||f.s||' to authenticated'; end loop;

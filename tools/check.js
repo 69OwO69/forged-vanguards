@@ -14,6 +14,8 @@ const cur=hs.join(',');let old=null;try{old=JSON.parse(fs.readFileSync(SHA,'utf8
 if(process.argv.includes('--update-art')||!old){fs.writeFileSync(SHA,JSON.stringify({n:hs.length,h:hs}));ok('art fingerprint saved ('+hs.length+')')}
 else{const os=new Set(old.h),ns=new Set(hs);const ch=[...os].filter(x=>!ns.has(x)).length,ad=[...ns].filter(x=>!os.has(x)).length;
  if(ch)bad(ch+' existing art/sound files CHANGED or removed (new: '+ad+'). If intended run with --update-art');else ok('no existing art changed'+(ad?' ('+ad+' new added; run --update-art to record)':''))}
+{const ids=[...new Set([...t.matchAll(/"@@A:([0-9a-f]{10})"/g)].map(x=>x[1]))],ms=ids.filter(i=>{try{const b=fs.readFileSync(path.join(__dirname,'..','assets/audio',i+'.bin'));return crypto.createHash('sha1').update(b).digest('hex').slice(0,10)!==i}catch(e){return true}});ms.length||ids.length<90?bad('sound files missing or broken: '+ids.length+' refs, '+ms.length+' bad'):ok(ids.length+' sound files present');
+ const mb=Buffer.byteLength(t)/1048576;mb>95?bad('index.html is '+mb.toFixed(1)+' MB, GitHub refuses 100'):ok('index.html is '+mb.toFixed(1)+' MB')}
 console.log('2. page, rules, resolutions');
 const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+F);await p.waitForTimeout(4000);
