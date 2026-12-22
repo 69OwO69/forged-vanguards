@@ -238,7 +238,7 @@ begin
     b := c->'wko'->(c->'wkr'->>(n::int%jsonb_array_length(c->'wkr')))::int; if b is null then raise exception 'Not for sale'; end if;
     if jsonb_typeof(d->'xof')='array' and d->'xof' ? ('w'||n) then raise exception 'You already have this offer'; end if;
     d := e_add(e_pay(c,d,'tk',e_num(b,'t')),e_num(b,'cr'),'cr'); d := e_fold(d,b->'bx');
-    for y in select value from jsonb_array_elements(coalesce(b->'it','[]')) loop d := e_give(d,y->>0,(y->>1)::int,false); end loop;
+    for y in select value from jsonb_array_elements(coalesce(b->'it','[]')) loop d := e_give(d,y->>0,(y->>1)::int,coalesce(y->>2,'0')='1'); end loop;
     for j in 1..e_num(b,'kt')::int loop d := e_give(d,'m',(c->>'ukit')::int,false); end loop;
     if e_num(b,'ss')>0 then d := e_add(d,e_num(b,'ss'),'ck','ss'); end if;
     if e_num(b,'h')>0 then d := e_set(e_set(d,'{premI}',b->'pi'),'{prem}',to_jsonb(greatest(e_ms(),e_num(d,'prem'))+e_num(b,'h')*3600000)); end if;
