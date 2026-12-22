@@ -10,7 +10,7 @@
     "appId": "com.forgedvanguards.game",
     "productName": "Forged Vanguards",
     "directories": { "output": "out" },
-    "files": ["main.js", "dist/**/*"],
+    "files": ["main.js", "offline.html"],
     "win": { "icon": "build/icon.ico", "target": [ { "target": "portable", "arch": ["x64"] } ] },
     "portable": { "artifactName": "Forged-Vanguards.exe" }
   }

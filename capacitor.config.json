@@ -1,7 +1,8 @@
 {
   "appId": "com.forgedvanguards.game",
   "appName": "Forged Vanguards",
-  "webDir": "dist",
+  "webDir": "app/www",
   "backgroundColor": "#000000",
+  "server": { "url": "https://forged-vanguards.overtoxicsnake.workers.dev", "errorPath": "offline.html" },
   "android": { "allowMixedContent": false }
 }

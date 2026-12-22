@@ -59,6 +59,6 @@ if WEB:
     v=hashlib.sha1(out.encode()).hexdigest()[:12];assert out.count('const FVVER="";')==1
     out=out.replace('const FVVER="";','const FVVER="'+v+'";');open(D+'/version.json','w').write('{"v":"'+v+'"}')
     # security headers for the web host (Cloudflare reads _headers): no framing (clickjacking), no MIME sniffing
-    open(D+'/_headers','w').write("/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/version.json\n  Cache-Control: no-store\n")
+    open(D+'/_headers','w').write("/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/version.json\n  Cache-Control: no-store\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 open(D+'/index.html','w',encoding='utf8').write(out)
 print('audio files',n,'call sites',c,'index MB',len(out)/1e6,'audio MB',sum(os.path.getsize(f'{D}/assets/audio/{f}') for f in os.listdir(D+'/assets/audio'))/1e6)

@@ -4,3 +4,5 @@ app/electron/dist/
 app/electron/out/
 /android/
 dist-web/
+app/www/
+app/electron/offline.html

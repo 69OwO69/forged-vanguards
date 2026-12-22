@@ -1,8 +1,10 @@
 # Forged Vanguards – to do
 
-Soon:
-1. Stop faked ranks (wins and arena points are still reported by the player's game).
-2. Chat moderation: swear filter, report, mute, ban.
-3. Cut down how often the game polls the server.
+Owner: small friends test (real people, real phones).
 
-Later: battle pass layout (A/B/C pick), weekly offers, update-log screen, live 2V2, payments (sort out art rights first).
+Later: weekly offers (bundles for tokens or money), battle pass layout (A/B/C pick), update-log screen, payments (sort out art rights first).
+
+Notes:
+- index.html is about 97 MiB and GitHub refuses files over 100 MiB. Slim down old audio, or move it out of the file, before adding more music.
+- SQL run order: live_pvp, social, social2, security_fix, social3, market2, online2.
+- Restore a player's save (Supabase SQL Editor): select save_restore('NAME', 1);  (1 = yesterday, up to 7)
