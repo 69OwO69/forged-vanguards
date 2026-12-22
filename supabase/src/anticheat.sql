@@ -319,10 +319,23 @@ begin
     end loop;
     s := p->>'p'; if s is not null and e_num(d,'qs','claimed','bonus_'||s)=0 and not exists(select 1 from jsonb_array_elements_text(d->'qs'->'pick'->s) q where e_num(d,'qs','prog',q)<(c->'q'->q->>'goal')::numeric) then
       d := e_set(d,array['qs','claimed','bonus_'||s],'1'); d := e_add(e_add(d,(c->'bonus'->s->>'cr')::numeric,'cr'),(c->'bonus'->s->>'tk')::numeric,'tk'); end if;
-  when 'inf' then s := p->>'id'; if not c->'inf' ? s then raise exception 'Unknown milestone'; end if; t := e_num(d,'qs','inf',s)::int;
-    n := case s when 'dmg' then e_num(d,'st','dmg') when 'win' then e_num(d,'wins') when 'time' then e_num(d,'ms','time')/60 when 'sm' then e_num(d,'ms','cr') when 'qc' then e_num(d,'ms','q') else e_num(d,'ms',s) end;
-    if c->'inf'->s->t is null or n<(c->'inf'->s->>t)::numeric then raise exception 'Not reached yet'; end if;
-    d := e_set(d,array['qs','inf',s],to_jsonb(t+1)); d := e_add(e_add(d,case when (t+1)%5=0 then 1000 else 500 end,'cr'),case when (t+1)%5=0 then 10 else 5 end,'tk');
+  when 'inf' then if p ? 'id' and not c->'inf' ? (p->>'id') then raise exception 'Unknown milestone'; end if; cnt := 0;
+    for s in select jsonb_object_keys(c->'inf') loop if p ? 'id' and s<>p->>'id' then continue; end if;
+      loop t := e_num(d,'qs','inf',s)::int;
+        n := case s when 'dmg' then e_num(d,'st','dmg') when 'win' then e_num(d,'wins') when 'time' then e_num(d,'ms','time')/60 when 'sm' then e_num(d,'ms','cr') when 'qc' then e_num(d,'ms','q') else e_num(d,'ms',s) end;
+        exit when c->'inf'->s->t is null or n<(c->'inf'->s->>t)::numeric;
+        d := e_set(d,array['qs','inf',s],to_jsonb(t+1)); d := e_add(e_add(d,case when (t+1)%5=0 then 1000 else 500 end,'cr'),case when (t+1)%5=0 then 10 else 5 end,'tk'); cnt := cnt+1; exit when p ? 'id';
+      end loop;
+    end loop;
+    if cnt=0 then raise exception 'Not reached yet'; end if; o := jsonb_build_object('n',cnt);
+  -- achievements: a mission beaten on Easy / Hard / Insane ("5:0"), or everything that is ready
+  when 'ach' then y := case when jsonb_typeof(d#>'{qs,ach}')='object' then d#>'{qs,ach}' else '{}'::jsonb end; cnt := 0; n := 0; g := 0;
+    for s,b in select key,value from jsonb_each(c->'mis') loop if b ? 'go' or (p ? 'id' and s<>split_part(p->>'id',':',1)) then continue; end if;
+      m := greatest(e_num(d,'campD',s),case when e_has(d,s::int,'camp') then 1 else 0 end);
+      for j in 0..2 loop k := s||':'||j; if j>=m or y ? k or (p ? 'id' and k<>p->>'id') then continue; end if;
+        x := c->'ach'->(case when b ? 'bo' then 1 else 0 end)->j; y := y||jsonb_build_object(k,1); n := n+(x->>0)::numeric; g := g+(x->>1)::numeric; cnt := cnt+1; end loop;
+    end loop;
+    if cnt=0 then raise exception 'Nothing to claim'; end if; d := e_add(e_add(e_set(d,'{qs,ach}',y),n,'cr'),g,'tk'); o := jsonb_build_object('n',cnt);
   when 'road' then r := least(100,e_lv(c,e_num(d,'xp'))); cnt := 0;
     for j in coalesce((p->>'l')::int,1)..coalesce((p->>'l')::int,r) loop if j between 1 and r and e_num(d,'lvc',j::text)=0 then d := e_rw(c,e_set(d,array['lvc',j::text],'1'),c->'lvrw'->j); cnt := cnt+1; end if; end loop;
     o := jsonb_build_object('n',cnt);
