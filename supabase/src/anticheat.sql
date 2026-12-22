@@ -303,7 +303,7 @@ begin
     sh := e_num(x,'s')>0 or (e_flag(c,k,j,1) and random()<(c->>'shp')::numeric); d := e_give(d,k,j,sh); o := jsonb_build_object('i',j,'u',e_num(d,'uid'),'s',sh::int);
   when 'paint' then k := p->>'k'; i := (p->>'i')::int; u := (p->>'u')::bigint; s := p->>'id'; x := e_copy(d,k,i,u); b := c->'ckit'->s;
     if x is null or b is null or k='m' or e_num(d,'ck',s)<1 then raise exception 'You don''t have that kit'; end if;
-    if b ? 'star' then if e_num(x,'s')>0 or not e_flag(c,k,i,1) then raise exception 'This item can''t be shiny'; end if; x := x||'{"s":1}';
+    if b ? 'star' then if e_num(x,'s')>0 or not e_flag(c,k,i,1) then raise exception 'This item can''t be shiny'; end if; if e_num(b,'use')>0 then d := e_pay(c,d,'cr',e_num(b,'use')); end if; x := x||'{"s":1}';
     elsif e_num(x,'s')>0 and e_flag(c,k,i,8) then raise exception 'This shiny can''t be painted';
     elsif b ? 'rm' then if x ? 'kit' then x := x-'kit'; elsif e_num(x,'bare')=0 and e_level(c,e_tier(c,k,i),e_num(x,'x'))>1 then x := x||'{"bare":1}'; else raise exception 'Nothing to remove'; end if;
     else if x ? 'kit' then raise exception 'Already painted'; end if; x := x||jsonb_build_object('kit',s); end if;
