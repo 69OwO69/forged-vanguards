@@ -2,7 +2,7 @@
 
 Owner: small friends test (real people, real phones).
 
-Later: normal weekly offers (one a week: token, money, token), replacing the 3 Christmas offers (`XOF`, end `XOEND` = 22 Jan 2027 NZ; icons still to do), battle pass ($20 only, real payment + layout A/B/C pick), update-log screen, payments (sort out art rights first).
+Later: battle pass screen full rework ($19.99, should be the best buy), torso abilities for the mythics, Stripe payments last (art rights first). Weekly offers are done: `WKO` (8 sets, in order, looping), change them there.
 
 Notes:
 - Sounds live in assets/audio, not in index.html (tools/audio.py).
