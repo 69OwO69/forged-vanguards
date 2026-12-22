@@ -2,7 +2,7 @@
 
 Owner: small friends test (real people, real phones).
 
-Later: battle pass screen full rework ($19.99, should be the best buy), torso abilities for the mythics, Stripe payments last (art rights first). Weekly offers are done: `WKO` (8 sets, in order, looping), change them there.
+Later: battle pass REWARDS ($19.99, should be the best buy; the screen is done; season 1 starts at BPS0, move it and WKR to the release date), torso abilities for the mythics, Stripe payments last (art rights first). Weekly offers are done: `WKO` (8 sets, in order, looping), change them there.
 
 Notes:
 - Sounds live in assets/audio, not in index.html (tools/audio.py).

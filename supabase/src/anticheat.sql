@@ -102,7 +102,7 @@ declare x jsonb; begin for x in select value from jsonb_array_elements(coalesce(
 
 -- new quests at every daily, weekly and monthly reset
 create or replace function public.e_sync(c jsonb, d jsonb) returns jsonb language plpgsql as $$
-declare p text; k int; day int := floor(e_ms()/86400000)::int; ids jsonb; q text; g jsonb; wk int; mx int := (c->>'gmx')::int; ch int; nx numeric;
+declare p text; k int; day int := floor(e_ms()/86400000)::int; ids jsonb; q text; g jsonb; wk int; mx int := (c->>'gmx')::int; ch int; nx numeric; sn int;
 begin
   foreach p in array array['d','w','m'] loop
     k := case p when 'd' then day when 'w' then (day+3)/7 else (extract(year from now() at time zone 'utc')*12+extract(month from now() at time zone 'utc')-1)::int end;
@@ -117,6 +117,18 @@ begin
     end if;
   end loop;
   foreach p in array array['prog','claimed','inf'] loop if jsonb_typeof(d->'qs'->p) is distinct from 'object' then d := e_set(d,array['qs',p],'{}'); end if; end loop;
+  -- battle pass: a new season every 30 days. Rewards that were not collected are handed over first
+  if c ? 'bps0' then
+    sn := greatest(1,floor((e_ms()-(c->>'bps0')::numeric)/(c->>'bpl')::numeric)::int+1);
+    if jsonb_typeof(d->'bp') is distinct from 'object' then d := e_set(d,'{bp}','{"x":0,"paid":0,"cf":{},"cp":{}}'); end if;
+    if e_num(d,'bp','s')=0 then d := e_set(d,'{bp,s}',to_jsonb(sn));
+    elsif e_num(d,'bp','s')<>sn then
+      g := d->'bp'; for ch in 1..least((c->>'bpt')::int,floor(e_num(g,'x')/(c->>'bpx')::numeric)::int+1) loop
+        if e_num(g,'cf',ch::text)=0 then d := e_rw(c,d,c->'bpf'->ch); end if;
+        if e_num(g,'paid')>0 and e_num(g,'cp',ch::text)=0 then d := e_rw(c,d,c->'bpp'->ch); end if; end loop;
+      d := e_set(d,'{bp}',jsonb_build_object('x',0,'paid',0,'cf','{}'::jsonb,'cp','{}'::jsonb,'s',sn));
+    end if;
+  end if;
   -- God Mode Reborn: weekly kills, one chance back every hour
   wk := fv_season(); g := case when jsonb_typeof(d->'gm')='object' then d->'gm' else jsonb_build_object('ch',mx,'nx',0) end;
   if e_num(g,'wk')<>wk then g := g||jsonb_build_object('wk',wk,'k',0,'pd',0); end if;
@@ -317,6 +329,10 @@ begin
   when 'pass' then t := (p->>'t')::int; s := case when coalesce((p->>'paid')::boolean,false) then 'cp' else 'cf' end;
     if t<1 or t>least((c->>'bpt')::int,floor(e_num(d,'bp','x')/(c->>'bpx')::numeric)::int+1) or e_num(d,'bp',s,t::text)>0 or (s='cp' and e_num(d,'bp','paid')=0) then raise exception 'You can''t claim that'; end if;
     d := e_rw(c,e_set(d,array['bp',s,t::text],'1'),c->(case when s='cp' then 'bpp' else 'bpf' end)->t);
+  when 'pass_all' then t := least((c->>'bpt')::int,floor(e_num(d,'bp','x')/(c->>'bpx')::numeric)::int+1); cnt := 0;
+    for j in 1..t loop foreach s in array case when e_num(d,'bp','paid')>0 then array['cf','cp'] else array['cf'] end loop
+      if e_num(d,'bp',s,j::text)=0 then d := e_rw(c,e_set(d,array['bp',s,j::text],'1'),c->(case when s='cp' then 'bpp' else 'bpf' end)->j); cnt := cnt+1; end if; end loop; end loop;
+    o := jsonb_build_object('n',cnt);
   when 'pass_buy' then raise exception 'Coming soon';
 
   -- drone expedition -------------------------------------------------------------
