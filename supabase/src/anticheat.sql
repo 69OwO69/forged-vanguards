@@ -1,0 +1,581 @@
+-- Forged Vanguards part 7: ANTI-CHEAT. The server keeps the only real copy of coins, tokens, items, boxes, XP and claimed rewards.
+-- The game asks for every change with eco(); whatever a save says about these things is ignored.
+-- Run AFTER online3.sql. Safe to run again. (Made by tools/eco-sql.js from supabase/src/anticheat.sql: edit that file, not the finished one.)
+
+create table if not exists public.eco_cfg(id int primary key, data jsonb not null, at timestamptz default now());
+alter table public.eco_cfg enable row level security;
+revoke all on public.eco_cfg from anon, authenticated;
+create table if not exists public.eco_fights(id uuid primary key default gen_random_uuid(), uid uuid not null, kind text not null, m int, d int, started timestamptz not null default now(), done timestamptz, won boolean, kills int not null default 0, lastk timestamptz);
+create index if not exists eco_fights_u on public.eco_fights(uid, started desc);
+alter table public.eco_fights enable row level security;
+revoke all on public.eco_fights from anon, authenticated;
+alter table public.battles add column if not exists paid boolean not null default false;
+
+-- everything the player's own game can no longer change
+create or replace function public.e_keys() returns text[] language sql immutable as $$
+  select array['cr','tk','xs','own','uid','bi','ck','pko','prem','premI','xp','bp','lvc','qs','ms','st','dcAt','dsp','camp','campD','gm','dx','wins','up','cn','tutB'] $$;
+
+-- SMALL HELPERS (d = a player's save) -----------------------------------------------------------------
+create or replace function public.e_num(d jsonb, variadic p text[]) returns numeric language sql immutable as $$
+  select case when jsonb_typeof(d#>p)='number' then (d#>>p)::numeric when jsonb_typeof(d#>p)='boolean' and (d#>>p)::boolean then 1 else 0 end $$;
+create or replace function public.e_set(d jsonb, p text[], v jsonb) returns jsonb language plpgsql immutable as $$
+declare o jsonb := case when jsonb_typeof(d)='object' then d else '{}'::jsonb end;
+begin
+  if array_length(p,1)=1 then return o||jsonb_build_object(p[1],v); end if;
+  return o||jsonb_build_object(p[1],e_set(o->p[1],p[2:],v));
+end $$;
+create or replace function public.e_add(d jsonb, n numeric, variadic p text[]) returns jsonb language sql immutable as $$
+  select e_set(d,p,to_jsonb(e_num(d,variadic p)+n)) $$;
+create or replace function public.e_has(d jsonb, i int, variadic p text[]) returns boolean language sql immutable as $$
+  select coalesce(jsonb_typeof(d#>p)='array' and (d#>p) @> to_jsonb(i),false) $$;
+create or replace function public.e_ms() returns numeric language sql stable as $$ select floor(extract(epoch from clock_timestamp())*1000) $$;
+-- item facts: [rarity, flags, kit power, upgrade]  flags: 1 can be shiny, 2 free starter item, 4 kit, 8 own shiny skin, 16 drone, 32 retired, 64 secret
+create or replace function public.e_it(c jsonb, k text, i int) returns jsonb language sql immutable as $$ select c->'it'->k->i $$;
+create or replace function public.e_flag(c jsonb, k text, i int, f int) returns boolean language sql immutable as $$ select coalesce(((c->'it'->k->i->>1)::int & f)>0,false) $$;
+create or replace function public.e_tier(c jsonb, k text, i int) returns int language sql immutable as $$ select (c->'it'->k->i->>0)::int $$;
+create or replace function public.e_copy(d jsonb, k text, i int, u bigint) returns jsonb language sql immutable as $$
+  select x from jsonb_array_elements(case when jsonb_typeof(d->'xs'->k->i::text)='array' then d->'xs'->k->i::text else '[]' end) x where (x->>'u')::numeric=u limit 1 $$;
+create or replace function public.e_put(d jsonb, k text, i int, cp jsonb) returns jsonb language plpgsql immutable as $$
+declare a jsonb := d->'xs'->k->i::text;
+begin
+  if not e_has(d,i,'own',k) then
+    d := e_set(d,array['own',k],case when jsonb_typeof(d->'own'->k)='array' then d->'own'->k else '[]' end||to_jsonb(i)); a := null;
+  end if;
+  return e_set(d,array['xs',k,i::text],case when jsonb_typeof(a)='array' then a else '[]' end||jsonb_build_array(cp));
+end $$;
+create or replace function public.e_give(d jsonb, k text, i int, s boolean, x bigint default 0) returns jsonb language plpgsql immutable as $$
+declare u numeric := e_num(d,'uid')+1; cp jsonb := jsonb_build_object('u',u,'x',x);
+begin if s then cp := cp||'{"s":1}'; end if; return e_put(e_set(d,'{uid}',to_jsonb(u)),k,i,cp); end $$;
+create or replace function public.e_rm(d jsonb, k text, i int, u bigint) returns jsonb language plpgsql immutable as $$
+declare a jsonb;
+begin
+  select coalesce(jsonb_agg(x order by n),'[]') into a from jsonb_array_elements(d->'xs'->k->i::text) with ordinality t(x,n) where (x->>'u')::numeric<>u;
+  if jsonb_array_length(a)=0 then
+    return e_set(d #- array['xs',k,i::text],array['own',k],(select coalesce(jsonb_agg(v order by n),'[]') from jsonb_array_elements(d->'own'->k) with ordinality t(v,n) where v<>to_jsonb(i)));
+  end if;
+  return e_set(d,array['xs',k,i::text],a);
+end $$;
+create or replace function public.e_upd(d jsonb, k text, i int, u bigint, cp jsonb) returns jsonb language sql immutable as $$
+  select e_set(d,array['xs',k,i::text],(select jsonb_agg(case when (x->>'u')::numeric=u then cp else x end order by n) from jsonb_array_elements(d->'xs'->k->i::text) with ordinality t(x,n))) $$;
+
+-- counters for quests and milestones
+create or replace function public.e_ev(c jsonb, d jsonb, ev text, n numeric) returns jsonb language plpgsql immutable as $$
+declare p text; q text; g numeric;
+begin
+  if not n>0 then return d; end if;
+  foreach p in array array['d','w','m'] loop
+    if jsonb_typeof(d->'qs'->'pick'->p)<>'array' then continue; end if;
+    for q in select jsonb_array_elements_text(d->'qs'->'pick'->p) loop
+      if c->'q'->q->>'ev'=ev and e_num(d,'qs','claimed',q)=0 then
+        g := (c->'q'->q->>'goal')::numeric; d := e_set(d,array['qs','prog',q],to_jsonb(least(g,e_num(d,'qs','prog',q)+n)));
+      end if;
+    end loop;
+  end loop;
+  return d;
+end $$;
+create or replace function public.e_cnt(c jsonb, d jsonb, ev text, n numeric) returns jsonb language sql immutable as $$
+  select case when n>0 then e_ev(c,e_add(d,n,'ms',ev),ev,case when ev='time' then n/60 else n end) else d end $$;
+create or replace function public.e_pay(c jsonb, d jsonb, cur text, n numeric) returns jsonb language plpgsql immutable as $$
+begin
+  if cur not in ('cr','tk') or n is null or n<0 then raise exception 'Bad price'; end if;
+  if e_num(d,cur)<n then raise exception 'Not enough %.', case when cur='tk' then 'tokens' else 'coins' end; end if;
+  return e_cnt(c,e_add(d,-n,cur),cur,n);
+end $$;
+create or replace function public.e_lv(c jsonb, xp numeric) returns int language sql immutable as $$
+  select greatest(1,count(*)::int) from jsonb_array_elements_text(c->'xpx') with ordinality t(v,n) where n>=2 and v::numeric<=xp $$;
+create or replace function public.e_rw(c jsonb, d jsonb, r jsonb) returns jsonb language plpgsql as $$
+declare n numeric := (r->>'n')::numeric; j int;
+begin
+  if r->>'ty' in ('cr','tk') then return e_add(d,n,r->>'ty'); end if;
+  if r->>'ty'='bx' then return e_add(d,n,'bi',r->>'i'); end if;
+  if r->>'ty'='prem' then return e_set(d,'{prem}',to_jsonb(greatest(e_ms(),e_num(d,'prem'))+n*3600000)); end if;
+  if r->>'ty'='kit' then for j in 1..n::int loop d := e_give(d,'m',(c->>'ukit')::int,false); end loop; end if;
+  return d;
+end $$;
+-- XP, and the coins, tokens and boxes of every level gained
+create or replace function public.e_xp(c jsonb, d jsonb, n numeric) returns jsonb language plpgsql as $$
+declare a int := e_lv(c,e_num(d,'xp')); b int; l int; r jsonb;
+begin
+  d := e_add(d,n,'xp'); b := e_lv(c,e_num(d,'xp'));
+  for l in a+1..b loop r := c->'lvrew'->l; d := e_add(e_add(d,(r->>'cr')::numeric,'cr'),(r->>'tk')::numeric,'tk');
+    d := (select e_fold(d,r->'bx')); end loop;
+  return d;
+end $$;
+create or replace function public.e_fold(d jsonb, bx jsonb) returns jsonb language plpgsql immutable as $$
+declare x jsonb; begin for x in select value from jsonb_array_elements(coalesce(bx,'[]')) loop d := e_add(d,(x->>1)::numeric,'bi',x->>0); end loop; return d; end $$;
+
+-- new quests at every daily, weekly and monthly reset
+create or replace function public.e_sync(c jsonb, d jsonb) returns jsonb language plpgsql as $$
+declare p text; k int; day int := floor(e_ms()/86400000)::int; ids jsonb; q text; g jsonb; wk int; mx int := (c->>'gmx')::int; ch int; nx numeric;
+begin
+  foreach p in array array['d','w','m'] loop
+    k := case p when 'd' then day when 'w' then (day+3)/7 else (extract(year from now() at time zone 'utc')*12+extract(month from now() at time zone 'utc')-1)::int end;
+    if d->'qs'->'rs'->p is distinct from to_jsonb(k) then
+      for q in select jsonb_array_elements_text(case when jsonb_typeof(d->'qs'->'pick'->p)='array' then d->'qs'->'pick'->p else '[]' end) loop d := d #- array['qs','prog',q] #- array['qs','claimed',q]; end loop;
+      d := e_set(d #- array['qs','claimed','bonus_'||p],array['qs','rs',p],to_jsonb(k)); d := e_set(d,array['qs','pick',p],'[]');
+    end if;
+    select coalesce(jsonb_agg(x),'[]') into ids from jsonb_array_elements_text(case when jsonb_typeof(d->'qs'->'pick'->p)='array' then d->'qs'->'pick'->p else '[]' end) x where c->'q'->x->>'p'=p;
+    if jsonb_array_length(ids)<3 then
+      ids := ids||(select coalesce(jsonb_agg(key),'[]') from (select key from jsonb_each(c->'q') where value->>'p'=p and not ids ? key order by random() limit 3-jsonb_array_length(ids)) z);
+      d := e_set(d,array['qs','pick',p],ids);
+    end if;
+  end loop;
+  foreach p in array array['prog','claimed','inf'] loop if jsonb_typeof(d->'qs'->p) is distinct from 'object' then d := e_set(d,array['qs',p],'{}'); end if; end loop;
+  -- God Mode Reborn: weekly kills, one chance back every hour
+  wk := fv_season(); g := case when jsonb_typeof(d->'gm')='object' then d->'gm' else jsonb_build_object('ch',mx,'nx',0) end;
+  if e_num(g,'wk')<>wk then g := g||jsonb_build_object('wk',wk,'k',0,'pd',0); end if;
+  ch := e_num(g,'ch')::int; nx := e_num(g,'nx');
+  while ch<mx and nx>0 and e_ms()>=nx loop ch := ch+1; nx := case when ch<mx then nx+3600000 else 0 end; end loop;
+  if ch>=mx then nx := 0; elsif nx=0 then nx := e_ms()+3600000; end if;
+  return e_set(d,'{gm}',g||jsonb_build_object('ch',ch,'nx',nx));
+end $$;
+
+-- one random item out of a box's pool for a rarity (nearest rarity if that one is empty)
+create or replace function public.e_roll(pool jsonb, t int) returns jsonb language plpgsql as $$
+declare j int; x int; a jsonb;
+begin
+  for j in 0..5 loop foreach x in array case when j=0 then array[t] else array[t-j,t+j] end loop
+    if x<0 or x>5 or (x=5 and j>0) then continue; end if;
+    a := pool->x; if jsonb_array_length(a)>0 then return (a->floor(random()*jsonb_array_length(a))::int)||to_jsonb(x); end if;
+  end loop; end loop;
+  raise exception 'Empty box';
+end $$;
+create or replace function public.e_wpick(w jsonb) returns int language plpgsql as $$
+declare tot numeric; r numeric; t int := 0; n int := jsonb_array_length(w);
+begin
+  select sum(v::numeric) into tot from jsonb_array_elements_text(w) v; r := random()*tot;
+  while t<n-1 and r>=(w->>t)::numeric loop r := r-(w->>t)::numeric; t := t+1; end loop; return t;
+end $$;
+
+-- today's shop: the same sum as in the game (dailyPicks), so everybody sees the same 5 items
+create or replace function public.e_mul(a bigint, b bigint) returns bigint language sql immutable as $$
+  select ((a*(b&65535))+(((a*(b>>16))&65535)<<16))&4294967295 $$;
+create or replace function public.e_daily(c jsonb, day bigint, want int) returns jsonb language plpgsql immutable as $$
+declare a bigint := (e_mul(day,2654435761)+12345)&4294967295; t bigint; tr int; pool jsonb; r numeric;
+begin
+  for tr in reverse 4..0 loop
+    select jsonb_agg(jsonb_build_array(k,n-1) order by o,n) into pool from (values('t',1),('l',2),('w',3),('m',4)) z(k,o), jsonb_array_elements(c->'it'->k) with ordinality y(x,n)
+      where jsonb_typeof(x)='array' and (x->>0)::int=tr and ((x->>1)::int&32)=0;
+    if pool is null then continue; end if;
+    a := (a+1831565813)&4294967295; t := a;
+    t := e_mul(t#(t>>15),t|1); t := t#((t+e_mul(t#(t>>7),t|61))&4294967295); t := t#(t>>14);
+    r := t/4294967296.0;
+    if tr=want then return (pool->floor(r*jsonb_array_length(pool))::int)||jsonb_build_array((c->'dpr'->>(4-tr))::int,(c->'dtk'->>(4-tr))::int); end if;
+  end loop;
+  return null;
+end $$;
+
+-- what one item is worth as upgrade power
+create or replace function public.e_level(c jsonb, r int, x numeric) returns int language sql immutable as $$
+  select greatest(1,count(*)::int) from jsonb_array_elements_text(c->'cum'->r) v where v::numeric<=x $$;
+create or replace function public.e_power(c jsonb, k text, i int, cp jsonb) returns numeric language plpgsql immutable as $$
+declare it jsonb := e_it(c,k,i); r int := (it->>0)::int; x numeric := e_num(cp,'x'); b numeric; cap int := jsonb_array_length(c->'cum'->r);
+begin
+  if e_flag(c,k,i,4) then b := round((it->>2)::numeric*(1+(it->>3)::numeric*(e_level(c,r,x)-1)/(cap-1))); else b := (c->'fusep'->>r)::numeric; end if;
+  return round((b+round(0.3*x))*case when e_num(cp,'s')>0 then 1.4 else 1 end);
+end $$;
+
+-- pay for a finished battle: the same rules as the results screen
+create or replace function public.e_battle(c jsonb, d jsonb, arena boolean, won boolean, sur boolean, cr numeric, xp numeric, dmg numeric, secs numeric) returns jsonb language plpgsql as $$
+declare pm int := case when e_num(d,'prem')>e_ms() then 2 else 1 end;
+begin
+  d := e_add(d,cr*pm,'cr'); d := e_set(d,'{bp,x}',to_jsonb(least((c->>'bpt')::numeric*(c->>'bpx')::numeric,e_num(d,'bp','x')+case when won then 100 else 40 end)));
+  if won and not arena then d := e_cnt(c,d,'camp',1); end if;
+  d := e_cnt(c,d,'time',least(3600,greatest(0,secs)));
+  dmg := round(least(greatest(coalesce(dmg,0),0),300*greatest(5,secs),100000)); d := e_ev(c,e_add(d,dmg,'st','dmg'),'dmg',dmg);
+  if won then d := e_add(e_add(d,1,'st','w'),1,'wins'); d := e_ev(c,d,'win',1); if arena then d := e_ev(c,d,'arena',1); end if; else d := e_add(d,1,'st','l'); end if;
+  return e_xp(c,d,xp*pm);
+end $$;
+
+-- THE ONE DOOR: every change to coins, tokens, items and rewards ----------------------------------------
+create or replace function public.e_diff(a jsonb, b jsonb) returns jsonb language plpgsql immutable as $$
+declare k text; kk text; o jsonb := '{}'; x jsonb;
+begin
+  foreach k in array e_keys() loop
+    if a->k is not distinct from b->k then continue; end if;
+    if k<>'xs' then o := o||jsonb_build_object(k,b->k); continue; end if;
+    foreach kk in array array['t','l','w','m'] loop
+      if a->'xs'->kk is not distinct from b->'xs'->kk then continue; end if;
+      select jsonb_object_agg(i,b->'xs'->kk->i) into x from (select jsonb_object_keys(coalesce(a->'xs'->kk,'{}')) i union select jsonb_object_keys(coalesce(b->'xs'->kk,'{}'))) z where a->'xs'->kk->i is distinct from b->'xs'->kk->i;
+      o := e_set(o,array['xs',kk],x);
+    end loop;
+  end loop;
+  return o;
+end $$;
+
+create or replace function public.eco(p_op text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); c jsonb; a jsonb; d jsonb; o jsonb := '{}'; x jsonb; y jsonb; b jsonb; s text; n numeric; g numeric; m numeric; i int; j int; r int; t int; k text; sh boolean; u bigint; f eco_fights; first boolean; won boolean; cnt int; lft int; goal int; secs numeric;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if fv_is_owner(me) then return '{"owner":true}'; end if;
+  if exists(select 1 from sanctions where uid=me and ban_until>now()) then raise exception 'You are banned'; end if;
+  select data into c from eco_cfg where id=1; if c is null then raise exception 'Server is updating, try again soon'; end if;
+  select data into a from saves where user_id=me for update; if a is null then return '{"nosave":true}'; end if;
+  d := e_sync(c,a);
+
+  case p_op
+  when 'sync' then null;
+
+  -- shop ------------------------------------------------------------------
+  when 'box_buy' then b := c->'box'->(p->>'i')::int; if b is null then raise exception 'Not for sale'; end if;
+    d := e_pay(c,d,case when e_num(b,'t')>0 then 'tk' else 'cr' end,(b->>'p')::numeric); d := e_add(d,1,'bi',(p->>'i')::int::text);
+  when 'box_open' then i := (p->>'i')::int; b := c->'box'->i; if b is null or e_num(d,'bi',i::text)<1 then raise exception 'You don''t have that box'; end if;
+    d := e_add(d,-1,'bi',i::text); d := e_cnt(c,d,'box',case when (b->>'k')::int>20 then 10 else 1 end); x := '[]';
+    if i=0 and coalesce((p->>'tut')::boolean,false) and e_num(d,'tutB')=0 and e_num(d,'tutDone')=0 then
+      d := e_set(d,'{tutB}','1');
+      for y in select value from jsonb_array_elements(c->'tut') loop d := e_give(d,y->>0,(y->>1)::int,false); x := x||jsonb_build_array(jsonb_build_object('k',y->>0,'i',(y->>1)::int,'t',e_tier(c,y->>0,(y->>1)::int),'s',0)); end loop;
+    else for j in 1..(b->>'k')::int loop
+      y := e_roll(c->'pool'->(b->>'f')::int,e_wpick(b->'w')); sh := e_flag(c,y->>0,(y->>1)::int,1) and random()<(c->>'shp')::numeric;
+      d := e_give(d,y->>0,(y->>1)::int,sh); x := x||jsonb_build_array(jsonb_build_object('k',y->>0,'i',(y->>1)::int,'t',(y->>2)::int,'s',sh::int)); end loop; end if;
+    o := jsonb_build_object('got',x);
+  when 'boost' then b := c->'boost'->(p->>'i')::int; d := e_add(e_pay(c,d,'tk',(b->>'p')::numeric),(b->>'sm')::numeric,'cr');
+  when 'prem' then b := c->'prem'->(p->>'i')::int; if e_num(d,'prem')>e_ms() then raise exception 'Premium is already active'; end if;
+    d := e_pay(c,d,'tk',(b->>'p')::numeric); d := e_set(e_set(d,'{premI}',b->'i'),'{prem}',to_jsonb(e_ms()+(b->>'h')::numeric*3600000));
+  when 'ckit' then b := c->'ckit'->(p->>'id'); if b is null or not b ? 'n' then raise exception 'Not for sale'; end if; d := e_add(e_pay(c,d,b->>'c',(b->>'n')::numeric),1,'ck',p->>'id');
+  when 'fkit' then i := (p->>'i')::int; n := (c->'fkit'->>i::text)::numeric; if n is null then raise exception 'Not for sale'; end if;
+    sh := random()<(c->>'shp')::numeric; d := e_give(e_pay(c,d,'tk',n),'m',i,sh); o := jsonb_build_object('s',sh::int);
+  when 'perk' then n := (c->'perk'->>(p->>'k'))::numeric; if n is null then raise exception 'Not for sale'; end if;
+    d := e_set(e_pay(c,d,'tk',n),'{pko}',case when jsonb_typeof(d->'pko')='array' then d->'pko' else '[]' end||to_jsonb(p->>'k'));
+  when 'daily' then t := (p->>'t')::int; n := floor(e_ms()/86400000); if e_num(d,'dsp','d')<>n then d := e_set(d,'{dsp}',jsonb_build_object('d',n,'b','[]'::jsonb)); end if;
+    if e_has(d,t,'dsp','b') then raise exception 'Sold out'; end if; y := e_daily(c,n::bigint,t); if y is null then raise exception 'Not for sale'; end if;
+    d := e_pay(c,d,case when (y->>3)::int=1 then 'tk' else 'cr' end,(y->>2)::numeric);
+    sh := (e_flag(c,y->>0,(y->>1)::int,1) or (e_flag(c,y->>0,(y->>1)::int,4) and not e_flag(c,y->>0,(y->>1)::int,32))) and random()<(c->>'shp')::numeric;
+    d := e_set(e_give(d,y->>0,(y->>1)::int,sh),'{dsp,b}',(d->'dsp'->'b')||to_jsonb(t)); o := jsonb_build_object('k',y->>0,'i',(y->>1)::int,'s',sh::int);
+
+  -- daily card: the whole run is decided here, the taps only show it
+  when 'card' then if e_ms()-e_num(d,'dcAt')<(c->>'dccd')::numeric-2000 then raise exception 'Your card is not ready yet'; end if;
+    goal := (c->'dcspl'->e_wpick((select jsonb_agg(v->1 order by q) from jsonb_array_elements(c->'dcspl') with ordinality z(v,q)))->>0)::int;
+    t := 0; cnt := 1; lft := 3; sh := false;
+    loop y := '0'; if cnt<goal and (lft<=1 or random()<.5) then cnt := cnt*2; y := '1'; end if;
+      if not sh and random()<(c->>'dcshy')::numeric then sh := true; y := '1'; lft := 3; continue; end if;
+      if y='1' then lft := 3; else lft := lft-1; end if;
+      if t<4 and random()<(c->'dcch'->>t)::numeric then t := t+1; lft := 3; continue; end if;
+      exit when lft<=0 or (t>=4 and cnt>=8 and sh); end loop;
+    x := '[]'; select jsonb_agg(v) into y from jsonb_array_elements(c->'pool'->0->t) v where not sh or e_flag(c,v->>0,(v->>1)::int,1);
+    for j in 1..cnt loop b := y->floor(random()*jsonb_array_length(y))::int; d := e_give(d,b->>0,(b->>1)::int,sh); x := x||jsonb_build_array(jsonb_build_object('k',b->>0,'i',(b->>1)::int,'s',sh::int)); end loop;
+    d := e_set(d,'{dcAt}',to_jsonb(e_ms())); o := jsonb_build_object('t',t,'n',cnt,'s',sh::int,'got',x);
+
+  -- upgrade, evolve, paint ---------------------------------------------------
+  when 'upgrade' then k := p->>'k'; i := (p->>'i')::int; u := (p->>'u')::bigint; x := e_copy(d,k,i,u); if x is null then raise exception 'You don''t have that item'; end if;
+    r := e_tier(c,k,i); m := (c->'cum'->r->>-1)::numeric; g := 0; if jsonb_array_length(coalesce(p->'ix','[]'))>2000 then raise exception 'Too many items'; end if;
+    for b in select value from jsonb_array_elements(coalesce(p->'ix','[]')) loop
+      s := b->>0; j := (b->>1)::int; y := e_copy(d,s,j,(b->>2)::bigint); if y is null or (s=k and (b->>2)::bigint=u) then raise exception 'You don''t have that item'; end if;
+      if e_flag(c,s,j,2) and jsonb_array_length(d->'xs'->s->j::text)=1 then continue; end if;
+      g := g+e_power(c,s,j,y); d := e_rm(d,s,j,(b->>2)::bigint);
+    end loop;
+    n := e_num(x,'x');
+    if g>0 then
+      d := e_add(d,-ceil(least(m-n,g)*(c->>'fzcost')::numeric),'cr'); if e_num(d,'cr')<0 then raise exception 'Not enough coins.'; end if;
+      x := x||jsonb_build_object('x',least(m,n+g)); d := e_upd(d,k,i,u,x); d := e_cnt(c,d,'lv',e_level(c,r,least(m,n+g))-e_level(c,r,n));
+    end if;
+    s := p->>'pk'; if s is not null and k<>'m' and e_num(d,'ck',s)>0 and not x ? 'kit' and c->'ckit' ? s and not c->'ckit'->s ? 'rm' and not c->'ckit'->s ? 'star' and not (e_num(x,'s')>0 and e_flag(c,k,i,8)) then
+      d := e_add(e_upd(d,k,i,u,x||jsonb_build_object('kit',s)),-1,'ck',s); end if;
+  when 'evolve' then k := p->>'k'; i := (p->>'i')::int; u := (p->>'u')::bigint; x := e_copy(d,k,i,u); j := (c->'evo'->>(k||':'||i))::int; r := e_tier(c,k,i);
+    if x is null or j is null or e_num(x,'x')<(c->'cum'->r->>-1)::numeric then raise exception 'This item can''t evolve yet'; end if;
+    if jsonb_array_length(p->'us')<>(case when r>=4 then 5 else r+2 end) then raise exception 'Wrong number of items'; end if;
+    d := e_rm(d,k,i,u); t := least(3,r);
+    for b in select value from jsonb_array_elements(p->'us') loop s := b->>0; cnt := (b->>1)::int;
+      if e_copy(d,s,cnt,(b->>2)::bigint) is null or e_tier(c,s,cnt)<>t or e_flag(c,s,cnt,4) then raise exception 'That item can''t be used'; end if; d := e_rm(d,s,cnt,(b->>2)::bigint); end loop;
+    sh := e_num(x,'s')>0 or (e_flag(c,k,j,1) and random()<(c->>'shp')::numeric); d := e_give(d,k,j,sh); o := jsonb_build_object('i',j,'u',e_num(d,'uid'),'s',sh::int);
+  when 'paint' then k := p->>'k'; i := (p->>'i')::int; u := (p->>'u')::bigint; s := p->>'id'; x := e_copy(d,k,i,u); b := c->'ckit'->s;
+    if x is null or b is null or k='m' or e_num(d,'ck',s)<1 then raise exception 'You don''t have that kit'; end if;
+    if b ? 'star' then if e_num(x,'s')>0 or not e_flag(c,k,i,1) then raise exception 'This item can''t be shiny'; end if; x := x||'{"s":1}';
+    elsif e_num(x,'s')>0 and e_flag(c,k,i,8) then raise exception 'This shiny can''t be painted';
+    elsif b ? 'rm' then if x ? 'kit' then x := x-'kit'; elsif e_num(x,'bare')=0 and e_level(c,e_tier(c,k,i),e_num(x,'x'))>1 then x := x||'{"bare":1}'; else raise exception 'Nothing to remove'; end if;
+    else if x ? 'kit' then raise exception 'Already painted'; end if; x := x||jsonb_build_object('kit',s); end if;
+    d := e_add(e_upd(d,k,i,u,x),-1,'ck',s);
+  when 'use_kit' then i := (p->>'i')::int; u := (p->>'u')::bigint; if e_copy(d,'m',i,u) is not null then d := e_rm(d,'m',i,u); end if;
+
+  -- quests, milestones, level road, battle pass --------------------------------
+  when 'quest' then
+    for s in select jsonb_array_elements_text(d->'qs'->'pick'->x2) from unnest(case when p ? 'p' then array[p->>'p'] else array['d','w','m'] end) x2 loop
+      if p ? 'id' and p->>'id'<>s then continue; end if;
+      if e_num(d,'qs','claimed',s)=0 and e_num(d,'qs','prog',s)>=(c->'q'->s->>'goal')::numeric then
+        d := e_set(d,array['qs','claimed',s],'1'); d := e_add(e_add(d,(c->'q'->s->>'cr')::numeric,'cr'),(c->'q'->s->>'tk')::numeric,'tk'); d := e_cnt(c,d,'q',1); end if;
+    end loop;
+    s := p->>'p'; if s is not null and e_num(d,'qs','claimed','bonus_'||s)=0 and not exists(select 1 from jsonb_array_elements_text(d->'qs'->'pick'->s) q where e_num(d,'qs','prog',q)<(c->'q'->q->>'goal')::numeric) then
+      d := e_set(d,array['qs','claimed','bonus_'||s],'1'); d := e_add(e_add(d,(c->'bonus'->s->>'cr')::numeric,'cr'),(c->'bonus'->s->>'tk')::numeric,'tk'); end if;
+  when 'inf' then s := p->>'id'; if not c->'inf' ? s then raise exception 'Unknown milestone'; end if; t := e_num(d,'qs','inf',s)::int;
+    n := case s when 'dmg' then e_num(d,'st','dmg') when 'win' then e_num(d,'wins') when 'time' then e_num(d,'ms','time')/60 when 'sm' then e_num(d,'ms','cr') when 'qc' then e_num(d,'ms','q') else e_num(d,'ms',s) end;
+    if c->'inf'->s->t is null or n<(c->'inf'->s->>t)::numeric then raise exception 'Not reached yet'; end if;
+    d := e_set(d,array['qs','inf',s],to_jsonb(t+1)); d := e_add(e_add(d,case when (t+1)%5=0 then 1000 else 500 end,'cr'),case when (t+1)%5=0 then 10 else 5 end,'tk');
+  when 'road' then r := least(100,e_lv(c,e_num(d,'xp'))); cnt := 0;
+    for j in coalesce((p->>'l')::int,1)..coalesce((p->>'l')::int,r) loop if j between 1 and r and e_num(d,'lvc',j::text)=0 then d := e_rw(c,e_set(d,array['lvc',j::text],'1'),c->'lvrw'->j); cnt := cnt+1; end if; end loop;
+    o := jsonb_build_object('n',cnt);
+  when 'pass' then t := (p->>'t')::int; s := case when coalesce((p->>'paid')::boolean,false) then 'cp' else 'cf' end;
+    if t<1 or t>least((c->>'bpt')::int,floor(e_num(d,'bp','x')/(c->>'bpx')::numeric)::int+1) or e_num(d,'bp',s,t::text)>0 or (s='cp' and e_num(d,'bp','paid')=0) then raise exception 'You can''t claim that'; end if;
+    d := e_rw(c,e_set(d,array['bp',s,t::text],'1'),c->(case when s='cp' then 'bpp' else 'bpf' end)->t);
+  when 'pass_buy' then if e_num(d,'bp','paid')>0 then raise exception 'You already have it'; end if; d := e_set(e_pay(c,d,'tk',(c->>'bpc')::numeric),'{bp,paid}','1');
+
+  -- drone expedition -------------------------------------------------------------
+  when 'dx_send' then if jsonb_typeof(d->'dx'->'pt')='object' then raise exception 'Your drones are already out'; end if;
+    t := (p->>'d')::int; b := c->'dx'->'dif'->t; cnt := jsonb_array_length(p->'us'); if b is null or cnt<1 or cnt>5 then raise exception 'Pick your drones'; end if; x := '[]';
+    for y in select distinct on (value->>1) value from jsonb_array_elements(p->'us') loop i := (y->>0)::int; u := (y->>1)::bigint; a := a; 
+      if e_copy(d,'w',i,u) is null or not e_flag(c,'w',i,16) or e_num(d,'dx','dm',u::text)>e_ms() then raise exception 'That drone can''t go'; end if;
+      x := x||jsonb_build_array(jsonb_build_object('u',u,'i',i,'s',e_num(e_copy(d,'w',i,u),'s'),'lv',e_level(c,e_tier(c,'w',i),e_num(e_copy(d,'w',i,u),'x')),'ok',random()*100<least(99,(c->'dx'->'ch'->t->>i::text)::numeric))); end loop;
+    d := e_set(d,'{dx,pt}',jsonb_build_object('t0',e_ms(),'t1',e_ms()+(b->>'h')::numeric*3600000,'d',t,'dr',x));
+  when 'dx_end' then x := d->'dx'->'pt'; if jsonb_typeof(x)<>'object' then raise exception 'No drones are out'; end if; y := '[]'; cnt := 0; lft := 0;
+    if (x->>'t1')::numeric>e_ms()+1500 and not coalesce((p->>'cancel')::boolean,false) then raise exception 'They are not back yet'; end if;
+    won := (x->>'t1')::numeric<=e_ms()+1500; t := (x->>'d')::int; b := c->'dx'->'rw'->t;
+    for a in select value from jsonb_array_elements(x->'dr') loop
+      d := e_set(d,array['dx','dm',a->>'u'],to_jsonb(e_ms()+86400000)); if not won or not (a->>'ok')::boolean then continue; end if; cnt := cnt+1;
+      i := e_wpick((select jsonb_agg(v->'p' order by q) from jsonb_array_elements(b) with ordinality z(v,q)));
+      if b->i->>'k'='bx' then if lft>=2 then i := jsonb_array_length(b)-1; else lft := lft+1; end if; end if;
+      n := (b->i->'r'->>0)::numeric+floor(random()*((b->i->'r'->>1)::numeric-(b->i->'r'->>0)::numeric+1));
+      if b->i->>'k'='bx' then d := e_add(d,n,'bi',b->i->>'b'); y := y||jsonb_build_array(jsonb_build_object('k','bx','b',(b->i->>'b')::int,'n',n)); else d := e_add(d,n,b->i->>'k'); y := y||jsonb_build_array(jsonb_build_object('k',b->i->>'k','n',n)); end if;
+    end loop;
+    select data into a from saves where user_id=me; o := jsonb_build_object('n',jsonb_array_length(x->'dr'),'tix',cnt,'list',y); d := e_set(d,'{dx,pt}','null');
+
+  -- campaign -----------------------------------------------------------------------
+  when 'm_start' then b := c->'mis'->(p->>'m'); t := (p->>'d')::int; if b is null or t not between 0 and 2 then raise exception 'Unknown mission'; end if;
+    if (b ? 'q' and not e_has(d,(b->>'q')::int,'camp')) or t>greatest(e_num(d,'campD',p->>'m'),case when e_has(d,(p->>'m')::int,'camp') then 1 else 0 end) then raise exception 'Mission is locked'; end if;
+    delete from eco_fights where uid=me and (done is null or started<now()-interval '2 days'); insert into eco_fights(uid,kind,m,d) values(me,'m',(p->>'m')::int,t) returning * into f; o := jsonb_build_object('id',f.id);
+  when 'm_end' then select * into f from eco_fights where id=(p->>'id')::uuid and uid=me and kind='m' and done is null for update; if not found then raise exception 'Battle not found'; end if;
+    b := c->'mis'->f.m::text; won := coalesce((p->>'won')::boolean,false); secs := extract(epoch from now()-f.started); s := f.m::text;
+    if won and (secs<3+3*(b->>'w')::int or (select count(*) from eco_fights q where q.uid=me and q.kind='m' and q.won and q.done>now()-interval '1 hour')>=200) then won := false; o := '{"slow":true}'; end if;
+    sh := won; update eco_fights set done=now(), won=sh where id=f.id;
+    m := greatest(e_num(d,'campD',s),case when e_has(d,f.m,'camp') then 1 else 0 end); first := won and m<f.d+1;
+    d := e_battle(c,d,false,won,false,case when coalesce((p->>'sur')::boolean,false) and not won then 0 when won then (b->'c'->>f.d)::numeric*case when first then 2 else 1 end else (b->'l'->>f.d)::numeric end,case when won then (b->'x'->>f.d)::numeric*case when first then 2 else 1 end else 0 end,(p->>'dmg')::numeric,secs);
+    if first then d := e_add(d,(b->'t'->>f.d)::numeric,'tk'); if not e_has(d,f.m,'camp') then d := e_set(d,'{camp}',case when jsonb_typeof(d->'camp')='array' then d->'camp' else '[]' end||to_jsonb(f.m)); end if; d := e_set(d,array['campD',s],to_jsonb(f.d+1)); end if;
+
+  -- God Mode Reborn
+  when 'gm_start' then if e_num(d,'gm','k')>=(c->>'gmk')::int then raise exception 'You already got every kill this week.'; end if; if e_num(d,'gm','ch')<1 then raise exception 'No chances left.'; end if;
+    if e_num(d,'gm','ch')>=(c->>'gmx')::int then d := e_set(d,'{gm,nx}',to_jsonb(e_ms()+3600000)); end if; d := e_add(d,-1,'gm','ch');
+    delete from eco_fights where uid=me and done is null; insert into eco_fights(uid,kind) values(me,'g') returning * into f; o := jsonb_build_object('id',f.id);
+  when 'gm_kill' then select * into f from eco_fights where id=(p->>'id')::uuid and uid=me and kind='g' and done is null for update; if not found then raise exception 'Battle not found'; end if;
+    if now()-coalesce(f.lastk,f.started)<interval '4 seconds' or f.started<now()-interval '3 hours' then raise exception 'Too fast'; end if;
+    update eco_fights set kills=kills+1, lastk=now() where id=f.id; n := e_num(d,'gm','pd'); m := least((c->>'gmk')::int,e_num(d,'gm','k')+1); d := e_set(e_set(d,'{gm,k}',to_jsonb(m)),'{gm,pd}',to_jsonb(m));
+    for y in select value from jsonb_array_elements(c->'gmt') loop if (y->>0)::numeric>n and (y->>0)::numeric<=m then d := e_add(e_add(d,(y->>1)::numeric,'cr'),(y->>2)::numeric,'tk'); o := jsonb_build_object('cr',e_num(o,'cr')+(y->>1)::numeric,'tk',e_num(o,'tk')+(y->>2)::numeric); end if; end loop;
+
+  -- black market: an offer far below what the item is worth is bought by the system
+  when 'sys_sell' then k := p->>'k'; i := (p->>'i')::int; s := p->>'c'; n := floor((p->>'p')::numeric); sh := coalesce((p->>'s')::boolean,false); cnt := 0;
+    if s not in ('cr','tk') or n<1 or n>coalesce((c->'fl'->k->i->>(case when s='tk' then 1 else 0 end+case when sh then 2 else 0 end))::numeric,0) then raise exception 'Bad price'; end if;
+    for y in select distinct value from jsonb_array_elements(p->'us') loop x := e_copy(d,k,i,(y#>>'{}')::bigint); if x is null or (e_num(x,'s')>0)<>sh then raise exception 'You don''t have that item'; end if;
+      d := e_rm(d,k,i,(y#>>'{}')::bigint); cnt := cnt+1; end loop;
+    d := e_add(d,cnt*floor(n*0.8),s);
+  else raise exception 'Unknown action'; end case;
+
+  select data into a from saves where user_id=me;
+  if d is distinct from a then perform set_config('fv.eco','1',true); update saves set data=d where user_id=me; perform set_config('fv.eco','0',true); end if;
+  if coalesce((p->>'full')::boolean,false) then a := '{}'; end if;
+  return jsonb_build_object('p',e_diff(a,d),'o',o,'t',e_ms());
+end $$;
+
+-- money and items that come from somewhere else (market, news, season rewards, clans)
+create or replace function public.fv_grant(p_uid uuid, p_cr numeric, p_tk numeric, p_bi jsonb default '[]', p_k text default null, p_i int default null, p_item jsonb default null) returns void language plpgsql security definer set search_path=public as $$
+declare d jsonb; u numeric;
+begin
+  if fv_is_owner(p_uid) then update wallets set cr=greatest(0,cr+p_cr), tk=greatest(0,tk+p_tk) where uid=p_uid; return; end if;   -- the owner's own game keeps its own books
+  select data into d from saves where user_id=p_uid for update; if d is null then raise exception 'Save not found'; end if;
+  if e_num(d,'cr')+p_cr<0 then raise exception 'Not enough coins'; end if; if e_num(d,'tk')+p_tk<0 then raise exception 'Not enough tokens'; end if;
+  d := e_fold(e_add(e_add(d,p_cr,'cr'),p_tk,'tk'),p_bi);
+  if p_item is not null then u := e_num(d,'uid')+1; d := e_put(e_set(d,'{uid}',to_jsonb(u)),p_k,p_i,p_item||jsonb_build_object('u',u)); end if;
+  perform set_config('fv.eco','1',true); update saves set data=d where user_id=p_uid; perform set_config('fv.eco','0',true);
+end $$;
+
+-- THE GUARD ON SAVES: the game may store settings and loadouts, never coins, tokens, items or rewards -----------
+create or replace function public.fv_save_guard() returns trigger language plpgsql security definer set search_path=public as $$
+declare k text; c jsonb; cur jsonb; own boolean := fv_is_owner(new.user_id); ncr numeric; ntk numeric;
+begin
+  if not own and coalesce(current_setting('fv.eco',true),'')<>'1' then
+    if tg_op='INSERT' then
+      select data into cur from saves where user_id=new.user_id;
+      if cur is null then select data->'start' into cur from eco_cfg where id=1; end if;
+      if cur is null then cur := '{"cr":10000,"tk":100}'; end if;
+      if (e_num(new.data,'tk')>e_num(cur,'tk')+3000 or e_num(new.data,'cr')>e_num(cur,'cr')+5000000) and not exists(select 1 from cheat_flags where uid=new.user_id and at>now()-interval '6 hours') then
+        insert into cheat_flags(uid,sent_cr,kept_cr,sent_tk,kept_tk) values(new.user_id,least(e_num(new.data,'cr'),9e18)::bigint,e_num(cur,'cr')::bigint,least(e_num(new.data,'tk'),9e18)::bigint,e_num(cur,'tk')::bigint); end if;
+    else cur := old.data; end if;
+    foreach k in array e_keys() loop if cur ? k then new.data := new.data||jsonb_build_object(k,cur->k); else new.data := new.data-k; end if; end loop;
+    -- skill points: never more than the level allows
+    select data into c from eco_cfg where id=1;
+    if c is not null and jsonb_typeof(new.data->'sk')='object' and (select coalesce(sum(greatest(0,case when jsonb_typeof(value)='number' then (value#>>'{}')::numeric else 999 end)),0) from jsonb_each(new.data->'sk'))>e_lv(c,e_num(new.data,'xp')) then
+      new.data := new.data||jsonb_build_object('sk',case when tg_op='UPDATE' and old.data->'sk' is distinct from new.data->'sk' then coalesce(old.data->'sk','{}') else '{}' end); end if;
+  end if;
+  ncr := least(greatest(0,floor(e_num(new.data,'cr'))),9e18); ntk := least(greatest(0,floor(e_num(new.data,'tk'))),9e18);
+  insert into wallets(uid,cr,tk,items) values(new.user_id,ncr::bigint,ntk::bigint,fv_count_items(new.data)) on conflict(uid) do update set cr=excluded.cr, tk=excluded.tk, items=excluded.items, at=now();
+  return new;
+end $$;
+
+-- mechs taken into battle: built from the server's copy of the items, levels and skills, not from what the game sends
+create or replace function public.fv_build(p_uid uuid, b jsonb) returns jsonb language plpgsql stable security definer set search_path=public as $$
+declare d jsonb; s jsonb := b->'sel'; k text; a jsonb; w jsonb; own jsonb := '{}'; xs jsonb := '{}'; up jsonb := '{}';
+begin
+  select data into d from saves where user_id=p_uid; if d is null or fv_is_owner(p_uid) or jsonb_typeof(s)<>'object' then return b; end if;
+  if length(b::text)>200000 then raise exception 'Bad mech'; end if;
+  if not e_has(d,(s->>'t')::int,'own','t') or not e_has(d,(s->>'l')::int,'own','l') then raise exception 'Bad mech'; end if;
+  foreach k in array array['w','mx'] loop
+    if jsonb_typeof(s->k)='array' then
+      select jsonb_agg(case when jsonb_typeof(v)='number' and e_has(d,(v#>>'{}')::int,'own',case k when 'w' then 'w' else 'm' end) and (select count(*) from jsonb_array_elements(s->k) with ordinality q(v2,n2) where v2=v and n2<=n)<=jsonb_array_length(coalesce(d->'xs'->(case k when 'w' then 'w' else 'm' end)->(v#>>'{}'),'[]')) then v else 'null'::jsonb end order by n) into w from jsonb_array_elements(s->k) with ordinality z(v,n);
+      s := s||jsonb_build_object(k,w); end if;
+  end loop;
+  if jsonb_typeof(s->'m')='number' and not e_has(d,(s->>'m')::int,'own','m') then s := s||'{"m":null}'; end if;
+  foreach k in array array['t','l','w','m'] loop
+    select coalesce(jsonb_agg(distinct v),'[]') into a from jsonb_array_elements(case k when 't' then jsonb_build_array(s->'t') when 'l' then jsonb_build_array(s->'l') when 'w' then coalesce(s->'w','[]') else jsonb_build_array(s->'m')||coalesce(s->'mx','[]') end) v where jsonb_typeof(v)='number';
+    own := own||jsonb_build_object(k,a);
+    xs := xs||jsonb_build_object(k,(select coalesce(jsonb_object_agg(v#>>'{}',d->'xs'->k->(v#>>'{}')),'{}') from jsonb_array_elements(a) v where d->'xs'->k ? (v#>>'{}')));
+    up := up||jsonb_build_object(k,(select coalesce(jsonb_object_agg(v#>>'{}',d->'up'->k->(v#>>'{}')),'{}') from jsonb_array_elements(a) v where d->'up'->k ? (v#>>'{}')));
+  end loop;
+  return b||jsonb_build_object('sel',s,'own',own,'xs',xs,'up',up,'sk',coalesce(d->'sk','{}'));
+end $$;
+create or replace function public.fv_build_guard() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if tg_table_name='arena_players' then new.build := fv_build(new.user_id,new.build); new.stars := coalesce((select stars from ranks where uid=new.user_id),0);
+  elsif tg_table_name='arena_queue' then new.build := fv_build(new.user_id,new.build);
+  elsif tg_table_name='invites' then if new.src_build is not null then new.src_build := fv_build(new.src,new.src_build); end if; if new.dst_build is not null then new.dst_build := fv_build(new.dst,new.dst_build); end if;
+  elsif tg_table_name='arena_matches' then
+    if new.a is not null then new.a_build := fv_build(new.a,new.a_build); end if; if new.b is not null then new.b_build := fv_build(new.b,new.b_build); end if;
+    if new.a2 is not null then new.a2_build := fv_build(new.a2,new.a2_build); end if; if new.b2 is not null then new.b2_build := fv_build(new.b2,new.b2_build); end if;
+  end if; return new;
+end $$;
+do $$ declare t text; begin foreach t in array array['arena_players','arena_queue','invites','arena_matches'] loop if to_regclass('public.'||t) is not null then
+  execute format('drop trigger if exists fv_b_build on public.%I',t);
+  execute format('create trigger fv_b_build before insert%s on public.%I for each row execute function public.fv_build_guard()',case when t='arena_matches' then '' when t='invites' then ' or update of src_build, dst_build' else ' or update' end,t); end if; end loop; end $$;
+
+-- RANKED BATTLES also pay their coins and XP here ------------------------------------------------------------
+create or replace function public.fv_rank_row(p uuid) returns public.ranks language plpgsql security definer set search_path=public as $$
+declare r ranks; cur int := fv_season(); q int; nq int;
+begin
+  insert into ranks(uid,season) values(p,cur) on conflict do nothing;
+  select * into r from ranks where uid=p for update;
+  if coalesce(r.season,0)<cur then
+    q := 26-fv_rk(r.stars);   -- a new season drops you 3 ranks (not below rank 20)
+    if q<=20 and least(20,q+3)<>q then nq := 26-least(20,q+3); r.stars := case when nq<=19 then (nq-1)*5 when nq<=23 then 90+(nq-19)*8 else 122+(nq-23)*10 end; r.streak := 0; end if;
+    update ranks set prev_season=season, prev_ap=ap, ap=0, season=cur, stars=r.stars, streak=r.streak where uid=p returning * into r;
+  end if;
+  return r;
+end $$;
+do $$ begin if to_regprocedure('public.fv_battle_end0(uuid,boolean)') is null then alter function public.battle_end(uuid,boolean) rename to fv_battle_end0; end if; end $$;
+drop function if exists public.battle_end(uuid,boolean);
+create or replace function public.battle_end(p_id uuid, p_won boolean, p_x jsonb default '{}') returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); r jsonb; b battles; c jsonb; d jsonb; w boolean; rk boolean := true; sur boolean := coalesce((p_x->>'sur')::boolean,false);
+begin
+  r := fv_battle_end0(p_id,p_won); if coalesce((r->>'pending')::boolean,false) then return r; end if;
+  select * into b from battles where id=p_id and uid=me for update;
+  if b.paid or b.done_at is null or fv_is_owner(me) then return r; end if;
+  update battles set paid=true where id=p_id;
+  if b.match_id is not null then select ranked into rk from arena_matches where id=b.match_id; end if; if not coalesce(rk,true) then return r; end if;
+  select data into c from eco_cfg where id=1; select data into d from saves where user_id=me for update; if c is null or d is null then return r; end if;
+  w := coalesce(b.won and b.counted,false); d := e_sync(c,d);
+  d := e_battle(c,d,true,w,sur,case when w then 5000 when sur then 250 else 500 end,case when w then 500 when sur then 25 else 50 end,(p_x->>'dmg')::numeric,extract(epoch from b.done_at-b.started_at));
+  perform set_config('fv.eco','1',true); update saves set data=d where user_id=me; perform set_config('fv.eco','0',true);
+  return r||'{"paid":true}';
+end $$;
+
+-- last week's placement: the rewards go straight into the account
+create or replace function public.season_claim() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); r ranks; p int; pl int; cid uuid; mine bigint; cpl int; c jsonb; x jsonb; cr numeric := 0; tk numeric := 0; bx numeric := 0;
+begin
+  r := fv_rank_row(me); p := r.season-1;
+  if coalesce(r.claimed,0)>=p then return null; end if;
+  update ranks set claimed=p where uid=me;
+  if coalesce(r.prev_season,0)<>p then return null; end if;
+  if r.prev_ap>0 then select 1+count(*) into pl from ranks x where x.uid<>me and (case when x.season=p then x.ap when x.prev_season=p then x.prev_ap else 0 end)>r.prev_ap; end if;
+  select clan_id into cid from clan_members where uid=me and role in ('leader','member');
+  if cid is not null then
+    with t as (select m.clan_id, sum(case when x.season=p then x.ap when x.prev_season=p then x.prev_ap else 0 end) s from clan_members m join ranks x on x.uid=m.uid where m.role in ('leader','member') group by 1)
+    select (select s from t where clan_id=cid), 1+(select count(*) from t where s>(select s from t where clan_id=cid)) into mine,cpl;
+    if coalesce(mine,0)<=0 then cpl := null; end if;
+  end if;
+  if not fv_is_owner(me) then select data into c from eco_cfg where id=1;
+    for x in select value from jsonb_array_elements(c->'srw'->'p') where pl between coalesce((value->>'lo')::int,1) and (value->>'n')::int union all select value from jsonb_array_elements(c->'srw'->'c') where cpl between coalesce((value->>'lo')::int,1) and (value->>'n')::int loop
+      cr := cr+(x->>'cr')::numeric; tk := tk+(x->>'tk')::numeric; bx := bx+(x->>'bx')::numeric; end loop;
+    if cr+tk+bx>0 then perform fv_grant(me,cr,tk,jsonb_build_array(jsonb_build_array(2,bx))); end if; end if;
+  return jsonb_build_object('season',p,'place',pl,'clan',cpl);
+end $$;
+
+-- MARKET: paid and delivered by the server
+create or replace function public.fv_take_copy(me uuid, p_k text, p_i int, p_u bigint, p_sh boolean) returns jsonb language plpgsql security definer set search_path=public as $$
+declare d jsonb; cp jsonb;
+begin
+  if p_k not in ('t','l','w','m') then raise exception 'Bad item'; end if;
+  select data into d from saves where user_id=me for update; if d is null then raise exception 'Save not found'; end if;
+  cp := e_copy(d,p_k,p_i,p_u); if cp is null then raise exception 'You don''t own that copy'; end if;
+  if (e_num(cp,'s')>0)<>coalesce(p_sh,false) then raise exception 'That copy does not match the offer'; end if;
+  perform set_config('fv.eco','1',true); update saves set data=e_rm(d,p_k,p_i,p_u) where user_id=me; perform set_config('fv.eco','0',true);
+  return cp;
+end $$;
+create or replace function public.market_buy(p_id bigint) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); l market_listings; net bigint;
+begin
+  perform fv_market_expire();
+  select * into l from market_listings where id=p_id for update skip locked;
+  if not found then raise exception 'Already sold'; end if;
+  if l.seller=me then raise exception 'That is your own offer'; end if;
+  if fv_is_owner(me) and not exists(select 1 from wallets where uid=me and case when l.cur='cr' then cr else tk end>=l.price) then raise exception 'Not enough'; end if;
+  perform fv_grant(me,case when l.cur='cr' then -l.price else 0 end,case when l.cur='tk' then -l.price else 0 end,'[]',l.k,l.i,l.item||case when l.sh then '{"s":1}'::jsonb else '{}' end);
+  delete from market_listings where id=p_id; net := floor(l.price*0.8);
+  insert into market_deliveries(uid,cr,tk,note) values(l.seller, case when l.cur='cr' then net else 0 end, case when l.cur='tk' then net else 0 end,
+    'sold:'||l.k||':'||l.i||':'||l.price||':'||(l.sh::int)||':'||fv_uname(me));
+  insert into market_sales(k,i,sh,cur,price,seller_name,buyer_name) values(l.k,l.i,l.sh,l.cur,l.price,l.seller_name,fv_uname(me));
+  return jsonb_build_object('k',l.k,'i',l.i,'sh',l.sh,'item',l.item,'price',l.price,'cur',l.cur,'seller',l.seller_name);
+end $$;
+create or replace function public.market_bid(p_k text, p_i int, p_sh boolean, p_cur text, p_price bigint, p_q int) returns bigint language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); tot bigint; nid bigint;
+begin
+  perform fv_market_expire();
+  if p_k not in ('t','l','w','m') or p_cur not in ('cr','tk') or p_price is null or p_price<1 or p_price>2000000000 or p_q is null or p_q<1 or p_q>99 then raise exception 'Bad offer'; end if;
+  if (select count(*) from market_bids where buyer=me)>=20 then raise exception 'You already have 20 buy offers.'; end if;
+  tot := p_price*p_q; if fv_is_owner(me) and not exists(select 1 from wallets where uid=me and case when p_cur='cr' then cr else tk end>=tot) then raise exception 'Not enough'; end if;
+  perform fv_grant(me,case when p_cur='cr' then -tot else 0 end,case when p_cur='tk' then -tot else 0 end);
+  insert into market_bids(buyer,buyer_name,k,i,sh,cur,price,q,q0) values(me,fv_uname(me),p_k,p_i,coalesce(p_sh,false),p_cur,p_price,p_q,p_q) returning id into nid;
+  return nid;
+end $$;
+create or replace function public.market_claim() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); r jsonb; x jsonb;
+begin
+  perform fv_market_expire();
+  with z as (delete from market_deliveries where uid=me returning *) select coalesce(jsonb_agg(to_jsonb(z)),'[]') into r from z;
+  if not fv_is_owner(me) then for x in select value from jsonb_array_elements(r) loop
+    perform fv_grant(me,coalesce((x->>'cr')::numeric,0),coalesce((x->>'tk')::numeric,0),'[]',x->>'k',(x->>'i')::int,case when jsonb_typeof(x->'item')='object' then x->'item' end); end loop; end if;
+  return r;
+end $$;
+create or replace function public.news_claim(p_id bigint) returns jsonb language plpgsql security definer set search_path=public as $$
+declare n news;
+begin
+  select * into n from news where id=p_id; if not found then return null; end if;
+  if exists(select 1 from market_escrow where uid=auth.uid() and u=-p_id) then return null; end if;   -- claimed already
+  insert into market_escrow(uid,u) values(auth.uid(),-p_id); perform fv_grant(auth.uid(),coalesce(n.cr,0),coalesce(n.tk,0));
+  return jsonb_build_object('cr',n.cr,'tk',n.tk);
+end $$;
+do $$ begin if to_regprocedure('public.fv_clan_create0(text,jsonb,boolean,integer)') is null then alter function public.clan_create(text,jsonb,boolean,int) rename to fv_clan_create0; end if; end $$;
+drop function if exists public.clan_create(text,jsonb,boolean,int);
+create or replace function public.clan_create(p_name text, p_flag jsonb, p_priv boolean, p_rr int) returns uuid language plpgsql security definer set search_path=public as $$
+declare r uuid; begin r := fv_clan_create0(p_name,p_flag,p_priv,p_rr); if not fv_is_owner(auth.uid()) then perform fv_grant(auth.uid(),-5000,0); end if; return r; end $$;
+
+create or replace function public.save_restore(p_name text, p_days int) returns text language plpgsql security definer set search_path=public,auth as $$
+declare u uuid; b save_backups;
+begin
+  if auth.uid() is not null and not fv_is_owner(auth.uid()) then raise exception 'Owner only'; end if;
+  select id into u from auth.users where lower(email)=lower(p_name)||'@players.forgedvanguards.game'; if u is null then raise exception 'Player not found'; end if;
+  select * into b from save_backups where uid=u and day<=current_date-p_days order by day desc limit 1; if not found then raise exception 'No backup that old'; end if;
+  perform set_config('fv.eco','1',true); update saves set data=b.data, updated_at=now() where user_id=u; perform set_config('fv.eco','0',true);
+  insert into sanctions(uid,reload_at) values(u,now()) on conflict(uid) do update set reload_at=now();
+  return 'Restored '||p_name||' to '||b.day;
+end $$;
+
+-- the owner's game sends the newest prices, odds and items by itself after an update, so new items never need a new query here
+create or replace function public.eco_cfg_put(p jsonb) returns text language plpgsql security definer set search_path=public as $$
+begin
+  if not fv_is_owner(auth.uid()) then raise exception 'Owner only'; end if;
+  if jsonb_typeof(p->'it'->'w')<>'array' or jsonb_array_length(p->'it'->'w')<400 or jsonb_array_length(p->'box')<10 then raise exception 'Bad config'; end if;
+  insert into eco_cfg(id,data) values(1,p) on conflict(id) do update set data=eco_cfg.data||excluded.data, at=now(); return 'ok';
+end $$;
+create or replace function public.eco_ver() returns text language sql stable security definer set search_path=public as $$ select data->>'h' from eco_cfg where id=1 $$;
+
+-- blocked cheating shows up in the owner's inbox
+do $$ begin if to_regprocedure('public.fv_pulse0(jsonb)') is null then alter function public.pulse(jsonb) rename to fv_pulse0; end if; end $$;
+drop function if exists public.pulse(jsonb);
+create or replace function public.pulse(p jsonb) returns jsonb language plpgsql security definer set search_path=public as $$
+declare r jsonb := fv_pulse0(p);
+begin
+  if r is null or r ? 'ban' then return r; end if; r := r||'{"eco":1}';
+  if fv_is_owner(auth.uid()) then r := r||jsonb_build_object('chf',(select coalesce(jsonb_agg(x order by x.id),'[]') from (select id,uid,fv_uname(uid) name,sent_cr,kept_cr,sent_tk,kept_tk from cheat_flags where id>coalesce((p->>'chf')::bigint,0) and at>now()-interval '14 days' order by id limit 20) x)); end if;
+  return r;
+end $$;
+
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_clan_create0','fv_pulse0')) loop
+    execute 'revoke execute on function '||f.s||' from public, anon, authenticated'; end loop;
+  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','pulse') loop
+    execute 'revoke execute on function '||f.s||' from public, anon'; execute 'grant execute on function '||f.s||' to authenticated'; end loop;
+end $$;
