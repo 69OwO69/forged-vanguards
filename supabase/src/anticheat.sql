@@ -13,7 +13,7 @@ alter table public.battles add column if not exists paid boolean not null defaul
 
 -- everything the player's own game can no longer change
 create or replace function public.e_keys() returns text[] language sql immutable as $$
-  select array['cr','tk','xs','own','uid','bi','ck','pko','prem','premI','xp','bp','lvc','qs','ms','st','dcAt','dsp','camp','campD','gm','dx','wins','up','cn','tutB'] $$;
+  select array['cr','tk','xs','own','uid','bi','ck','pko','prem','premI','xp','bp','lvc','qs','ms','st','dcAt','dsp','camp','campD','gm','dx','wins','up','cn','tutB','xof'] $$;
 
 -- SMALL HELPERS (d = a player's save) -----------------------------------------------------------------
 create or replace function public.e_num(d jsonb, variadic p text[]) returns numeric language sql immutable as $$
@@ -218,7 +218,7 @@ begin
   when 'box_open' then i := (p->>'i')::int; b := c->'box'->i; if b is null or e_num(d,'bi',i::text)<1 then raise exception 'You don''t have that box'; end if;
     d := e_add(d,-1,'bi',i::text); d := e_cnt(c,d,'box',case when (b->>'k')::int>20 then 10 else 1 end); x := '[]';
     if i=0 and coalesce((p->>'tut')::boolean,false) and e_num(d,'tutB')=0 and e_num(d,'tutDone')=0 then
-      d := e_set(d,'{tutB}','1');
+      d := e_xp(c,e_set(d,'{tutB}','1'),75);   -- the tutorial box: enough XP for level 2, so the first skill can be learned
       for y in select value from jsonb_array_elements(c->'tut') loop d := e_give(d,y->>0,(y->>1)::int,false); x := x||jsonb_build_array(jsonb_build_object('k',y->>0,'i',(y->>1)::int,'t',e_tier(c,y->>0,(y->>1)::int),'s',0)); end loop;
     else for j in 1..(b->>'k')::int loop
       y := e_roll(c->'pool'->(b->>'f')::int,e_wpick(b->'w')); sh := e_flag(c,y->>0,(y->>1)::int,1) and random()<(c->>'shp')::numeric;
@@ -227,6 +227,13 @@ begin
   when 'boost' then b := c->'boost'->(p->>'i')::int; d := e_add(e_pay(c,d,'tk',(b->>'p')::numeric),(b->>'sm')::numeric,'cr');
   when 'prem' then b := c->'prem'->(p->>'i')::int; if e_num(d,'prem')>e_ms() then raise exception 'Premium is already active'; end if;
     d := e_pay(c,d,'tk',(b->>'p')::numeric); d := e_set(e_set(d,'{premI}',b->'i'),'{prem}',to_jsonb(e_ms()+(b->>'h')::numeric*3600000));
+  when 'offer' then if e_ms()>=(c->>'xoe')::numeric then raise exception 'This offer has ended'; end if;
+    select value into b from jsonb_array_elements(c->'xof') where value->>'id'=p->>'id'; if b is null or e_num(b,'t')<=0 then raise exception 'Not for sale'; end if;
+    if jsonb_typeof(d->'xof')='array' and d->'xof' ? (b->>'id') then raise exception 'You already have this offer'; end if;
+    d := e_add(e_pay(c,d,'tk',e_num(b,'t')),e_num(b,'cr'),'cr'); d := e_add(d,(b->'bx'->>1)::numeric,'bi',b->'bx'->>0);
+    if e_num(b,'ss')>0 then d := e_add(d,e_num(b,'ss'),'ck','ss'); end if;
+    if e_num(b,'h')>0 then d := e_set(d,'{prem}',to_jsonb(greatest(e_ms(),e_num(d,'prem'))+e_num(b,'h')*3600000)); end if;
+    d := e_set(d,'{xof}',case when jsonb_typeof(d->'xof')='array' then d->'xof' else '[]' end||to_jsonb(b->>'id'));
   when 'ckit' then b := c->'ckit'->(p->>'id'); if b is null or not b ? 'n' then raise exception 'Not for sale'; end if; d := e_add(e_pay(c,d,b->>'c',(b->>'n')::numeric),1,'ck',p->>'id');
   when 'fkit' then i := (p->>'i')::int; n := (c->'fkit'->>i::text)::numeric; if n is null then raise exception 'Not for sale'; end if;
     sh := random()<(c->>'shp')::numeric; d := e_give(e_pay(c,d,'tk',n),'m',i,sh); o := jsonb_build_object('s',sh::int);
@@ -256,7 +263,7 @@ begin
     r := e_tier(c,k,i); m := (c->'cum'->r->>-1)::numeric; g := 0; if jsonb_array_length(coalesce(p->'ix','[]'))>2000 then raise exception 'Too many items'; end if;
     for b in select value from jsonb_array_elements(coalesce(p->'ix','[]')) loop
       s := b->>0; j := (b->>1)::int; y := e_copy(d,s,j,(b->>2)::bigint); if y is null or (s=k and (b->>2)::bigint=u) then raise exception 'You don''t have that item'; end if;
-      if e_flag(c,s,j,2) and jsonb_array_length(d->'xs'->s->j::text)=1 then continue; end if;
+      if e_flag(c,s,j,2) and jsonb_array_length(d->'xs'->s->j::text)=1 and not (coalesce((p->>'tut')::boolean,false) and s='t' and j=11 and k='t' and i=23) then continue; end if;
       g := g+e_power(c,s,j,y); d := e_rm(d,s,j,(b->>2)::bigint);
     end loop;
     n := e_num(x,'x');

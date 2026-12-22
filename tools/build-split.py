@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds dist/: index.html + assets/audio/*.bin. Sounds already live in assets/audio (see tools/audio.py); any still inline are moved out here too.
 index.html and assets/ are the source of truth; dist/ is generated. Run: python3 tools/build-split.py"""
-import re,base64,hashlib,os,sys,shutil
+import re,base64,hashlib,os,sys,shutil,time
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 s=open(R+'/index.html',encoding='utf8').read()
 WEB='--web' in sys.argv
@@ -33,7 +33,7 @@ if WEB:
     print('images moved',ni)
     # version stamp for the in-game auto-update: a hash of the page, also served as version.json
     v=hashlib.sha1(out.encode()).hexdigest()[:12];assert out.count('const FVVER="";')==1
-    out=out.replace('const FVVER="";','const FVVER="'+v+'";');open(D+'/version.json','w').write('{"v":"'+v+'"}')
+    out=out.replace('const FVVER="";','const FVVER="'+v+'";');open(D+'/version.json','w').write('{"v":"'+v+'","at":'+str(int((time.time()+480)*1000))+'}')  # at = when every open game refreshes: 8 min after the build, so hosting + polling still leave a full 5 min countdown
     # security headers for the web host (Cloudflare reads _headers): no framing (clickjacking), no MIME sniffing
     open(D+'/_headers','w').write("/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/version.json\n  Cache-Control: no-store\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 open(D+'/index.html','w',encoding='utf8').write(out)
