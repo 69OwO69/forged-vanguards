@@ -29,8 +29,13 @@ if WEB:
         raw=base64.b64decode(m.group(2));i=hashlib.sha1(raw).hexdigest()[:12];ext={'png':'png','webp':'webp','jpeg':'jpg','gif':'gif'}[m.group(1)]
         if i not in seenI:seenI[i]=1;ni+=1;open(f'{D}/assets/img/{i}.{ext}','wb').write(raw)
         return f'assets/img/{i}.{ext}'
-    out=re.sub(r'data:image/(png|webp|jpeg|gif);base64,([A-Za-z0-9+/=]+)',isub,out)
+    cut=out.index('</script>',out.index('const FVL='))  # the loading screen keeps its art inline: it must show at once
+    out=out[:cut]+re.sub(r'data:image/(png|webp|jpeg|gif);base64,([A-Za-z0-9+/=]+)',isub,out[cut:])
     print('images moved',ni)
+    # loading screen: the list of pictures to fetch first (loaders' own art excluded), and where the big script starts, so the bar shows real download progress
+    k=out.index('id="fvg"');fs=[x for x in dict.fromkeys(re.findall(r'assets/img/([\w.]+)',out[out.index('</script>',out.index('const FVL=')):]))]
+    assert out.count('const FVN=[0,0],FVIM="",')==1
+    out=out.replace('const FVN=[0,0],FVIM="",','const FVN=[%d,%d],FVIM="%s",'%(k,out.index('</script>',k),','.join(fs)))
     # version stamp for the in-game auto-update: a hash of the page, also served as version.json
     v=hashlib.sha1(out.encode()).hexdigest()[:12];assert out.count('const FVVER="";')==1
     out=out.replace('const FVVER="";','const FVVER="'+v+'";');open(D+'/version.json','w').write('{"v":"'+v+'","at":'+str(int((time.time()+480)*1000))+'}')  # at = when every open game refreshes: 8 min after the build, so hosting + polling still leave a full 5 min countdown

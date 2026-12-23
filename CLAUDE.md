@@ -31,7 +31,7 @@
 
 ## Later (the owner asked to remember these)
 
-- **Loading screen:** some screens (the arena, menus) open before their art has loaded. Make a loading screen for that. Not now, only when he asks.
+- **Loading screen (built, 3.11):** `FVL` right after `<title>`, before everything else, so it shows while the page downloads. `tools/build-split.py --web` fills in `FVN` (real download progress, needs `<script id="fvg">`) and `FVIM` (all pictures, fetched first). Its own art must stay inline. `FVL.wait()` covers a screen whose pictures are still coming.
 - **Secret code:** the keypad behind the red "?" on planet 1 works (`EGGH`, 4 digits, starts the walk). Still open: where the four digits are hidden in the game (decently hard, not too hard). Never write the code itself in the repo.
 - **Christmas event (built, 3.5):** `XBOSS` (3 bosses), `XSHOP` (gift shop), `XBDAY` (wins a day), ends at `XOEND`. Server ops `xb_start`, `xb_end`, `xs_buy`; the player's event data is `S.xe` (s = Snowflakes, w = wins, b = bought).
 - **Achievements:** three pages (General `GACH`, Campaign, Secret). The secret one is `S.qs.sec`, set by touching the "?" at the end of the walk (op `egg`).
