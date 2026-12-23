@@ -22,6 +22,8 @@
 
 - **Slot rule (very important):** a gun only ever sits in a slot of its own kind (`okS`): top guns on top, side guns left/right, drones/hooks/charges in theirs. `fixW` enforces it inside `mechOf` and `fixU`, so it holds for every mech. Never build a mech around it.
 
+- **Bots and heat:** bots never hold back a shot because it would overheat them (`aiHeat`, owner's rule). Any change to how bots choose moves needs a new `ai` number in the replay record, so older replays still play the same.
+
 - **numbered SQL files:** whenever the owner has to run SQL, send it as `anticheat-vN.sql` with N one higher each time (last sent: v11), so he can tell them apart.
 - **Updates screen:** every update gets an entry in `NEWS` (id, date, title, changes, version number) and pictures plus a button in `NWV`.
 
