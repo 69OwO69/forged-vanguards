@@ -56,6 +56,7 @@
   - Types: heat enemy immune to heat (0 damage), weak to energy (+50%); energy enemy immune to energy, weak to physical; physical enemy immune to physical, weak to heat. The third type does normal damage.
   - Every 5th enemy is a boss that swaps its type every 2 turns (colour shows it). An enemy alive for 10 turns gets angry and hits harder, so nobody can stall.
   - Cards (idea from Anime Vanguards / Anime Adventures): after each boss pick 1 of 3. Safe cards buff you, risky cards buff the enemies but give more score. Same 3 choices for everybody.
+  - Each week is a different challenge (owner): one enemy rule (extra turn, hit shield that must be hit 5 times, healing, more health, faster heating for you...) plus one buff for players (boosted damage type with its own bonus effect, featured items that do more damage).
   - Rewards by place, something small for everybody. Needs server ops, a cap on possible scores and a saved replay for each top score.
   - Later ideas: Clan Boss (damage of a whole clan adds up over a week), Trophy shop.
 - **Real money (Stripe, not built; every "Buy for $" button says "Coming soon" now: `PKP` tokens, `PKB`/`PKC` bundles, `PKU` power kits, `PREM` premium, offers `m:`):**
