@@ -30,6 +30,8 @@
 - **numbered SQL files:** whenever the owner has to run SQL, send it as `anticheat-vN.sql` with N one higher each time (last sent: v11), so he can tell them apart.
 - **Updates screen:** every update gets an entry in `NEWS` (id, date, title, changes, version number) and pictures plus a button in `NWV`.
 
+- **Effect packs:** the owner's packs (Binbun: Stylized Hit FX, Explosion FX, Dark Magic FX; all CC0) are Godot 4.6+ scenes made of shaders. They are filmed with Godot 4.7 (`tools/fx/render-*.gd`, Forward+ on lavapipe under Xvfb, `--write-movie`) in the colour that is needed, turned into transparent flipbooks (`tools/fx/flipbook.py`) and drawn like `mtxBook`. Numbers the owner uses: 1-2 Hit A/B, 3-4 Impact A/B, 5-6 Big Impact A/B, 7 Ground, 8 Air, 9 Nuke, 10 Dark Ball, 11 Dark Projectile, 12 Dark Area. Matrix guns: 5 = charge, 6 = hit.
+
 ## Later (the owner asked to remember these)
 
 - **Loading screen (3.14, modelled on the GTA V one the owner sent):** ONE loading screen that loads everything, none between the screens (owner's wish). `FVL` right after `<title>`, before everything else. Black background, tilted picture panel (`.fv-pn`), mech in front breaking out of it, both drifting, scenes whip sideways. Slides `[mech, background, height vh, left vh, top vh, light]` are in `SL` / `FVL.add`; the first two must stay inline. It waits for all pictures (`FVIM`, filled in by `tools/build-split.py --web` together with `FVN`), and for `FVX` (near the end of the file): all sounds, menu/arena/campaign music, then `FVX.warm` builds Arena, Shop, Profile and Workshop once behind the picture. Battle and boss tracks download quietly afterwards. A new heavy screen goes into `FVX.warm`, but only if opening it does not change the save.
