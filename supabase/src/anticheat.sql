@@ -13,7 +13,7 @@ alter table public.battles add column if not exists paid boolean not null defaul
 
 -- everything the player's own game can no longer change
 create or replace function public.e_keys() returns text[] language sql immutable as $$
-  select array['cr','tk','xs','own','uid','bi','ck','pko','prem','premI','xp','bp','lvc','qs','ms','st','dcAt','dsp','camp','campD','gm','dx','wins','up','cn','tutB','xof'] $$;
+  select array['cr','tk','xs','own','uid','bi','ck','pko','prem','premI','xp','bp','lvc','qs','ms','st','dcAt','dsp','camp','campD','gm','dx','wins','up','cn','tutB','xof','xe'] $$;
 
 -- SMALL HELPERS (d = a player's save) -----------------------------------------------------------------
 create or replace function public.e_num(d jsonb, variadic p text[]) returns numeric language sql immutable as $$
@@ -341,7 +341,15 @@ begin
       for j in 0..2 loop k := s||':'||j; if j>=m or y ? k or (p ? 'id' and k<>p->>'id') then continue; end if;
         x := c->'ach'->(case when b ? 'bo' then 1 else 0 end)->j; y := y||jsonb_build_object(k,1); n := n+(x->>0)::numeric; g := g+(x->>1)::numeric; cnt := cnt+1; end loop;
     end loop;
+    -- general ("g:win:0") and secret ("s:walk") achievements
+    for s,b in select key,value from jsonb_each(c->'gach'->'l') loop
+      m := case s when 'dmg' then e_num(d,'st','dmg') when 'win' then e_num(d,'wins') when 'lvl' then e_lv(c,e_num(d,'xp')) when 'time' then e_num(d,'ms','time')/60 when 'sm' then e_num(d,'ms','cr') when 'qc' then e_num(d,'ms','q') else e_num(d,'ms',s) end;
+      for j in 0..2 loop k := 'g:'||s||':'||j; if m<(b->>j)::numeric or y ? k or (p ? 'id' and k<>p->>'id') then continue; end if;
+        x := c->'gach'->'r'->j; y := y||jsonb_build_object(k,1); n := n+(x->>0)::numeric; g := g+(x->>1)::numeric; cnt := cnt+1; end loop;
+    end loop;
+    if e_num(d,'qs','sec')>0 and not y ? 's:walk' and coalesce(p->>'id','s:walk')='s:walk' then x := c->'gach'->'s'; y := y||'{"s:walk":1}'; n := n+(x->>0)::numeric; g := g+(x->>1)::numeric; cnt := cnt+1; end if;
     if cnt=0 then raise exception 'Nothing to claim'; end if; d := e_add(e_add(e_set(d,'{qs,ach}',y),n,'cr'),g,'tk'); o := jsonb_build_object('n',cnt);
+  when 'egg' then d := e_set(d,'{qs,sec}','1');
   when 'road' then r := least(100,e_lv(c,e_num(d,'xp'))); cnt := 0;
     for j in coalesce((p->>'l')::int,1)..coalesce((p->>'l')::int,r) loop if j between 1 and r and e_num(d,'lvc',j::text)=0 then d := e_rw(c,e_set(d,array['lvc',j::text],'1'),c->'lvrw'->j); cnt := cnt+1; end if; end loop;
     o := jsonb_build_object('n',cnt);
@@ -393,6 +401,28 @@ begin
     if now()-coalesce(f.lastk,f.started)<interval '4 seconds' or f.started<now()-interval '3 hours' then raise exception 'Too fast'; end if;
     update eco_fights set kills=kills+1, lastk=now() where id=f.id; n := e_num(d,'gm','pd'); m := least((c->>'gmk')::int,e_num(d,'gm','k')+1); d := e_set(e_set(d,'{gm,k}',to_jsonb(m)),'{gm,pd}',to_jsonb(m));
     for y in select value from jsonb_array_elements(c->'gmt') loop if (y->>0)::numeric>n and (y->>0)::numeric<=m then d := e_add(e_add(d,(y->>1)::numeric,'cr'),(y->>2)::numeric,'tk'); o := jsonb_build_object('cr',e_num(o,'cr')+(y->>1)::numeric,'tk',e_num(o,'tk')+(y->>2)::numeric); end if; end loop;
+
+  -- Christmas event: a boss fight (the server rolls and pays the rewards) and the gift shop, paid with Snowflakes (xe.s)
+  when 'xb_start' then t := (p->>'d')::int; b := c->'xb'->'r'->t; if b is null or t<0 then raise exception 'Unknown boss'; end if;
+    if e_ms()>=(c->>'xoe')::numeric then raise exception 'The event is over.'; end if;
+    if t>0 and e_num(d,'xe','w',(t-1)::text)<1 then raise exception 'Beat the boss before this one first.'; end if;
+    if e_num(d,'xe','d')=floor(e_ms()/86400000) and e_num(d,'xe','n')>=(c->'xb'->>'n')::int then raise exception 'No wins left today.'; end if;
+    delete from eco_fights where uid=me and done is null; insert into eco_fights(uid,kind,d) values(me,'x',t) returning * into f; o := jsonb_build_object('id',f.id);
+  when 'xb_end' then select * into f from eco_fights where id=(p->>'id')::uuid and uid=me and kind='x' and done is null for update; if not found then raise exception 'Battle not found'; end if;
+    b := c->'xb'->'r'->f.d; won := coalesce((p->>'won')::boolean,false); secs := extract(epoch from now()-f.started);
+    if won and (secs<e_num(b,'s') or f.started<now()-interval '3 hours') then won := false; o := '{"slow":true}'; end if;
+    sh := won; update eco_fights set done=now(), won=sh where id=f.id;
+    if won then n := floor(e_ms()/86400000); m := case when e_num(d,'xe','d')=n then e_num(d,'xe','n') else 0 end;
+      if m>=(c->'xb'->>'n')::int then raise exception 'No wins left today.'; end if;
+      for k in select unnest(array['cr','tk','sn']) loop g := (b->k->>0)::numeric+floor(random()*((b->k->>1)::numeric-(b->k->>0)::numeric+1)); o := o||jsonb_build_object(k,g); end loop;
+      cnt := e_wpick(b->'bw'); o := o||jsonb_build_object('bx',cnt); if cnt>0 then d := e_add(d,cnt,'bi',b->>'bx'); end if;
+      d := e_add(e_add(e_add(d,e_num(o,'cr'),'cr'),e_num(o,'tk'),'tk'),e_num(o,'sn'),'xe','s');
+      d := e_add(e_set(e_set(d,'{xe,d}',to_jsonb(n)),'{xe,n}',to_jsonb(m+1)),1,'xe','w',f.d::text); end if;
+  when 'xs_buy' then i := (p->>'i')::int; b := c->'xb'->'shop'->i; if b is null or i<0 then raise exception 'Not for sale'; end if;
+    if e_num(d,'xe','b',i::text)>=e_num(b,'m') then raise exception 'Sold out'; end if; if e_num(d,'xe','s')<e_num(b,'p') then raise exception 'Not enough Snowflakes.'; end if;
+    d := e_add(e_add(d,-e_num(b,'p'),'xe','s'),1,'xe','b',i::text);
+    if b->>'ty'='hat' then d := e_set(d,'{pko}',case when jsonb_typeof(d->'pko')='array' then d->'pko' else '[]' end||to_jsonb(b->>'k'));
+    elsif b->>'ty'='ss' then d := e_add(d,e_num(b,'n'),'ck','ss'); else d := e_rw(c,d,b); end if;
 
   -- black market: an offer far below what the item is worth is bought by the system
   when 'sys_sell' then k := p->>'k'; i := (p->>'i')::int; s := p->>'c'; n := floor((p->>'p')::numeric); sh := coalesce((p->>'s')::boolean,false); cnt := 0;
