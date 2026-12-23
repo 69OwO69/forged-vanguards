@@ -111,10 +111,14 @@ begin
       d := e_set(d #- array['qs','claimed','bonus_'||p],array['qs','rs',p],to_jsonb(k)); d := e_set(d,array['qs','pick',p],'[]');
     end if;
     select coalesce(jsonb_agg(x),'[]') into ids from jsonb_array_elements_text(case when jsonb_typeof(d->'qs'->'pick'->p)='array' then d->'qs'->'pick'->p else '[]' end) x where c->'q'->x->>'p'=p;
-    if jsonb_array_length(ids)<3 then
-      ids := ids||(select coalesce(jsonb_agg(key),'[]') from (select key from jsonb_each(c->'q') where value->>'p'=p and not ids ? key order by random() limit 3-jsonb_array_length(ids)) z);
-      d := e_set(d,array['qs','pick',p],ids);
-    end if;
+    -- three quests of three different kinds that fit the player's level (c.q: lo / hi)
+    k := e_lv(c,e_num(d,'xp'));
+    while jsonb_array_length(ids)<3 loop
+      select x.key into q from jsonb_each(c->'q') x where x.value->>'p'=p and k between coalesce((x.value->>'lo')::int,1) and coalesce((x.value->>'hi')::int,9999)
+        and not exists(select 1 from jsonb_array_elements_text(ids) y where c->'q'->y->>'ev'=x.value->>'ev') order by random() limit 1;
+      exit when q is null; ids := ids||to_jsonb(q);
+    end loop;
+    if ids is distinct from d->'qs'->'pick'->p then d := e_set(d,array['qs','pick',p],ids); end if;
   end loop;
   foreach p in array array['prog','claimed','inf'] loop if jsonb_typeof(d->'qs'->p) is distinct from 'object' then d := e_set(d,array['qs',p],'{}'); end if; end loop;
   -- battle pass: a new season every 30 days. Rewards that were not collected are handed over first
