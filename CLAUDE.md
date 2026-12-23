@@ -31,7 +31,7 @@
 
 ## Later (the owner asked to remember these)
 
-- **Loading screen (built, 3.11):** `FVL` right after `<title>`, before everything else, so it shows while the page downloads. `tools/build-split.py --web` fills in `FVN` (real download progress, needs `<script id="fvg">`) and `FVIM` (all pictures, fetched first). Its own art must stay inline. `FVL.wait()` covers a screen whose pictures are still coming.
+- **Loading screens (built, 3.12):** `FVL` right after `<title>`, before everything else, so it shows while the page downloads. Slides (mech + background) are in `SL` / `FVL.add`. `FVL.cover(name,key)` is the short version between big screens (table `N` near the end of the file); the campaign (own zoom), battles (own intro) and the tutorial skip it. `tools/build-split.py --web` fills in `FVN` (real download progress, needs `<script id="fvg">`) and `FVIM` (all pictures, fetched first). The first two slides must stay inline.
 - **Secret code:** the keypad behind the red "?" on planet 1 works (`EGGH`, 4 digits, starts the walk). Still open: where the four digits are hidden in the game (decently hard, not too hard). Never write the code itself in the repo.
 - **Christmas event (built, 3.5):** `XBOSS` (3 bosses), `XSHOP` (gift shop), `XBDAY` (wins a day), ends at `XOEND`. Server ops `xb_start`, `xb_end`, `xs_buy`; the player's event data is `S.xe` (s = Snowflakes, w = wins, b = bought).
 - **Achievements:** three pages (General `GACH`, Campaign, Secret). The secret one is `S.qs.sec`, set by touching the "?" at the end of the walk (op `egg`).
