@@ -325,11 +325,13 @@ begin
       d := e_set(d,array['qs','claimed','bonus_'||s],'1'); d := e_add(e_add(d,(c->'bonus'->s->>'cr')::numeric,'cr'),(c->'bonus'->s->>'tk')::numeric,'tk'); end if;
   when 'inf' then if p ? 'id' and not c->'inf' ? (p->>'id') then raise exception 'Unknown milestone'; end if; cnt := 0;
     for s in select jsonb_object_keys(c->'inf') loop if p ? 'id' and s<>p->>'id' then continue; end if;
-      loop t := e_num(d,'qs','inf',s)::int;
-        n := case s when 'dmg' then e_num(d,'st','dmg') when 'win' then e_num(d,'wins') when 'time' then e_num(d,'ms','time')/60 when 'sm' then e_num(d,'ms','cr') when 'qc' then e_num(d,'ms','q') else e_num(d,'ms',s) end;
-        exit when c->'inf'->s->t is null or n<(c->'inf'->s->>t)::numeric;
-        d := e_set(d,array['qs','inf',s],to_jsonb(t+1)); d := e_add(e_add(d,coalesce((c->'infr'->t->>0)::numeric,0),'cr'),coalesce((c->'infr'->t->>1)::numeric,0),'tk'); cnt := cnt+1; exit when p ? 'id';
+      t := e_num(d,'qs','inf',s)::int; r := t; g := 0; m := 0;
+      n := case s when 'dmg' then e_num(d,'st','dmg') when 'win' then e_num(d,'wins') when 'time' then e_num(d,'ms','time')/60 when 'sm' then e_num(d,'ms','cr') when 'qc' then e_num(d,'ms','q') else e_num(d,'ms',s) end;
+      loop exit when c->'inf'->s->t is null or n<(c->'inf'->s->>t)::numeric;
+        g := g+coalesce((c->'infr'->t->>0)::numeric,0); m := m+coalesce((c->'infr'->t->>1)::numeric,0);
+        if c->'infr'->t->>2 is not null then d := e_add(d,1,'bi',c->'infr'->t->>2); end if; t := t+1; cnt := cnt+1; exit when p ? 'id';
       end loop;
+      if t>r then d := e_add(e_add(e_set(d,array['qs','inf',s],to_jsonb(t)),g,'cr'),m,'tk'); end if;
     end loop;
     if cnt=0 then raise exception 'Not reached yet'; end if; o := jsonb_build_object('n',cnt);
   -- achievements: a mission beaten on Easy / Hard / Insane ("5:0"), or everything that is ready
