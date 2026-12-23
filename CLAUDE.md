@@ -20,6 +20,8 @@
 
 - **Anti-cheat (very important):** signed-in players' coins, tokens, items, boxes, XP, quests, kits and claimed rewards live on the server (`supabase/src/anticheat.sql`, function `eco`). Never change `S.cr`, `S.tk`, `S.xs`, `S.own`, `S.bi`, `S.ck`, `S.xp`, `S.bp`, `S.lvc`, `S.qs`, `S.camp`... for a player without a matching `eco(op,...)` call, or the server will undo it. A new way to earn or spend needs a new op in the SQL (then `node tools/eco-sql.js`, and the owner runs `supabase/anticheat.sql` again). New items, prices, odds and rewards in the existing tables need nothing: the owner's game sends them to the server by itself (`ecoCfg`). The owner's account and the test profile keep the local rules.
 
+- **Slot rule (very important):** a gun only ever sits in a slot of its own kind (`okS`): top guns on top, side guns left/right, drones/hooks/charges in theirs. `fixW` enforces it inside `mechOf` and `fixU`, so it holds for every mech. Never build a mech around it.
+
 - **numbered SQL files:** whenever the owner has to run SQL, send it as `anticheat-vN.sql` with N one higher each time (last sent: v11), so he can tell them apart.
 - **Updates screen:** every update gets an entry in `NEWS` (id, date, title, changes, version number) and pictures plus a button in `NWV`.
 
