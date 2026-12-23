@@ -328,7 +328,7 @@ begin
       loop t := e_num(d,'qs','inf',s)::int;
         n := case s when 'dmg' then e_num(d,'st','dmg') when 'win' then e_num(d,'wins') when 'time' then e_num(d,'ms','time')/60 when 'sm' then e_num(d,'ms','cr') when 'qc' then e_num(d,'ms','q') else e_num(d,'ms',s) end;
         exit when c->'inf'->s->t is null or n<(c->'inf'->s->>t)::numeric;
-        d := e_set(d,array['qs','inf',s],to_jsonb(t+1)); d := e_add(e_add(d,case when (t+1)%5=0 then 1000 else 500 end,'cr'),case when (t+1)%5=0 then 10 else 5 end,'tk'); cnt := cnt+1; exit when p ? 'id';
+        d := e_set(d,array['qs','inf',s],to_jsonb(t+1)); d := e_add(e_add(d,coalesce((c->'infr'->t->>0)::numeric,0),'cr'),coalesce((c->'infr'->t->>1)::numeric,0),'tk'); cnt := cnt+1; exit when p ? 'id';
       end loop;
     end loop;
     if cnt=0 then raise exception 'Not reached yet'; end if; o := jsonb_build_object('n',cnt);
