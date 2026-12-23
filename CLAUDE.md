@@ -22,3 +22,9 @@
 
 - **numbered SQL files:** whenever the owner has to run SQL, send it as `anticheat-vN.sql` with N one higher each time (last sent: v10), so he can tell them apart.
 - **Updates screen:** every update gets an entry in `NEWS` (id, date, title, changes, version number) and pictures plus a button in `NWV`.
+
+## Later (the owner asked to remember these)
+
+- **Loading screen:** some screens (the arena, menus) open before their art has loaded. Make a loading screen for that. Not now, only when he asks.
+- **Secret code:** a hidden 4-digit code box for the red "?" at the bottom right of planet 1 (digits only). Still open: where the box goes, what the right code does, the code itself, whether typing past 4 digits is a wanted trick. Hiding the digits: decently hard, not too hard.
+- **Christmas event rework (asked, not built):** the gift shop becomes a boss event of about a month with 3 difficulties, each much harder than the last. Rewards are random ranges like Journey Expedition (easy: 1,000-5,000 coins, 10-20 tokens, 0-2 silver boxes) plus a third currency only for the event (snowflakes) to spend in the gift shop on discounted boxes, crates and limited items. Clean menus like Anime Vanguards / Anime Adventures: bosses at the side, a tidy shop section.
