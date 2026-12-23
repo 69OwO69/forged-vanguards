@@ -24,7 +24,8 @@
 
 - **Bots and heat:** bots never hold back a shot because it would overheat them (`aiHeat`, owner's rule). Any change to how bots choose moves needs a new `ai` number in the replay record, so older replays still play the same.
 
-- **Replays must match the match exactly:** damage rolls (`RPL`) and enemy decisions (`ai`) call `RPY.fix()` first, so effects that use random numbers cannot change them. Any new random game decision needs `RPY.fix()` too. Move ratings come from one place (`GRX.judge` / `GRX.grade`) and are saved in the replay (`rec.g`).
+- **Replays must match the match exactly:** damage rolls (`RPL`) and enemy decisions (`ai`) call `RPY.fix()` first, so effects that use random numbers cannot change them. Any new random game decision needs `RPY.fix()` too. Move ratings come from one place (`GRX.judge` / `GRX.grade`) and are saved in the replay (`rec.g`). Against a computer opponent the look-ahead uses what the bot really does (`botAc` -> `aiApk`), online it assumes the best reply; a sooner win is worth more, ties go to shooting. After changing it, let it play test fights against the bosses: it must win fights that plain shooting wins.
+- **`B.over` is not "the fight is over"**: it is also true for a moment while the next mech drops in. Use `B.fin` for rewards.
 
 - **numbered SQL files:** whenever the owner has to run SQL, send it as `anticheat-vN.sql` with N one higher each time (last sent: v11), so he can tell them apart.
 - **Updates screen:** every update gets an entry in `NEWS` (id, date, title, changes, version number) and pictures plus a button in `NWV`.
