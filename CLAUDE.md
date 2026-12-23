@@ -26,5 +26,5 @@
 ## Later (the owner asked to remember these)
 
 - **Loading screen:** some screens (the arena, menus) open before their art has loaded. Make a loading screen for that. Not now, only when he asks.
-- **Secret code:** a hidden 4-digit code box for the red "?" at the bottom right of planet 1 (digits only). Still open: where the box goes, what the right code does, the code itself, whether typing past 4 digits is a wanted trick. Hiding the digits: decently hard, not too hard.
+- **Secret code:** the keypad behind the red "?" on planet 1 works (`EGGH`, 4 digits, starts the walk). Still open: where the four digits are hidden in the game (decently hard, not too hard). Never write the code itself in the repo.
 - **Christmas event rework (asked, not built):** the gift shop becomes a boss event of about a month with 3 difficulties, each much harder than the last. Rewards are random ranges like Journey Expedition (easy: 1,000-5,000 coins, 10-20 tokens, 0-2 silver boxes) plus a third currency only for the event (snowflakes) to spend in the gift shop on discounted boxes, crates and limited items. Clean menus like Anime Vanguards / Anime Adventures: bosses at the side, a tidy shop section.
