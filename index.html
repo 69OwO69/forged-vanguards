@@ -10842,7 +10842,8 @@ function ecoCfg(){const T_=(k,i)=>{const it=K[k][i];return it?[tier(it.cost||0),
   let h=5381;const s=JSON.stringify(c);for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;c.h=h.toString(36)+s.length.toString(36);return c}
 let ecoSent=0;async function ecoOwner(){if(ecoSent||!sbIsOwner())return;ecoSent=1;try{const c=ecoCfg();if(await sbRpc("eco_ver")!==c.h)await sbRpc("eco_cfg_put",{p:c})}catch(e){console.error("eco cfg",e)}}
 /* anybody else who opens a newer version makes the server fetch the new prices and rules from the website by itself (eco.json, SQL v15) */
-async function ecoNewer(){try{if(FVVER&&await sbRpc("eco_ver")!==ecoCfg().h)await sbRpc("eco_refresh")}catch(e){}}
+/* somebody who refreshes before the countdown is over does not switch the server early: everybody else still sees the old prices. It waits for the moment all games refresh (version.json "at") */
+async function ecoNewer(){try{if(!FVVER||await sbRpc("eco_ver")===ecoCfg().h)return;const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}),j=r.ok?await r.json():{},sd=Date.parse(r.headers.get("date")||"")||Date.now(),w=(+j.at||0)-sd;if(w>0&&w<9e5){setTimeout(ecoNewer,w+1000+Math.random()*4000);return}await sbRpc("eco_refresh")}catch(e){}}
 if(mkNet0()&&!sbIsOwner())setTimeout(async()=>{if(window.SBNOPUT)return;await ecoNewer();ecoFullSync()},900);
 /* battles: a campaign mission is started and finished on the server, which pays the reward */
 {const _s=startBattle;startBattle=function(mi){const r=_s.apply(this,arguments),b=B;
