@@ -7837,8 +7837,8 @@ function gmOpen(){sm=null;try{$("mq").hidden=true}catch(e){}if(!$("gmx")){docume
   gmUI();$("gmx").hidden=false;GMS.f=0;GMS.v=null;gmMusicStart();if(!GMS.run){GMS.run=1;requestAnimationFrame(gmLoop)}}
 function gmClose(){const x=$("gmx");if(x)x.hidden=true;gmMusicStop()}
 function gmUI(){const x=$("gmx"),g=gmSync(),k=g.k||0,nx=GMT.find(q=>k<q[0]);GMS.gk=g.ch+"|"+g.wk+"|"+k;const off=!(g.ch&&k<GMK);
-  x.innerHTML=`<canvas id="gmbg"></canvas><div class="gmhd"><button type="button" class="gmback" data-back="1"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>BACK</button>
-<div class="gmtl"><small>WEEKLY BOSS</small><b>GOD MODE REBORN</b></div><div class="gmtm" id="gmen">${gmEnds()}</div></div>
+  x.innerHTML=`<canvas id="gmbg"></canvas><div class="gmhd"><div class="gmtm" id="gmen">${gmEnds()}</div>
+<div class="gmtl"><small>WEEKLY BOSS</small><b>GOD MODE REBORN</b></div><button type="button" class="gmback" data-back="1"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>BACK</button></div>
 <div class="gmmn"><div class="gmL"><div class="gmk"><small>KILLS THIS WEEK</small><b>${k}</b><i>/ ${GMK}</i><div class="gmpb"><u style="width:${Math.min(100,k/GMK*100)}%"></u></div></div>
 <div class="gmk gmch"><small>CHANCES</small><div class="gmst">${[0,1,2].map(i=>`<img alt="" class="${i<g.ch?"":"off"}" src="${i<g.ch?MQA.sf:MQA.se}">`).join("")}</div><i id="gmtm">${g.ch>=GMX?"ALL READY":"NEXT CHANCE IN "+gmFmt(g.nx-Date.now())}</i></div></div>
 <div class="gmbs"><div class="gmau"></div><canvas id="gmbc"></canvas></div>
