@@ -58,7 +58,7 @@ const FVL=(()=>{const FVN=[0,0],FVIM="",
  const tipT=box=>{const t=box.querySelector(".fv-tp");if(t)t.innerHTML="<em>i</em>"+TIPS[tip=(tip+1)%TIPS.length]};
  el.innerHTML=base("Loading",1);tipT(el);
  /* the first scene: waits a moment for the mech whose turn it is, then takes whichever is there */
- let on1=0,tt=0;const S0=performance.now(),st1=()=>{if(on1||!el.isConnected)return;const w=ORD[cnt%6],late=performance.now()-S0>1300;if(w<SL.length&&rdy(SL[w])||late){const i=next();if(i>=0){on1=1;slide(el,i,1);tt=setInterval(turn,4800);return}}setTimeout(st1,40)};
+ let on1=0,tt=0;const S0=performance.now(),st1=()=>{if(on1||!el.isConnected)return;const w=ORD[cnt%6],late=performance.now()-S0>1300;if(w<SL.length&&rdy(SL[w])||late){const i=next();if(i>=0){on1=1;slide(el,i,1);/* get the others ready now, or their first turn would be skipped */SL.forEach(rdy);tt=setInterval(turn,4800);return}}setTimeout(st1,40)};
  const q=s=>el.querySelector(s),T0=performance.now();let A=0,B=0,t0=T0,DU=1,end=0,ph=0;
  const cur=()=>A+(B-A)*Math.min(1,(performance.now()-t0)/DU);
  /* move the number to x (0-1) in ms */
