@@ -51,7 +51,7 @@ Thorns|50% of the damage you take goes back to the enemy|1|Stay alive|
 Repair Bot|Every kill heals 8% of your health|3|Stay alive|Last Word
 Second Wind|The first time you would die, you keep 25% health|2|Stay alive|
 Vampire Guns|You heal 8% of the damage you do|2|Stay alive|Acid Rain
-Care Package|You get a repair kit (25% health) after every boss|2|Stay alive|Small Repairs
+Care Package|Every boss you beat repairs 100 more health|2|Stay alive|Small Repairs
 Ice Cold|You cool 40% more|2|Fuel|Rusty Coolers
 Cool Guns|Your guns make 40% less heat|2|Fuel|Hot Zone
 Full Tank|40% more energy, and you get it back 40% faster|2|Fuel|Weak Batteries
