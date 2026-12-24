@@ -58,11 +58,11 @@ Full Tank|40% more energy, and you get it back 40% faster|2|Fuel|Weak Batteries
 Recharge|Every kill fills your energy and ammo|2|Fuel|Weak Batteries
 Reload|Guns with limited uses come back after every kill|2|Fuel|
 Bonus Turn|You get 1 extra action every 3rd turn|3|Fuel|Extra Turn, Double Time'''.split('\n')]
-D=[l.split('|') for l in '''Big Mechs|Enemies have 25% more health|1|Size|Heavy Mechs, Colossal Mechs
-Heavy Mechs|Enemies have 50% more health|2|Size|Big Mechs, Colossal Mechs
-Colossal Mechs|Enemies have double health|3|Size|Big Mechs, Heavy Mechs, Royal Bosses
-Royal Bosses|Bosses have 75% more health|2|Size|Colossal Mechs
-Fast Growth|Enemies get stronger 50% faster with every kill|3|Size|
+D=[l.split('|') for l in '''Big Mechs|Enemies have 25% more health|1|Size|
+Heavy Mechs|Enemies have 50% more health|2|Size|
+Colossal Mechs|Enemies have double health|3|Size|
+Royal Bosses|Bosses have 75% more health|2|Size|
+Fast Growth|Every new enemy gets stronger much quicker than normal|3|Size|
 Boss Rush|A boss comes every 4 enemies instead of every 5|2|Size|
 Extra Turn|Enemies get 1 more action every turn|3|Turns|Double Time, Bonus Turn
 Double Time|Enemies get 1 more action every 2nd turn|2|Turns|Extra Turn, Bonus Turn
@@ -92,7 +92,6 @@ Opening Strike|Every enemy's first hit does double damage|2|Attack|Shield Up
 Armor Eater|Every hit takes 2 of your resistance until that enemy dies|2|Attack|Piercing
 Piercing|Enemies ignore half of your resistance|2|Attack|Armor Eater, Thin Armor, Guardian
 Vampires|Enemies heal 30% of the damage they do|2|Attack|
-Extra Drone|Every enemy brings a drone|2|Attack|
 Hot Shots|Enemy hits give you 12 heat|2|Attack|Heat Leak, Hot Zone
 Static|Enemy hits drain 10 of your energy|2|Attack|Weak Batteries
 Slow Burn|Enemy hits burn you for 10 damage, 2 turns long|2|Attack|
@@ -127,6 +126,7 @@ Shifters, All Elite|Debuff|Don't fit|There are no immune enemies any more.
 Big Batteries|Debuff|Pointless|Does nothing to you unless you play energy.
 Small Tank|Debuff|Pointless|Does nothing to mechs that hardly use energy.
 Kickback|Debuff|Pointless|Being pushed back even helps long range mechs.
+Extra Drone|Debuff|Pointless|Every enemy brings a drone now. Your call.
 Lucky Shot|Buff|Unfair|Luck should not decide who wins. Drumbeat does the same without luck.
 Head Start|Buff|Pointless|Only helps against the very first enemy.
 Double Ability|Buff|Pointless for now|Only 2 torsos have an ability. Bring it back once every Mythic torso has one.

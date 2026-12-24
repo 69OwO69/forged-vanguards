@@ -676,9 +676,69 @@ begin
   return r;
 end $$;
 
+-- WEEKLY TOURNAMENT: one row per player and week, the best run counts. Runs start and end here, so a score needs a real run behind it.
+create table if not exists public.tour_scores(wk int not null, uid uuid not null, score bigint not null default 0, kills int not null default 0, runs int not null default 0, at timestamptz not null default now(), paid boolean not null default false, primary key(wk,uid));
+create index if not exists tour_scores_top on public.tour_scores(wk, score desc, kills desc, at);
+alter table public.tour_scores enable row level security;
+revoke all on public.tour_scores from anon, authenticated;
+create or replace function public.fv_tour_wk() returns int language sql stable as $$ select floor((extract(epoch from now())/86400-4)/7)::int $$;
+create or replace function public.fv_tour_place(p_wk int, p_uid uuid) returns int language sql stable security definer set search_path=public as $$
+  select 1+count(*)::int from tour_scores o, tour_scores m where m.wk=p_wk and m.uid=p_uid and o.wk=p_wk and o.uid<>m.uid and o.score>0 and (o.score,o.kills)>(m.score,m.kills) $$;
+create or replace function public.tour_start() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); f eco_fights;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if exists(select 1 from sanctions where uid=me and ban_until>now()) then raise exception 'You are banned'; end if;
+  delete from eco_fights where uid=me and done is null; insert into eco_fights(uid,kind,m) values(me,'t',fv_tour_wk()) returning * into f;
+  return jsonb_build_object('id',f.id,'wk',f.m);
+end $$;
+create or replace function public.tour_end(p_id uuid, p_score numeric, p_kills int) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); f eco_fights; cap numeric;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  select * into f from eco_fights where id=p_id and uid=me and kind='t' and done is null for update; if not found then raise exception 'Battle not found'; end if;
+  update eco_fights set done=now(), kills=greatest(0,p_kills) where id=f.id;
+  if p_score is null or p_kills is null or p_score<0 or p_kills<0 or p_kills>500 then raise exception 'Bad score'; end if;
+  -- the most health all enemies up to this one can have together, and the fastest anybody can destroy them
+  select sum(3500*power(1.13,k)) into cap from generate_series(0,p_kills) k;
+  if p_score>cap or extract(epoch from now()-f.started)<p_kills*6 or f.started<now()-interval '12 hours' then raise exception 'Bad score'; end if;
+  if f.m=fv_tour_wk() then
+    insert into tour_scores(wk,uid,score,kills,runs) values(f.m,me,floor(p_score),p_kills,1)
+    on conflict(wk,uid) do update set runs=tour_scores.runs+1, at=case when (excluded.score,excluded.kills)>(tour_scores.score,tour_scores.kills) then now() else tour_scores.at end,
+      kills=case when (excluded.score,excluded.kills)>(tour_scores.score,tour_scores.kills) then excluded.kills else tour_scores.kills end, score=greatest(excluded.score,tour_scores.score);
+  end if;
+  return jsonb_build_object('place',case when f.m=fv_tour_wk() then fv_tour_place(f.m,me) end);
+end $$;
+-- the ranking of this week; the first look in a new week also pays the prizes of the last one you played
+create or replace function public.tour_top() returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); w int := fv_tour_wk(); r tour_scores; pl int; x jsonb; c jsonb; d jsonb; won jsonb;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  select * into r from tour_scores where uid=me and wk<w and not paid order by wk desc limit 1 for update;
+  if found then
+    update tour_scores set paid=true where uid=me and wk<w;
+    if r.kills>0 then
+      pl := fv_tour_place(r.wk,me); select data into c from eco_cfg where id=1;
+      select value into x from jsonb_array_elements(c->'tnr') where pl between (value->>0)::int and (value->>1)::int limit 1;
+      if x is not null then
+        if not fv_is_owner(me) then
+          perform fv_grant(me,(x->>4)::numeric,(x->>2)::numeric,jsonb_build_array(jsonb_build_array((x->>5)::int,(x->>6)::int)));
+          if (x->>3)::int>0 then select data into d from saves where user_id=me for update; d := e_add(d,(x->>3)::numeric,'ck','ss');
+            perform set_config('fv.eco','1',true); update saves set data=d where user_id=me; perform set_config('fv.eco','0',true); end if;
+        end if;
+        won := jsonb_build_object('wk',r.wk,'place',pl);
+      end if;
+    end if;
+  end if;
+  return jsonb_build_object('wk',w,'won',won,'n',(select count(*) from tour_scores where wk=w and score>0),
+    'me',(select jsonb_build_object('place',fv_tour_place(w,me),'score',score,'kills',kills) from tour_scores where wk=w and uid=me and score>0),
+    'top',(select coalesce(jsonb_agg(jsonb_build_object('place',q.p,'name',fv_uname(q.uid),'score',q.score,'kills',q.kills,'me',q.uid=me) order by q.p,q.at),'[]') from
+      (select uid,score,kills,at,rank() over(order by score desc,kills desc) p from tour_scores where wk=w and score>0 order by score desc,kills desc,at limit 50) q));
+end $$;
+
 do $$ declare f record; begin
-  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0')) loop
+  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place')) loop
     execute 'revoke execute on function '||f.s||' from public, anon, authenticated'; end loop;
-  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','pulse') loop
+  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','pulse','tour_start','tour_end','tour_top') loop
     execute 'revoke execute on function '||f.s||' from public, anon'; execute 'grant execute on function '||f.s||' to authenticated'; end loop;
 end $$;
