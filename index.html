@@ -1242,7 +1242,7 @@ body:has(#fz:not(.hide)) #gear{display:none!important}
 #cfm .kk{--h:64px;position:absolute;width:127px;height:64px;box-sizing:border-box;padding:0;border-style:solid;border-color:transparent;border-width:0 calc(var(--h)*62/130);border-image:var(--i_a_btn) 0 62 0 62 fill/0 calc(var(--h)*62/130) 0 calc(var(--h)*62/130) stretch;background:none;color:#fff;font:inherit;font-weight:900;font-size:34px;line-height:1;text-shadow:0 3px 0 #000;display:flex;align-items:center;justify-content:center;cursor:pointer}#cfm .kk:hover{filter:brightness(1.18)}#cfm .kk:active{transform:scale(.95)}
 #cfm .cp.sk{animation:kpsk .42s linear}#cfm.kp .ct.bad{color:#ff5a5a}
 @keyframes kpsk{0%,100%{transform:scale(var(--k,1)) translateX(0)}15%{transform:scale(var(--k,1)) translateX(-16px)}30%{transform:scale(var(--k,1)) translateX(14px)}45%{transform:scale(var(--k,1)) translateX(-11px)}60%{transform:scale(var(--k,1)) translateX(8px)}80%{transform:scale(var(--k,1)) translateX(-4px)}}
-#cfm.pay .ct{display:block;font-size:24px;line-height:1.3}#cfm.pay .ct b{display:block;font-weight:inherit;margin:6px 0 10px}
+#cfm.pay .cp{height:400px}#cfm.pay .cb{top:267px}#cfm.pay .ct{top:26px;height:235px;display:block;font-size:21px;line-height:1.25}#cfm .pyq{min-height:62px;margin-bottom:9px;display:flex;align-items:center;justify-content:center}#cfm .pyq .xoq small{font-size:12px;line-height:1.2;margin:2px 0 0}
 #cfm .pyt{display:flex;gap:12px;align-items:flex-start;text-align:left;font-size:16px;line-height:1.3;cursor:pointer}#cfm .pyt input{flex:none;width:26px;height:26px;margin:2px 0 0;accent-color:#ffa72a;cursor:pointer}
 #cfm .pyn{margin-top:9px;font-size:14px;line-height:1.3;color:#b9c4d2}#cfm .pyn.bad{color:#ff5a5a}#cfm.pay .cb.y.off{filter:grayscale(1) brightness(.55);pointer-events:none}
 #cfm .cb:hover{filter:brightness(1.3)}#cfm .cb:active{transform:scale(.95)}
@@ -5225,7 +5225,7 @@ function store(){head();binvN();if(!document.getElementById("shq"))$("store").in
   try{if(b.dataset.fkit!=null)evtCard("m",+b.dataset.fkit,e);else{const o=dailyPicks(dayId()).find(x=>x.t==+b.dataset.daily);if(o)evtCard(o.k,o.i,e)}_st=1}catch(x){}});
  document.addEventListener("click",()=>{if(_st){_st=0;try{evtHide()}catch(x){}}},true)}
 function shopGot(it,t,sh){if(!sh)return toast(it.n+" added to your collection");CBUSY=1;try{crateReveal({t,it,sh:true},()=>{CBUSY=0;toast("SHINY "+it.n+" added to your collection")})}catch(e){CBUSY=0;toast("SHINY "+it.n+" added to your collection")}}
-function askBuy(html,yes){const o=$("cfm"),k=Math.min(innerWidth*.9/461,innerHeight*.78/330,1.5);o.querySelector(".cp").style.setProperty("--k",k);$("cft").innerHTML=html;o.classList.remove("hide");const off=()=>{o.classList.add("hide");$("cfy").onclick=$("cfn").onclick=o.onclick=null};$("cfn").onclick=()=>{playBuf("click",.6);off()};$("cfy").onclick=()=>{playBuf("click",.6);off();yes()};o.onclick=e=>{if(e.target===o)off()}}
+function askBuy(html,yes){const o=$("cfm"),k=Math.min(innerWidth*.9/461,innerHeight*.78/(/id="pyc"/.test(html)?400:330),1.5);o.querySelector(".cp").style.setProperty("--k",k);$("cft").innerHTML=html;o.classList.remove("hide");const off=()=>{o.classList.add("hide");$("cfy").onclick=$("cfn").onclick=o.onclick=null};$("cfn").onclick=()=>{playBuf("click",.6);off()};$("cfy").onclick=()=>{playBuf("click",.6);off();yes()};o.onclick=e=>{if(e.target===o)off()}}
 let BXOK=0;
 /* ===== BLACK MARKET: Crossout-style player market (simulated players, order books, price history) ===== */
 const MKTAX=.2;
@@ -5401,10 +5401,10 @@ $("store").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b
   if(CBUSY)return;if(d.tab!=null){SHT=+d.tab;return store()}const tkn=()=>S.tk||0;
   if(d.ev!=null){const o=PERKS[d.ev];if(!o||!o.tk)return;if((S.pko||[]).includes(d.ev))return toast("You already own the "+o.n+". Wear it from the star slot in the Workshop.");return askBuy(`<div>Buy <i>${o.n}</i> for <i class="tk">${o.tk}</i> Tokens?</div>`,async()=>{if(tkn()<o.tk)return toast("Not enough tokens.");const er=ecoNet()?await eco("perk",{k:d.ev}):{legacy:1};if(!er)return;if(er.legacy){S.tk-=o.tk;msAdd("tk",o.tk);S.pko.push(d.ev)}save();head();playBuf("equip",.5);store();toast(o.n+" bought. Wear it from the star slot in the Workshop.")})}
   if(d.xo!=null){const o=XOF[+d.xo];if(!o||Date.now()>=XOEND)return store();S.xof=S.xof||[];if(S.xof.includes(o.id))return toast("You already have this offer.");
-   return askBuy(`<div class="xoq">Buy the <i>${o.n}</i> for <i>${o.m}</i>?<small>${xoList(o).join(" · ")}</small></div>`,()=>toast("Coming soon"))}
-  if(d.pk!=null&&d.pk[0]=="u"){const o=PKU[+d.pk.slice(1)];return askBuy(`<div>Buy the <i>${o.n} Bundle</i> (${o.k} Ultra Power Kits + ${o.cr.toLocaleString()} Credits) for <i>${o.p}</i>?</div>`,()=>toast("Coming soon"))}
-  if(d.pk!=null&&d.pk[0]=="m"){const o=PREM[+d.pk.slice(1)];if(!o||!o.m)return;if((S.prem||0)>Date.now())return toast("Premium is already active ("+prLeft()+" left). You can buy more when it runs out.");return askBuy(`<div>Buy <i>Premium Account (${o.n})</i> for <i>${o.m}</i>?</div>`,()=>toast("Coming soon"))}
-  if(d.pk!=null){const o=d.pk[0]=="p"?PKP[+d.pk.slice(1)]:d.pk[0]=="c"?PKC:PKB[+d.pk.slice(1)],nm=d.pk[0]=="p"?`<i class="tk">${o.t.toLocaleString()}</i> Tokens`:d.pk[0]=="c"?`the <i>${o.n}</i> (5 Shiny Stars + ${o.cr.toLocaleString()} Credits)`:`<i>${o.n}</i>`;if(PAY.can(d.pk))return PAY.ask(d.pk,nm,o.p);return askBuy(`<div>Buy ${nm} for <i>${o.p}</i>?</div>`,()=>toast("Coming soon"))}
+   return PAY.buy("x"+d.xo,`<div class="xoq">Buy the <i>${o.n}</i> for <i>${o.m}</i>?<small>${xoList(o).join(" · ")}</small></div>`)}
+  if(d.pk!=null&&d.pk[0]=="u"){const o=PKU[+d.pk.slice(1)];return PAY.buy(d.pk,`<div>Buy the <i>${o.n} Bundle</i> (${o.k} Ultra Power Kits + ${o.cr.toLocaleString()} Credits) for <i>${o.p}</i>?</div>`)}
+  if(d.pk!=null&&d.pk[0]=="m"){const o=PREM[+d.pk.slice(1)];if(!o||!o.m)return;if((S.prem||0)>Date.now())return toast("Premium is already active ("+prLeft()+" left). You can buy more when it runs out.");return PAY.buy(d.pk,`<div>Buy <i>Premium Account (${o.n})</i> for <i>${o.m}</i>?</div>`)}
+  if(d.pk!=null){const o=d.pk[0]=="p"?PKP[+d.pk.slice(1)]:d.pk[0]=="c"?PKC:PKB[+d.pk.slice(1)],nm=d.pk[0]=="p"?`<i class="tk">${o.t.toLocaleString()}</i> Tokens`:d.pk[0]=="c"?`the <i>${o.n}</i> (5 Shiny Stars + ${o.cr.toLocaleString()} Credits)`:`<i>${o.n}</i>`;return PAY.buy(d.pk,`<div>Buy ${nm} for <i>${o.p}</i>?</div>`)}
   if(d.boost!=null){const o=BOOST[+d.boost];if(tkn()<o.p)return toast("Not enough tokens.");return askBuy(`<div>Do you want to buy <i>${o.sm.toLocaleString()}</i> Credits for <i class="tk">${o.p}</i> Tokens?</div>`,async()=>{if(tkn()<o.p)return toast("Not enough tokens.");const er=ecoNet()?await eco("boost",{i:+d.boost}):{legacy:1};if(!er)return;if(er.legacy){S.tk-=o.p;msAdd("tk",o.p);S.cr+=o.sm}head();playBuf("equip",.5);toast("+"+o.sm.toLocaleString()+" SM")})}
   if(d.prem!=null){const o=PREM[+d.prem];if((S.prem||0)>Date.now())return toast("Premium is already active ("+prLeft()+" left). You can buy more when it runs out.");if(tkn()<o.p)return toast("Not enough tokens.");return askBuy(`<div>Do you want to buy <i>${o.n}</i> of Premium for <i class="tk">${o.p}</i> Tokens?</div>`,async()=>{if(tkn()<o.p)return toast("Not enough tokens.");const er=ecoNet()?await eco("prem",{i:+d.prem}):{legacy:1};if(!er)return;if(er.legacy){S.premI=o.i;S.tk-=o.p;msAdd("tk",o.p);S.prem=Math.max(Date.now(),S.prem||0)+o.h*36e5}head();playBuf("equip",.5);toast("Premium active: 2x XP and 2x credits for "+o.n.toLowerCase())})}
   if(d.ckit!=null){const c=CKA(d.ckit);if(!c)return;return askBuy(`<div>Do you want to buy <i>${c.n}</i>${c.rm?"":" colour kit"} for <i${c.cr?"":' class="tk"'}>${c.cr?c.cr.toLocaleString():(c.tk||1)}</i> ${c.cr?"Credits":"Tokens"}?</div>`,async()=>{if(c.cr?S.cr<c.cr:tkn()<(c.tk||1))return toast(c.cr?"Not enough credits.":"Not enough tokens.");const er=ecoNet()?await eco("ckit",{id:c.id}):{legacy:1};if(!er)return;if(er.legacy){if(c.cr){S.cr-=c.cr;msAdd("cr",c.cr)}else{S.tk-=c.tk||1;msAdd("tk",c.tk||1)}S.ck[c.id]=(S.ck[c.id]||0)+1}save();head();playBuf("equip",.5);store();toast(c.n+" added. Use it from the Kits tab of the upgrade screen.")})}
@@ -7881,7 +7881,7 @@ function rwOpen(m){rwCss();if(!document.getElementById("rwx")){document.body.ins
   if(d.bpp!=null){const t=+d.bpp,s=bpS();if(!s.paid)return toast("Unlock the Premium Pass to claim this.");if(t>bpTier()||s.cp[t])return;return(async()=>{const er=ecoNet()?await eco("pass",{t,paid:true}):{legacy:1};if(!er)return;if(er.legacy){s.cp[t]=1;rwGive(bpPaid(t))}playBuf("equip",.5);toast("+"+rwTx(bpPaid(t)));rwDraw()})()}
   if(d.lvall)return(async()=>{const er=ecoNet()?await eco("road",{}):{legacy:1};if(!er)return;const c=lvcS(),L=plv();let n=er.n||0;if(er.legacy)for(let l=1;l<=Math.min(L,100);l++)if(!c[l]){c[l]=1;rwGive(lvRw(l));n++}if(n){playBuf("equip",.5);toast(n+" rewards claimed")}const sl=x.querySelector(".lzw");window.RWKEEP=sl?sl.scrollLeft:null;rwDraw()})();
   if(d.lvr!=null){const l=+d.lvr,c=lvcS();if(l>plv()||c[l])return;return(async()=>{const er=ecoNet()?await eco("road",{l}):{legacy:1};if(!er)return;if(er.legacy){c[l]=1;rwGive(lvRw(l))}playBuf("equip",.5);toast("+"+rwTx(lvRw(l)));const sl=x.querySelector(".lzw");window.RWKEEP=sl?sl.scrollLeft:null;rwDraw()})()}
-  if(d.bpbuy=="m"){if(bpS().paid)return;return askBuy(`<div>Unlock the <i>Premium Pass</i> for <i>${BPP.m}</i>?</div>`,()=>toast("Coming soon"))}};document.addEventListener("keydown",e=>{const x=document.getElementById("rwx");if(e.key=="Escape"&&x&&!x.hidden)x.hidden=true})}
+  if(d.bpbuy=="m"){if(bpS().paid)return;return PAY.buy("bp",`<div>Unlock the <i>Premium Pass</i> for <i>${BPP.m}</i>?</div>`)}};document.addEventListener("keydown",e=>{const x=document.getElementById("rwx");if(e.key=="Escape"&&x&&!x.hidden)x.hidden=true})}
  const x=document.getElementById("rwx");x.dataset.m=m;x.classList.toggle("lv",m=="lv");x.classList.toggle("bp",m=="bp");window.RWKEEP=null;x.hidden=false;rwDraw();{const n=x.querySelector(".lzn.now,.pc.now"),w=x.querySelector(".lzw");if(n&&w)w.scrollLeft=Math.max(0,n.offsetLeft-w.clientWidth/2)}}
 setInterval(()=>{const e=document.getElementById("bplt");if(e&&e.offsetParent)e.textContent=leftT(bpEnd()-Date.now())},1000);
 function rwDraw(){const x=document.getElementById("rwx");if(!x)return;const m=x.dataset.m;
@@ -10912,36 +10912,47 @@ function eco(op,p,o={}){ecoPend++;const run=async()=>{for(let t=0;;t++){try{retu
   const r=ecoQ.then(run).finally(()=>{ecoPend--;if(!ecoPend&&ecoFull&&ECOK)ecoSoon()});ecoQ=r.catch(()=>{});return r}
 function ecoSoon(){clearTimeout(ecoT);ecoT=setTimeout(()=>{if(ecoNet())eco("sync",{},{quiet:1})},400)}
 const ecoFullSync=()=>{ecoFull=1;return eco("sync",{},{quiet:1})};
-/* ===== REAL MONEY (Tebex) =====
-   m: "off" = every button says "Coming soon", "test" = only the accounts in who can buy (test payments), "live" = everybody.
-   tok = the store's public token, id = shop card -> Tebex package number. Both are public. No secret key ever belongs in here: the webhook secret is in Supabase.
-   The game never adds tokens itself: Tebex tells the server (supabase/functions/tebex -> pay_hook), the game only asks if they have arrived. */
-const PAY={m:"off",tok:"",who:["ANJU_DEV"],id:{p0:0,p1:0,p2:0,p3:0,p4:0},H:"https://headless.tebex.io/api/",JS:"https://js.tebex.io/v/1.js",n:0,
- cfg(){const i={};for(const k in this.id)if(this.id[k])i[this.id[k]]=[k,PKP[+k.slice(1)].t];return{m:this.m,t:this.who,i}},
- can(k){if(this.m=="off"||!this.tok||!this.id[k]||!ecoNet())return false;return this.m=="live"||this.who.includes(String((sbSess()||{}).n||"").toUpperCase())},
+/* ===== REAL MONEY (PayNow) =====
+   m: "off" = every button says "Coming soon", "test" = only the accounts in who (test payments), "live" = everybody.
+   Items: p = tokens, b = bundles, u = power kits, c = Shiny Crate, x = Christmas, m = Premium, bp = Battle Pass. Names, prices and contents come from the shop's own tables;
+   the edge function "pay" makes the products at PayNow from them by itself, so a new offer needs nothing there. No secret key ever belongs in here.
+   The game never adds anything itself: PayNow tells the server, the game only asks if it has arrived. */
+const PAY={m:"test",who:["ANJU_DEV"],JS:"https://cdn.paynow.gg/paynow-js/bundle.js",n:0,
+ list(){const I={},N=n=>n.toLocaleString("en-US"),bi=n=>BOX.findIndex(b=>b.n==n),add=(k,n,m,g,d,x)=>{I[k]=Object.assign({n,c:Math.round(parseFloat(m.replace(/[^\d.]/g,""))*100),d:d+" for your Forged Vanguards account. Added automatically right after payment.",g},x||{})},
+   bx=l=>l.map(([i,n])=>n+" x "+BOX[i].n).join(", ");
+  PKP.forEach((o,i)=>add("p"+i,N(o.t)+" Tokens",o.p,{tk:o.t},N(o.t)+" Tokens"));
+  PKB.forEach((o,i)=>{const l=o.bx.map(([n,q])=>[bi(n),q]);add("b"+i,o.n,o.p,{tk:o.tk,cr:o.cr,bx:l},N(o.tk)+" Tokens, "+N(o.cr)+" Credits, "+bx(l))});
+  PKU.forEach((o,i)=>add("u"+i,o.n+" Bundle",o.p,{cr:o.cr,kt:o.k},o.k+" Ultra Power Kits, "+N(o.cr)+" Credits"));
+  ["$34.99","$49.99"].forEach((m,i)=>add("c"+i,PKC.n+(i?"":" (Christmas price)"),m,{cr:PKC.cr,ss:PKC.sc},PKC.sc+" Shiny Stars, "+N(PKC.cr)+" Credits",i?{f:XOEND}:{u:XOEND}));
+  XOF.forEach((o,i)=>add("x"+i,o.n,o.m,{tk:o.tk,cr:o.cr,bx:o.bx,ss:o.ss||0,kt:o.kt||0,h:o.h||0,o:o.id},[N(o.tk)+" Tokens",N(o.cr)+" Credits",bx(o.bx),...(o.ss?[o.ss+" Shiny Stars"]:[]),o.kt+" Ultra Power Kits"].join(", "),{u:XOEND}));
+  PREM.forEach((o,i)=>{if(o.m)add("m"+i,"Premium Account ("+o.n+")",o.m,{h:o.h,pi:o.i},"Premium Account, "+o.n)});
+  add("bp","Battle Pass: Premium Pass",BPP.m,{bp:1},"The Premium Pass of the current season");return I},
+ cfg(){return{m:this.m,t:this.who,bk:{ss:1000,kt:35},i:this.list()}},   /* bk = tokens for a Shiny Star / Ultra Power Kit that was already used when a purchase is refunded */
+ key:k=>k[0]=="c"?(Date.now()<XOEND?"c0":"c1"):k,
+ can(){if(this.m=="off"||!ecoNet())return false;return this.m=="live"||this.who.includes(String((sbSess()||{}).n||"").toUpperCase())},
+ /* every buy button ends here. html = the question it always asked */
+ buy(k,html){return this.can()?this.ask(this.key(k),html):askBuy(html,()=>toast("Coming soon"))},
  app:()=>/Electron|; wv\)/.test(navigator.userAgent),
- js(){return this._j=this._j||new Promise(ok=>{const e=document.createElement("script");e.src=this.JS;e.onload=()=>ok(!!window.Tebex);e.onerror=()=>{this._j=null;ok(false)};document.head.appendChild(e)})},
- async http(u,b){const r=await fetch(this.H+u,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(b)});if(!r.ok)throw{msg:"The payment page can't be reached. Try again."};return(await r.json()).data},
- async rpc(f,a){const v=await sbTok();if(!v)throw{msg:"Sign in first."};const r=await fetch(SUPA.u+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:SUPA.k,Authorization:"Bearer "+v.a,"Content-Type":"application/json"},body:JSON.stringify(a)}),j=await r.json().catch(()=>null);if(!r.ok)throw{msg:r.status==404?"Coming soon":(j&&j.message)||"Server error"};return j},
- /* an order on our server, then a basket at Tebex that carries the order's number */
- async make(k){const o=await this.rpc("pay_start",{p_i:k}),u=location.origin+location.pathname;
-  let b=await this.http("accounts/"+this.tok+"/baskets",{complete_url:u,cancel_url:u,complete_auto_redirect:true,custom:{o}});
-  b=await this.http("baskets/"+b.ident+"/packages",{package_id:String(this.id[k]),quantity:1});return{o,id:b.ident,url:b.links&&b.links.checkout||"https://pay.tebex.io/"+b.ident}},
- ask(k,nm,price){if(this.app())return toast("Tokens can be bought in your browser, on the game's website. They show up here too.");
+ js(){return this._j=this._j||new Promise(ok=>{const e=document.createElement("script");e.src=this.JS;e.onload=()=>ok(!!window.PayNow);e.onerror=()=>{this._j=null;ok(false)};document.head.appendChild(e)})},
+ async srv(b){const v=await sbTok();if(!v)throw{msg:"Sign in first."};let r;try{r=await fetch(SUPA.u+"/functions/v1/pay",{method:"POST",headers:{apikey:SUPA.k,Authorization:"Bearer "+v.a,"Content-Type":"application/json"},body:JSON.stringify(b)})}catch(e){throw{msg:"No connection. Try again."}}
+  const j=await r.json().catch(()=>null);if(!r.ok)throw{msg:r.status==404?"Coming soon":(j&&j.msg)||"The payment page can't be reached. Try again."};return j},
+ ask(k,html){if(this.app())return toast("Real money purchases work in your browser, on the game's website. They show up here too.");
   const n=++this.n,q=$("cfm"),y=$("cfy");let bk=null;
-  askBuy(`<b>Buy ${nm} for <i>${price}</i></b><label class="pyt"><input type="checkbox" id="pyc"><span>Give me my tokens right away. I understand I can't cancel just because I changed my mind.</span></label><div class="pyn" id="pyn">Tax may be added. Under 18? Ask a parent first.</div>`,()=>{if(bk)this.go(bk)});
+  askBuy(`<div class="pyq">${html}</div><label class="pyt"><input type="checkbox" id="pyc"><span>Give me this right away. I understand I can't cancel just because I changed my mind.</span></label><div class="pyn" id="pyn">Tax may be added. Under 18? Ask a parent first.</div>`,()=>{if(bk)this.go(bk)});
   q.classList.add("pay");y.classList.add("off");const end=new MutationObserver(()=>{if(q.classList.contains("hide")){q.classList.remove("pay");y.classList.remove("off");end.disconnect()}});end.observe(q,{attributes:true,attributeFilter:["class"]});
   const c=$("pyc"),t=$("pyn"),sync=()=>y.classList.toggle("off",!(bk&&c.checked));let run=0;
   /* the payment page is made ready first, so the last click can open it at once (browsers block late pop-ups) */
   c.onchange=async()=>{sync();if(!c.checked||bk||run)return;run=1;t.className="pyn";t.textContent="Getting the payment page ready...";
-   try{const[b]=await Promise.all([this.make(k),this.js()]);if(n!==this.n||!t.isConnected)return;bk=b;t.textContent="Ready. Tax may be added. Under 18? Ask a parent first."}
+   try{const[b]=await Promise.all([this.srv({op:"buy",i:k,back:location.origin+location.pathname}),this.js()]);if(n!==this.n||!t.isConnected)return;bk=b;t.textContent="Ready. Tax may be added. Under 18? Ask a parent first."}
    catch(e){if(n!==this.n||!t.isConnected)return;t.className="pyn bad";t.textContent=e&&e.msg||"No connection. Try again.";c.checked=false}run=0;sync()}},
  go(b){const w=()=>{const x=window.open(b.url,"_blank");if(!x)toast("Your browser blocked the payment page. Allow pop-ups and try again.")};
-  try{if(!window.Tebex)w();else{Tebex.checkout.init({ident:b.id,theme:"dark",closeOnPaymentComplete:true});Tebex.checkout.launch()}}catch(e){w()}
+  if(!window.PayNow||innerWidth<800)w();else try{const C=window.PayNow.checkout;if(!this._o){this._o=1;C.on("completed",()=>setTimeout(()=>{try{C.close()}catch(e){}},2500))}C.open({token:b.token,theme:"dark",disableRedirect:true})}catch(e){w()}
   this.wait(b.o)},
  /* asks for 20 minutes, only while the game is on the screen */
- async wait(o){const t0=Date.now();while(Date.now()-t0<12e5){await new Promise(r=>setTimeout(r,document.hidden?6000:3000));if(document.hidden)continue;
-   try{const r=await this.rpc("pay_state",{p_id:o});if(r&&r.done){await ecoFullSync();try{if(!$("store").classList.contains("hide"))store()}catch(e){}toast(Number(r.tk).toLocaleString()+" Tokens added. Thank you!");return true}}catch(e){}}return false}};
+ async wait(o){const t0=Date.now();while(Date.now()-t0<12e5){await new Promise(r=>setTimeout(r,3000));if(document.hidden)continue;
+   try{const r=await sbRpc("pay_state",{p_id:o});if(r&&r.done){await ecoFullSync();try{if(!$("store").classList.contains("hide"))store()}catch(e){}try{const x=$("rwx");if(x&&!x.hidden)rwDraw()}catch(e){}toast("Your purchase has arrived. Thank you!");return true}}catch(e){}}return false}};
+/* the owner and the test accounts keep the products at PayNow up to date: once for every new price list */
+setTimeout(async()=>{try{if(PAY.m=="off"||!mkNet0()||!(sbIsOwner()||PAY.can()))return;const h=JSON.stringify(PAY.list()).length+":"+ecoCfg().h;if(localStorage.getItem("fv_paysync")===h)return;if(await sbRpc("eco_ver")!==ecoCfg().h)return;await PAY.srv({op:"setup"});localStorage.setItem("fv_paysync",h)}catch(e){}},25000);
 /* the numbers the server works with, taken from the game's own tables */
 function ecoCfg(){const T_=(k,i)=>{const it=K[k][i];return it?[tier(it.cost||0),(canSh(k,i)?1:0)|(it.cost==0?2:0)|(it.kit?4:0)|(cskin(k,i)?8:0)|(it.drone?16:0)|(it.gone?32:0)|(it.secret?64:0),it.pow||0,it.up!=null?it.up:.3]:[0,32,0,0]};
   const it={};for(const k in K)it[k]=K[k].map((_,i)=>T_(k,i));

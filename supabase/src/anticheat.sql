@@ -802,62 +802,107 @@ begin
       (select uid,score,kills,at,case when own then null else row_number() over(partition by own order by score desc,kills desc,at,uid) end p from (select t.*,fv_is_owner(uid) own from tour_scores t where wk=w and score>0) z order by score desc,kills desc,at limit 50) q));
 end $$;
 
--- REAL MONEY (Tebex). The game asks for an order, Tebex takes the money, the edge function "tebex" checks the signature and calls pay_hook.
--- What a package is worth comes from eco_cfg (pay: m = off/test/live, t = who may buy in test mode, i = package id -> [shop card, tokens]). Nothing about the buyer is stored.
-create table if not exists public.pay_orders(id uuid primary key default gen_random_uuid(), uid uuid not null, item text not null, at timestamptz not null default now(), txn text, tk bigint, done timestamptz);
+-- REAL MONEY (PayNow). The game asks the edge function "pay" for a purchase, the function makes an order here (pay_start), then a checkout at PayNow. When PayNow says it is paid
+-- (signed message), pay_hook hands the things over, once. What an item is and costs comes from eco_cfg "pay": m = off/test/live, t = who may buy in test mode,
+-- i = item -> {n name, c cents, g what it gives, u until, f from, o once per player}. No names, emails or addresses of buyers are stored.
+create table if not exists public.pay_orders(id uuid primary key default gen_random_uuid(), uid uuid not null, item text not null, at timestamptz not null default now(), chk text unique, done timestamptz);
 create index if not exists pay_orders_u on public.pay_orders(uid, at desc);
-create table if not exists public.pay_log(txn text primary key, ord uuid, uid uuid, tk bigint not null default 0, amount numeric, cur text, method text, state text not null default 'new', at timestamptz not null default now(), back timestamptz);
-alter table public.pay_orders enable row level security; alter table public.pay_log enable row level security;
-revoke all on public.pay_orders, public.pay_log from anon, authenticated;
-create or replace function public.fv_pay_ok(c jsonb, p_uid uuid) returns boolean language sql stable security definer set search_path=public as $$
-  select coalesce(c->'pay'->>'m'='live' or (c->'pay'->>'m'='test' and c->'pay'->'t' ? fv_uname(p_uid)),false) $$;
-create or replace function public.pay_start(p_i text) returns uuid language plpgsql security definer set search_path=public as $$
-declare me uuid := auth.uid(); c jsonb; r uuid;
+create table if not exists public.pay_log(oid text primary key, ord uuid, uid uuid, item text, g jsonb, n int not null default 0, sub numeric, total numeric, cur text, state text not null default 'new', refunded numeric not null default 0, at timestamptz not null default now(), back timestamptz);
+create table if not exists public.pay_products(item text primary key, pid text not null, price int not null, name text not null);
+create table if not exists public.pay_hooks(ev text primary key, hid text not null, url text not null, secret text not null);
+create table if not exists public.pay_customers(uid uuid primary key, cid text not null);
+do $$ declare t text; begin foreach t in array array['pay_orders','pay_log','pay_products','pay_hooks','pay_customers'] loop
+  execute 'alter table public.'||t||' enable row level security'; execute 'revoke all on public.'||t||' from anon, authenticated'; end loop; end $$;
+create or replace function public.fv_pay_test(c jsonb, p_uid uuid) returns boolean language sql stable security definer set search_path=public as $$ select coalesce(c->'pay'->'t' ? fv_uname(p_uid),false) $$;
+-- hands over (s = 1) or takes back (s = -1). Taking back: tokens and credits may go below zero (owner), used-up boxes, kits and stars are paid back with what they cost
+create or replace function public.e_buy(c jsonb, d jsonb, g jsonb, s int) returns jsonb language plpgsql as $$
+declare x jsonb; n numeric; h numeric; k text; u bigint; j int; b jsonb;
 begin
-  if me is null then raise exception 'not signed in'; end if;
-  if fv_is_owner(me) then raise exception 'The owner account can''t buy tokens'; end if;
+  d := e_add(e_add(d,s*e_num(g,'tk'),'tk'),s*e_num(g,'cr'),'cr');
+  for x in select value from jsonb_array_elements(coalesce(g->'bx','[]')) loop n := (x->>1)::numeric; h := case when s>0 then n else least(n,e_num(d,'bi',x->>0)) end;
+    d := e_add(d,s*h,'bi',x->>0); b := c->'box'->(x->>0)::int; if h<n then d := e_add(d,-(n-h)*e_num(b,'p'),case when e_num(b,'t')>0 then 'tk' else 'cr' end); end if; end loop;
+  n := e_num(g,'ss'); if n>0 then h := case when s>0 then n else least(n,e_num(d,'ck','ss')) end; d := e_add(d,s*h,'ck','ss'); d := e_add(d,-(n-h)*e_num(c,'pay','bk','ss'),'tk'); end if;
+  n := e_num(g,'kt'); k := c->>'ukit';
+  if n>0 and s>0 then for j in 1..n::int loop d := e_give(d,'m',k::int,false); end loop;
+  elsif n>0 then h := 0; for u in select (value->>'u')::bigint from jsonb_array_elements(coalesce(d->'xs'->'m'->k,'[]')) limit n::int loop d := e_rm(d,'m',k::int,u); h := h+1; end loop; d := e_add(d,-(n-h)*e_num(c,'pay','bk','kt'),'tk'); end if;
+  if e_num(g,'h')>0 then d := e_set(d,'{prem}',to_jsonb(greatest(case when s>0 then e_ms() else 0 end,e_num(d,'prem'))+s*e_num(g,'h')*3600000)); if s>0 and g ? 'pi' then d := e_set(d,'{premI}',g->'pi'); end if; end if;
+  if e_num(g,'bp')>0 then d := e_set(d,'{bp,paid}',to_jsonb(greatest(s,0))); end if;
+  if g ? 'o' then d := e_set(d,'{xof}',(case when jsonb_typeof(d->'xof')='array' then d->'xof' else '[]' end - (g->>'o'))||case when s>0 then jsonb_build_array(g->>'o') else '[]' end); end if;
+  return d;
+end $$;
+create or replace function public.pay_start(p_i text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare me uuid := auth.uid(); c jsonb; d jsonb; x jsonb; r uuid; ts boolean;
+begin
+  if me is null then raise exception 'Sign in first.'; end if;
+  if fv_is_owner(me) then raise exception 'The owner account can''t buy with real money'; end if;
   if exists(select 1 from sanctions where uid=me and ban_until>now()) then raise exception 'You are banned'; end if;
-  select data into c from eco_cfg where id=1; if not fv_pay_ok(c,me) then raise exception 'Coming soon'; end if;
-  if not exists(select 1 from jsonb_each(c->'pay'->'i') where value->>0=p_i) then raise exception 'Not for sale'; end if;
-  if not exists(select 1 from saves where user_id=me) then raise exception 'Save not ready, try again'; end if;
+  select data into c from eco_cfg where id=1; ts := fv_pay_test(c,me);
+  if coalesce(c->'pay'->>'m','off') not in ('test','live') or (c->'pay'->>'m'='test' and not ts) then raise exception 'Coming soon'; end if;
+  x := c->'pay'->'i'->p_i; if x is null then raise exception 'Not for sale'; end if;
+  if (x ? 'u' and e_ms()>=e_num(x,'u')) or (x ? 'f' and e_ms()<e_num(x,'f')) then raise exception 'This offer has ended'; end if;
+  select data into d from saves where user_id=me; if d is null then raise exception 'Save not ready, try again'; end if; d := e_sync(c,d);
+  if x->'g' ? 'o' and jsonb_typeof(d->'xof')='array' and d->'xof' ? (x->'g'->>'o') then raise exception 'You already have this offer'; end if;
+  if e_num(x,'g','bp')>0 and e_num(d,'bp','paid')>0 then raise exception 'You already have the Premium Pass'; end if;
+  if e_num(x,'g','h')>0 and not x->'g' ? 'tk' and e_num(d,'prem')>e_ms() then raise exception 'Premium is already active'; end if;
   if (select count(*) from pay_orders where uid=me and at>now()-interval '1 hour')>=30 then raise exception 'Too many tries. Wait a bit.'; end if;
-  insert into pay_orders(uid,item) values(me,p_i) returning id into r; return r;
+  insert into pay_orders(uid,item) values(me,p_i) returning id into r;
+  return jsonb_build_object('o',r,'test',ts);
 end $$;
 create or replace function public.pay_state(p_id uuid) returns jsonb language sql stable security definer set search_path=public as $$
-  select jsonb_build_object('done',done is not null,'tk',coalesce(tk,0)) from pay_orders where id=p_id and uid=auth.uid() $$;
-create or replace function public.pay_hook(p jsonb) returns text language plpgsql security definer set search_path=public as $$
-declare c jsonb; l pay_log; o pay_orders; x jsonb; v jsonb; n numeric := 0; q int; d jsonb; t text := p->>'txn'; ok boolean := true;
+  select jsonb_build_object('done',done is not null) from pay_orders where id=p_id and uid=auth.uid() $$;
+-- may this player start the set-up of the products? (the owner and the test accounts)
+create or replace function public.pay_admin() returns boolean language sql stable security definer set search_path=public as $$
+  select coalesce(fv_is_owner(auth.uid()) or fv_pay_test((select data from eco_cfg where id=1),auth.uid()),false) $$;
+-- everything the edge function keeps here. Only the function itself can call it
+create or replace function public.pay_srv(p_op text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path=public as $$
+declare c jsonb; o pay_orders;
 begin
-  if coalesce(t,'')='' then raise exception 'no transaction'; end if;
-  insert into pay_log(txn) values(t) on conflict do nothing; select * into l from pay_log where txn=t for update;
-  if p->>'type'='payment.completed' then
-    if l.state not in ('new','unknown package') then return 'already '||l.state; end if;   -- Tebex may send the same message again
-    select data into c from eco_cfg where id=1;
-    if (p->>'order') ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then select * into o from pay_orders where id=(p->>'order')::uuid; end if;
-    for x in select value from jsonb_array_elements(coalesce(p->'items','[]')) loop v := c->'pay'->'i'->(x->>'id'); q := greatest(1,least(100,coalesce((x->>'n')::int,1)));
-      if v is null then ok := false; else n := n+(v->>1)::numeric*q; end if; end loop;
-    update pay_log set ord=o.id, uid=o.uid, amount=(p->>'amount')::numeric, cur=p->>'cur', method=p->>'method', state=case
-      when o.id is null then 'no order' when not ok or n<=0 then 'unknown package' when coalesce((p->>'status')::int,1)<>1 then 'not paid'
-      -- test payments always succeed: they only count for the test accounts
-      when p->>'method' ~* 'test' and not coalesce(c->'pay'->'t' ? fv_uname(o.uid),false) then 'test refused' else 'paid' end where txn=t returning * into l;
-    if l.state<>'paid' then return l.state; end if;
-    perform fv_grant(o.uid,0,n);
-    update pay_log set tk=n where txn=t; update pay_orders set txn=t, tk=n, done=now() where id=o.id;
-    return 'paid '||n;
-  elsif p->>'type' in ('payment.refunded','payment.dispute.lost') then
-    if l.back is not null then return 'already back'; end if;
-    -- the tokens go back too, below zero if they are spent already (owner)
-    if l.state='paid' and l.tk>0 then select data into d from saves where user_id=l.uid for update;
-      if d is not null then perform set_config('fv.eco','1',true); update saves set data=e_add(d,-l.tk,'tk') where user_id=l.uid; perform set_config('fv.eco','0',true); end if; end if;
-    update pay_log set back=now(), state=case when p->>'type'='payment.refunded' then 'refunded' else 'chargeback' end where txn=t; return 'taken back '||l.tk;
-  end if;
-  return 'skipped';
+  if p_op='cfg' then select data->'pay' into c from eco_cfg where id=1;
+    return jsonb_build_object('pay',c,'prod',(select coalesce(jsonb_object_agg(item,jsonb_build_object('pid',pid,'price',price,'name',name)),'{}') from pay_products),
+      'hook',(select coalesce(jsonb_object_agg(ev,jsonb_build_object('id',hid,'url',url,'secret',secret)),'{}') from pay_hooks));
+  elsif p_op='prod' then insert into pay_products values(p->>'item',p->>'pid',(p->>'price')::int,p->>'name') on conflict(item) do update set pid=excluded.pid,price=excluded.price,name=excluded.name;
+  elsif p_op='hook' then insert into pay_hooks values(p->>'ev',p->>'id',p->>'url',p->>'secret') on conflict(ev) do update set hid=excluded.hid,url=excluded.url,secret=excluded.secret;
+  elsif p_op='order' then select * into o from pay_orders where id=(p->>'o')::uuid; if not found then raise exception 'no order'; end if;
+    return jsonb_build_object('item',o.item,'uid',o.uid,'name',fv_uname(o.uid),'cid',(select cid from pay_customers where uid=o.uid),'item_cfg',(select data->'pay'->'i'->o.item from eco_cfg where id=1));
+  elsif p_op='cust' then insert into pay_customers values((p->>'uid')::uuid,p->>'cid') on conflict(uid) do update set cid=excluded.cid;
+  elsif p_op='chk' then update pay_orders set chk=p->>'chk' where id=(p->>'o')::uuid;
+  else raise exception 'unknown'; end if;
+  return '{}';
+end $$;
+create or replace function public.pay_hook(p jsonb) returns text language plpgsql security definer set search_path=public as $$
+declare c jsonb; l pay_log; o pay_orders; d jsonb; t text := p->>'oid'; ev text := p->>'ev'; q int; pr text; give boolean := false; take boolean := false;
+begin
+  if coalesce(t,'')='' then raise exception 'no order id'; end if;
+  insert into pay_log(oid) values(t) on conflict do nothing; select * into l from pay_log where oid=t for update;
+  select data into c from eco_cfg where id=1;
+  if ev='ON_ORDER_COMPLETED' then
+    if l.state<>'new' then return 'already '||l.state; end if;   -- the same message can come again
+    select * into o from pay_orders where chk=p->>'chk';
+    if o.id is null then update pay_log set state='no order', total=(p->>'total')::numeric, cur=p->>'cur' where oid=t; return 'no order'; end if;
+    select pid into pr from pay_products where item=o.item; select sum((value->>'q')::int) into q from jsonb_array_elements(p->'lines') where value->>'pid'=pr;
+    if coalesce(q,0)<1 or c->'pay'->'i'->o.item is null then raise exception 'unknown product'; end if;   -- PayNow tries again later, by then the list is up to date
+    if c->'pay'->'i'->o.item->'g' ? 'o' or e_num(c,'pay','i',o.item,'g','bp')>0 then q := 1; end if; q := least(q,100);   -- (least and greatest skip nulls, so only after the check)
+    update pay_log set ord=o.id, uid=o.uid, item=o.item, g=c->'pay'->'i'->o.item->'g', n=q, sub=(p->>'sub')::numeric, total=(p->>'total')::numeric, cur=p->>'cur' where oid=t returning * into l;
+    give := l.back is null;
+  elsif ev='ON_REFUND' then update pay_log set refunded=refunded+(p->>'amount')::numeric where oid=t returning * into l;
+    if l.state='new' then raise exception 'refund before order'; end if;
+    take := l.state='paid' and l.refunded>=l.sub*0.95;   -- a part refund from the dashboard takes nothing back
+  elsif ev='ON_CHARGEBACK' then if l.state='new' then raise exception 'chargeback before order'; end if; take := l.state='paid';
+  elsif ev='ON_CHARGEBACK_CLOSED' then give := l.state='chargeback' and p->>'cb' ~* 'won';
+  else return 'skipped'; end if;
+  if not give and not take then return 'nothing to do ('||l.state||')'; end if;
+  select data into d from saves where user_id=l.uid for update; if d is null then raise exception 'Save not found'; end if;
+  d := e_sync(c,d); for i in 1..l.n loop d := e_buy(c,d,l.g,case when give then 1 else -1 end); end loop;
+  if not fv_is_owner(l.uid) then perform set_config('fv.eco','1',true); update saves set data=d where user_id=l.uid; perform set_config('fv.eco','0',true); end if;
+  update pay_log set state=case when give then 'paid' when ev='ON_REFUND' then 'refunded' else 'chargeback' end, back=case when take then now() end where oid=t;
+  if give then update pay_orders set done=now() where id=l.ord; end if;
+  return (case when give then 'given ' else 'taken back ' end)||l.item||' x'||l.n;
 end $$;
 
 do $$ declare f record; begin
-  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place','fv_tour_close','fv_pay_ok','pay_hook')) loop
+  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place','fv_tour_close','fv_pay_test','pay_hook','pay_srv')) loop
     execute 'revoke execute on function '||f.s||' from public, anon, authenticated'; end loop;
-  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','eco_refresh','pulse','tour_start','tour_end','tour_top','tour_tags','pay_start','pay_state') loop
+  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','eco_refresh','pulse','tour_start','tour_end','tour_top','tour_tags','pay_start','pay_state','pay_admin') loop
     execute 'revoke execute on function '||f.s||' from public, anon'; execute 'grant execute on function '||f.s||' to authenticated'; end loop;
 end $$;
-grant execute on function public.pay_hook(jsonb) to service_role;   -- only the edge function
+grant execute on function public.pay_hook(jsonb), public.pay_srv(text,jsonb) to service_role;   -- only the edge function "pay"
