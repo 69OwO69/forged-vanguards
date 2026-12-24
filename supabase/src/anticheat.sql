@@ -677,6 +677,24 @@ begin
   if jsonb_typeof(p->'it'->'w')<>'array' or jsonb_array_length(p->'it'->'w')<400 or jsonb_array_length(p->'box')<10 then raise exception 'Bad config'; end if;
   insert into eco_cfg(id,data) values(1,p) on conflict(id) do update set data=eco_cfg.data||excluded.data, at=now(); return 'ok';
 end $$;
+-- ... and when a player opens a newer version first, the database fetches the new list from the website itself. Players send nothing, they only say "look": the address is fixed here,
+-- and only a deploy can change that file. At most once a minute. A new domain needs a new address here
+alter table public.eco_cfg add column if not exists tried timestamptz;
+do $$ begin create extension if not exists http with schema extensions; exception when others then raise notice 'http extension not available: %',sqlerrm; end $$;
+create or replace function public.eco_refresh() returns text language plpgsql security definer set search_path=public as $$
+declare st int; body text; j jsonb;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  update eco_cfg set tried=now() where id=1 and (tried is null or tried<now()-interval '1 minute'); if not found then return 'wait'; end if;
+  begin
+    perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS','4000');
+    execute 'select status, content::text from extensions.http_get($1)' into st, body using 'https://forged-vanguards.overtoxicsnake.workers.dev/eco.json?t='||floor(extract(epoch from now()))::text;
+    if st<>200 then return 'no file'; end if; j := body::jsonb;
+    if jsonb_typeof(j->'it'->'w') is distinct from 'array' or jsonb_array_length(j->'it'->'w')<400 or jsonb_typeof(j->'box') is distinct from 'array' or jsonb_array_length(j->'box')<10 or coalesce(j->>'h','')='' then return 'bad file'; end if;
+    if (select data->>'h' from eco_cfg where id=1) is not distinct from j->>'h' then return 'same'; end if;
+    update eco_cfg set data=data||(j-'start'), at=now() where id=1; return 'ok';
+  exception when others then return 'failed: '||sqlerrm; end;
+end $$;
 create or replace function public.eco_ver() returns text language sql stable security definer set search_path=public as $$ select data->>'h' from eco_cfg where id=1 $$;
 
 -- blocked cheating shows up in the owner's inbox
@@ -777,6 +795,6 @@ end $$;
 do $$ declare f record; begin
   for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place','fv_tour_close')) loop
     execute 'revoke execute on function '||f.s||' from public, anon, authenticated'; end loop;
-  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','pulse','tour_start','tour_end','tour_top','tour_tags') loop
+  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','eco_refresh','pulse','tour_start','tour_end','tour_top','tour_tags') loop
     execute 'revoke execute on function '||f.s||' from public, anon'; execute 'grant execute on function '||f.s||' to authenticated'; end loop;
 end $$;

@@ -29,6 +29,7 @@ return o});
 R.ms.length?bad('multi-shot range collapses when rounded: '+R.ms.slice(0,8).join(', ')):ok('multi-shot damage ranges survive rounding');
 {const tpf=new Set(((t.match(/const TPF="([^"]*)"/)||[])[1]||'').split(',')),all=[...new Set([...t.replace(/[A-Za-z0-9+\/=]{120,}/g,'B').matchAll(/if\(!S\.(\w+)\)\{S\.\1=1/g)].map(x=>x[1]))],miss=all.filter(f=>!tpf.has(f));
  miss.length?bad('one-time grant flags missing from TPF (a new test profile would receive them): '+miss.join(', ')):ok('test profile skips all '+all.length+' owner auto-grants')}
+{const h=await p.evaluate(()=>ecoCfg().h);let f='';try{f=JSON.parse(fs.readFileSync(path.join(__dirname,'..','eco.json'),'utf8')).h}catch(e){}h===f?ok('eco.json (prices and rules for the server) is up to date'):bad('eco.json is old: run node tools/eco-sql.js')}
 R.ev.length?bad('EVO entries point at missing items: '+R.ev.join(', ')):ok('evolution table valid');
 R.lv.length?wn(R.lv.length+' guns without colour-change mask (e.g. '+R.lv.slice(0,4).join(', ')+')'):ok('all guns have colour-change art');
 for(const [w,h] of [[1280,720],[1366,768],[1440,900],[1600,900],[1920,1080],[2560,1440]]){await p.setViewportSize({width:w,height:h});

@@ -39,7 +39,8 @@ if WEB:
     # version stamp for the in-game auto-update: a hash of the page, also served as version.json
     v=hashlib.sha1(out.encode()).hexdigest()[:12];assert out.count('const FVVER="";')==1
     out=out.replace('const FVVER="";','const FVVER="'+v+'";');open(D+'/version.json','w').write('{"v":"'+v+'","at":'+str(int((time.time()+480)*1000))+'}')  # at = when every open game refreshes: 8 min after the build, so hosting + polling still leave a full 5 min countdown
+    shutil.copy(R+'/eco.json',D+'/eco.json')  # prices and rules: the database fetches them from here (eco_refresh)
     # security headers for the web host (Cloudflare reads _headers): no framing (clickjacking), no MIME sniffing
-    open(D+'/_headers','w').write("/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/version.json\n  Cache-Control: no-store\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
+    open(D+'/_headers','w').write("/*\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/version.json\n  Cache-Control: no-store\n/eco.json\n  Cache-Control: no-store\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 open(D+'/index.html','w',encoding='utf8').write(out)
 print('audio files',n,'index MB',len(out)/1e6,'audio MB',sum(os.path.getsize(f'{D}/assets/audio/{f}') for f in os.listdir(D+'/assets/audio'))/1e6)
