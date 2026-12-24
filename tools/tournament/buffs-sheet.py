@@ -23,7 +23,7 @@ Close Combat|+30% damage from 1 or 2 tiles away|2|How you shoot|Close Guard
 Sniper|+40% damage from 5 or more tiles away|2|How you shoot|Long Guard
 Long Reach|All your guns reach 1 tile further|2|How you shoot|Long Arms
 Item of the Week|3 chosen guns that few people use do 60% more damage|1|How you shoot|
-Underdogs|Guns that are not Mythic do 50% more damage|2|How you shoot|Common Ground
+Underdogs|Guns up to Legendary do 50% more damage, Mythic and Secret guns 50% less|2|How you shoot|Common Ground
 Fever|Heat guns heat enemies up 40% more|2|Heat and energy|Cold Blooded
 Boiling Point|+40% damage to enemies above 75% heat|2|Heat and energy|Cold Blooded
 Meltdown|An overheated enemy always loses its whole turn|2|Heat and energy|Cold Blooded
@@ -111,7 +111,7 @@ Solo Type|Using the same damage type twice in a row does 30% less|2|On you|Jamme
 Drone Jammer|Your drones don't work|2|On you|Drone Swarm
 Weight Limit|Your mech can weigh at most 850 kg|2|Your mech|Featherweight
 Broken Slots|2 of your gun slots are closed|2|Your mech|Less is More
-Common Ground|You can bring at most 2 Mythic guns|2|Your mech|Underdogs
+Common Ground|You can bring at most 2 Mythic or Secret guns|2|Your mech|Underdogs
 No Twins|You can bring every gun only once|1|Your mech|'''.split('\n')]
 C=[l.split('|') for l in '''Hooked|Buff|Pointless|Harpoons are weak and you only get one. Your call.
 Ram Raid|Buff|Pointless|The same with charges.
