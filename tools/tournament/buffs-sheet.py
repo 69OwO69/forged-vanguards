@@ -6,7 +6,8 @@ from openpyxl.formatting.rule import CellIsRule
 B=[l.split('|') for l in '''Mixed Fire|35% more damage if your last hit was a different type|2|Damage type|Solo Type, Purist
 Purist|+25% damage if all your guns are the same type|2|Damage type|Solo Type, Mixed Fire, Rainbow
 Rainbow|+25% damage if you carry all 3 damage types|2|Damage type|Purist
-Laser Show|Lasers and beams do 100% more damage|2|Weapon kind|
+Laser Show|Lasers and beams do 100% more damage|2|Weapon kind|Old School
+Old School|Cannons and plasma guns do 100% more damage|2|Weapon kind|Laser Show
 Missile Rain|Missiles, rockets and launchers do 60% more damage|2|Weapon kind|Heat is weak
 Flame On|Flamethrowers do 100% more damage|2|Weapon kind|Heat is weak
 Buckshot|Shotguns do 25% more damage|2|Weapon kind|Close Guard
@@ -14,13 +15,13 @@ Blade Master|Melee weapons (swords, saws, axes, hammers, scythes) do 40% more da
 Bullet Hose|Machine guns, shredders and needle blasters do 30% more damage|2|Weapon kind|Physical is weak, Thick Skin, Bullet Storm
 Drone Swarm|Drones do 75% more damage|3|Weapon kind|Drone Jammer, Thick Skin
 Big Boots|Stomps do 75% more damage|2|Weapon kind|Physical is weak, Close Guard
-Magnet Storm|Guns that pull do 50% more damage|1|Weapon kind|
+Magnet Storm|Guns that pull do 50% more damage|1|Weapon kind|Anchored
 Heavy Hitters|Guns with 1 shot do 60% more damage (not melee)|2|How you shoot|Bullet Shield, Damage Cap
 Burst Fire|Guns with 2 to 4 shots do 60% more damage|2|How you shoot|
 Bullet Storm|Guns with 5 or more shots do 30% more damage|2|How you shoot|Bullet Hose
 Close Combat|+30% damage from 1 or 2 tiles away|2|How you shoot|Close Guard
 Sniper|+40% damage from 5 or more tiles away|2|How you shoot|Long Guard
-Long Reach|All your guns reach 1 tile further|2|How you shoot|
+Long Reach|All your guns reach 1 tile further|2|How you shoot|Long Arms
 Item of the Week|3 chosen guns that few people use do 60% more damage|1|How you shoot|
 Underdogs|Guns that are not Mythic do 50% more damage|2|How you shoot|Common Ground
 Fever|Heat guns heat enemies up 40% more|2|Heat and energy|Cold Blooded
@@ -81,10 +82,12 @@ Second Life|Every enemy comes back once with 25% health|2|Defence|Last Stand, Re
 Close Guard|Enemies take 30% less damage from 1 or 2 tiles away|2|Defence|Long Guard, Close Combat, Blade Master, Big Boots, Buckshot
 Long Guard|Enemies take 30% less damage from 5 or more tiles away|2|Defence|Close Guard, Sniper
 Cold Blooded|Enemies cool twice as much|2|Defence|Fever, Boiling Point, Meltdown, Heat Wave
+Anchored|Enemies can't be pushed or pulled. If you hook one, you get pulled to them instead|1|Defence|Magnet Storm
 Sharp Guns|Enemies do 25% more damage|2|Attack|Glass Cannons
 Glass Cannons|Enemies do 60% more damage but have 25% less health|2|Attack|Sharp Guns
 Rage|Enemies do 10% more damage every turn they live, up to +60%|2|Attack|
 Revenge|Enemies do 60% more damage under 30% health|1|Attack|
+Long Arms|Enemy guns reach 1 tile further|1|Attack|Long Reach
 Opening Strike|Every enemy's first hit does double damage|2|Attack|Shield Up
 Armor Eater|Every hit takes 2 of your resistance until that enemy dies|2|Attack|Piercing
 Piercing|Enemies ignore half of your resistance|2|Attack|Armor Eater, Thin Armor, Guardian
@@ -117,16 +120,13 @@ Light Feet|Buff|Pointless|Moving costs an action, so you would rather shoot. You
 Leech|Buff|Too weak|Only helped energy guns that drain, and not much.
 Wall Slam|Buff|Pointless|Only worked when an enemy already stood next to the wall.
 Deep Pockets|Buff|Too weak|1 extra use in a whole run is nothing. Reload now brings those guns back after every kill.
-Old School|Buff|Too small|Only 9 real cannons exist. The plasma guns count as lasers now.
 Boom|Buff|Double|Launchers fire rockets, so they are part of Missile Rain now.
 Power Surge, Inferno, Iron Fist|Buff|Double|The weekly damage type roll does this already.
 Weak Energy, Weak Heat, Weak Physical|Debuff|Double|The weekly damage type roll does this already.
 Shifters, All Elite|Debuff|Don't fit|There are no immune enemies any more.
 Big Batteries|Debuff|Pointless|Does nothing to you unless you play energy.
 Small Tank|Debuff|Pointless|Does nothing to mechs that hardly use energy.
-Anchored|Debuff|Pointless|Hardly anybody builds around pushing or pulling.
 Kickback|Debuff|Pointless|Being pushed back even helps long range mechs.
-Long Arms|Debuff|Pointless|Enemies already walk to where they can hit you.
 Lucky Shot|Buff|Unfair|Luck should not decide who wins. Drumbeat does the same without luck.
 Head Start|Buff|Pointless|Only helps against the very first enemy.
 Double Ability|Buff|Pointless for now|Only 2 torsos have an ability. Bring it back once every Mythic torso has one.
