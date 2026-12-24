@@ -74,7 +74,7 @@ Glass Dome|Your first attack every turn does half damage|3|Defence|Bullet Shield
 Hardened|Enemies get +15 to all resistances|2|Defence|Reactive Armor
 Reactive Armor|Enemies get +5 resistance to the type that hit them, up to +25|2|Defence|Hardened
 Thick Skin|Attacks that do less than 30 damage do half|2|Defence|Drone Swarm, Bullet Hose
-Damage Cap|One attack can take at most 20% of an enemy's health|2|Defence|Heavy Hitters, Finisher, Opener, Drumbeat
+Damage Cap|One attack can take at most half of an enemy's health|1|Defence|Heavy Hitters, Finisher, Opener, Drumbeat
 Slippery|Every 4th attack on an enemy misses|2|Defence|Drumbeat
 Regrowth|Enemies heal 5% every turn|2|Defence|Second Life
 Last Stand|Every enemy survives once with 1 health|1|Defence|Second Life
@@ -90,7 +90,7 @@ Revenge|Enemies do 60% more damage under 30% health|1|Attack|
 Long Arms|Enemy guns reach 1 tile further|1|Attack|Long Reach
 Opening Strike|Every enemy's first hit does double damage|2|Attack|Shield Up
 Armor Eater|Every hit takes 2 of your resistance until that enemy dies|2|Attack|Piercing
-Piercing|Enemies ignore half of your resistance|2|Attack|Armor Eater, Thin Armor, Guardian
+Piercing|Enemies ignore all of your resistance|3|Attack|Armor Eater, Thin Armor, Guardian
 Vampires|Enemies heal 30% of the damage they do|2|Attack|
 Hot Shots|Enemy hits give you 12 heat|2|Attack|Heat Leak, Hot Zone
 Static|Enemy hits drain 10 of your energy|2|Attack|Weak Batteries
