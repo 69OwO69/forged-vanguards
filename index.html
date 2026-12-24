@@ -10947,7 +10947,7 @@ const PAY={m:"test",who:["ANJU_DEV"],JS:"https://cdn.paynow.gg/paynow-js/bundle.
    try{const[b]=await Promise.all([this.srv({op:"buy",i:k,back:location.origin+location.pathname}),this.js()]);if(n!==this.n||!t.isConnected)return;bk=b;t.textContent="Ready. Tax may be added. Under 18? Ask a parent first."}
    catch(e){if(n!==this.n||!t.isConnected)return;t.className="pyn bad";t.textContent=e&&e.msg||"No connection. Try again.";c.checked=false}run=0;sync()}},
  go(b){const w=()=>{const x=window.open(b.url,"_blank");if(!x)toast("Your browser blocked the payment page. Allow pop-ups and try again.")};
-  if(!window.PayNow||innerWidth<800)w();else try{const C=window.PayNow.checkout;if(!this._o){this._o=1;C.on("completed",()=>setTimeout(()=>{try{C.close()}catch(e){}},2500))}C.open({token:b.token,theme:"dark",disableRedirect:true})}catch(e){w()}
+  if(!b.token||!window.PayNow||innerWidth<800)w();else try{const C=window.PayNow.checkout;if(!this._o){this._o=1;C.on("completed",()=>setTimeout(()=>{try{C.close()}catch(e){}},2500))}C.open({token:b.token,theme:"dark",disableRedirect:true})}catch(e){w()}
   this.wait(b.o)},
  /* asks for 20 minutes, only while the game is on the screen */
  async wait(o){const t0=Date.now();while(Date.now()-t0<12e5){await new Promise(r=>setTimeout(r,3000));if(document.hidden)continue;

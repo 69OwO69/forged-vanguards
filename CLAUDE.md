@@ -29,7 +29,7 @@
 - **2V2 drops (`t2Drop`):** the partner must start fresh: full energy (`t2Init`), nothing of the fallen mech (gas, walkers, flags). Gas belongs to a side (`B.gas.sd`), never to a mech object. Offline 2V2 has one mech per player (`b.ms=null`), like online. Checks: `tools/test/d2.js` (every way to die), `lv3.js` (online), `s2v2.js` (whole battles).
 - **`B.over` is not "the fight is over"**: it is also true for a moment while the next mech drops in. Use `B.fin` for rewards.
 
-- **numbered SQL files:** whenever the owner has to run SQL, send it as `anticheat-vN.sql` with N one higher each time (last sent: v17), so he can tell them apart.
+- **numbered SQL files:** whenever the owner has to run SQL, send it as `anticheat-vN.sql` with N one higher each time (last one: v18, made by the owner), so he can tell them apart.
 - **Updates screen:** every update gets an entry in `NEWS` (id, date, title, changes, version number) and pictures plus a button in `NWV`.
 
 - **Phones look like the PC (3.38, owner's wish):** the first script in the page gives phones held sideways a layout 720 px high (`<meta viewport width=...>`), so the PC layout is used and scaled down. Not while typing, not upright, and a WebView that ignores it falls back to the short-screen CSS. Battles are sized by `hudW()` (at most 16:9 of the height), never by `innerWidth/800`; on wider screens `hudFit` moves your half of the bars to the left edge and the enemy's to the right (`--kt` unit, `--hd` shift). Test phone sizes 844x390, 844x330 (address bar) and 740x360 with a phone user agent.
@@ -88,6 +88,7 @@
   - The PC and Android apps send buyers to the browser. The owner's account can't buy (own books).
   - GOING LIVE (`m:"live"`) waits for: permission for the Super Mechs art (or own art), terms / privacy / refund pages, PayNow's store review, a full test purchase. Prices are settled (`PKP`, `PKB`, `PKU`, `PKC`, `XOF`, `BPP`, `PREM`), in US dollars. Tournament prizes must stay in-game only.
   - Tested for real on 24 Dec with a 100% coupon (Christmas Starter on anju_Dev arrived). A real refund is still untested. The PayNow token was visible in a screenshot: swap it before going live.
+  - v18 (24 Dec) came from the owner himself and runs on his server: an order remembers what was bought, every PayNow message counts once (`pay_events`), failed ones are listed (`select * from pay_problems;` in the SQL Editor), a second Premium Pass payment is marked `double`, a new store clears the saved products. Secret `PAYNOW_ENV=test` + a key from PayNow's test environment (dashboard.canary.pn-builds.xyz) allows test cards and refunds. Tests: `tools/test/pay/` (`db.sh`, `fn.mjs`, `ui.js`).
   - `terms.html` = terms, refunds, privacy (linked in Settings and in the buy window, copied by `build-split.py --web`). Change it when the game stores something new. The owner disputes who owns the art of the old Super Mechs version (2.7.11, legacy); PayNow's contract (4c) forbids items that infringe rights, so going live needs a written permission or own art.
   - Secret keys never in chat, the repo or the game.
 - **Paints (owner, 3.31):** patterns 50 tokens, colours 10,000 credits, Raga White 20 tokens. Case Hardened was removed for good. In the Workshop and Upgrade screens every kit and Shiny Star has its own tile (no "x15"); the Inventory shows the number.

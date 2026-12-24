@@ -5,7 +5,7 @@ su postgres -c "$B/initdb -D $D/d -A trust >/dev/null && $B/pg_ctl -D $D/d -o '-
 trap 'su postgres -c "$B/pg_ctl -D $D/d -m fast stop >/dev/null"' EXIT
 Q="psql -h $D -p 5546 -U postgres -v ON_ERROR_STOP=1 -q"
 $Q <<'S'
-create role anon;create role authenticated;create role service_role;create schema auth;
+create role anon;create role authenticated;create role service_role;grant usage on schema public to authenticated,anon;create schema auth;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.u',true),'')::uuid $$;
 create table saves(user_id uuid primary key,data jsonb,updated_at timestamptz);create table sanctions(uid uuid primary key,ban_until timestamptz);
 create table eco_cfg(id int primary key,data jsonb);create function fv_season() returns int language sql as $$ select 1 $$;
@@ -46,4 +46,17 @@ do $$ declare o uuid; k text; a jsonb; b jsonb; n int:=0; bad int:=0; begin
  o:=ord('p0'); raise notice 'x3: % / other product: %',done(o,'Z2','p0',3),done(ord('p0'),'Z3','p4'); raise notice 'unknown checkout: % / refund before order: %',done(u(5),'Z4','p0'),rf('Z9',5);
  perform set_config('t.u',u(2)::text,false); raise notice 'bob in test: %',try($q$select pay_start('p0')$q$); perform mode('live'); raise notice 'bob live test flag: %',pay_start('p0')->>'test'; raise notice 'bob admin %',pay_admin();
  perform set_config('t.u',u(99)::text,false); raise notice 'owner: % admin %',try($q$select pay_start('p0')$q$),pay_admin(); end $$;
+do $$ declare o uuid; o2 uuid; r text; begin
+ perform set_config('t.u',u(1)::text,false); perform mode('test'); update saves set data=(select (data->'start')||'{"cr":0,"tk":0}' from eco_cfg) where user_id=u(1);
+ o:=ord('p0'); update eco_cfg set data=jsonb_set(data,'{pay,i,p0,g,tk}','9'); raise notice 'N1 price list changed after ordering: % tk %',done(o,'N1','p0'),(select data->>'tk' from saves where user_id=u(1));
+ o:=ord('x0'); update eco_cfg set data=data #- '{pay,i,x0}'; raise notice 'N2 offer gone, still arrives: %',done(o,'N2','x0'); raise notice 'N2 refund: % %',rf('N2',1000),st(1);
+ r:=try($q$select pay_hook('{"ev":"ON_REFUND","eid":"refund 7","oid":"N1","amount":600}')$q$); raise notice 'N3 part refund: %',r; raise notice 'N3 same again: %',try($q$select pay_hook('{"ev":"ON_REFUND","eid":"refund 7","oid":"N1","amount":600}')$q$); raise notice 'N3 pending: %',try($q$select pay_hook('{"ev":"ON_REFUND","eid":"refund 8","st":"processing","oid":"N1","amount":600}')$q$);
+ raise notice 'N3 the rest: %',try($q$select pay_hook('{"ev":"ON_REFUND","eid":"refund 9","oid":"N1","amount":400}')$q$);
+ o:=ord('bp'); o2:=ord('bp'); raise notice 'N4 pass: % / second page: %',done(o,'N4','bp'),done(o2,'N5','bp'); raise notice 'N4 refund second: % pass %',rf('N5',1000),(select data->'bp'->>'paid' from saves where user_id=u(1));
+ raise notice 'N4 old season refund: '; update saves set data=jsonb_set(jsonb_set(data,'{bp,s}',to_jsonb(e_num(data,'bp','s'))),'{bp,paid}','1') where user_id=u(1); update pay_log set g=g||'{"bs":0}' where oid='N4'; raise notice '  % pass stays %',rf('N4',1000),(select data->'bp'->>'paid' from saves where user_id=u(1));
+ raise notice 'N6 no order then found: %',done(u(7),'N6','p0'); insert into pay_orders(id,uid,item,g,pid,chk) values(u(7),u(1),'p1','{"tk":5}','Pp1','C'||u(7)); raise notice '  again: %',done(u(7),'N6','p1');
+ raise notice 'N7 failed message: %',try($q$select pay_srv('fail','{"ev":"ON_ORDER_COMPLETED","oid":"N7","err":"x"}')$q$); 
+ perform pay_srv('store','{"sid":"A"}'); raise notice 'N8 products kept: %',(select count(*) from pay_products); perform pay_srv('store','{"sid":"B"}'); raise notice 'N8 new store, products forgotten: %',(select count(*) from pay_products); end $$;
+select what,info,paynow_order,player,item from pay_problems;
+set role authenticated; select try('select count(*) from pay_problems') view_as_player, try('select count(*) from pay_events') events_as_player;
 S

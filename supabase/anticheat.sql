@@ -811,7 +811,12 @@ create table if not exists public.pay_log(oid text primary key, ord uuid, uid uu
 create table if not exists public.pay_products(item text primary key, pid text not null, price int not null, name text not null);
 create table if not exists public.pay_hooks(ev text primary key, hid text not null, url text not null, secret text not null);
 create table if not exists public.pay_customers(uid uuid primary key, cid text not null);
-do $$ declare t text; begin foreach t in array array['pay_orders','pay_log','pay_products','pay_hooks','pay_customers'] loop
+-- v18: an order remembers what was bought (contents, price, PayNow product), so a changed or ended offer still arrives and is taken back correctly
+alter table public.pay_orders add column if not exists g jsonb, add column if not exists c int, add column if not exists pid text;
+create table if not exists public.pay_events(id text primary key, at timestamptz not null default now());   -- messages already handled: PayNow can send the same one again
+create table if not exists public.pay_errors(ev text not null, oid text not null, err text, n int not null default 1, at timestamptz not null default now(), last timestamptz not null default now(), primary key(ev,oid));   -- messages that failed; gone again once they work
+create table if not exists public.pay_store(id int primary key default 1 check(id=1), sid text not null);   -- which PayNow store the saved products, customers and webhooks belong to
+do $$ declare t text; begin foreach t in array array['pay_orders','pay_log','pay_products','pay_hooks','pay_customers','pay_events','pay_errors','pay_store'] loop
   execute 'alter table public.'||t||' enable row level security'; execute 'revoke all on public.'||t||' from anon, authenticated'; end loop; end $$;
 create or replace function public.fv_pay_test(c jsonb, p_uid uuid) returns boolean language sql stable security definer set search_path=public as $$ select coalesce(c->'pay'->'t' ? fv_uname(p_uid),false) $$;
 -- hands over (s = 1) or takes back (s = -1). Taking back: tokens and credits may go below zero (owner), used-up boxes, kits and stars are paid back with what they cost
@@ -826,7 +831,7 @@ begin
   if n>0 and s>0 then for j in 1..n::int loop d := e_give(d,'m',k::int,false); end loop;
   elsif n>0 then h := 0; for u in select (value->>'u')::bigint from jsonb_array_elements(coalesce(d->'xs'->'m'->k,'[]')) limit n::int loop d := e_rm(d,'m',k::int,u); h := h+1; end loop; d := e_add(d,-(n-h)*e_num(c,'pay','bk','kt'),'tk'); end if;
   if e_num(g,'h')>0 then d := e_set(d,'{prem}',to_jsonb(greatest(case when s>0 then e_ms() else 0 end,e_num(d,'prem'))+s*e_num(g,'h')*3600000)); if s>0 and g ? 'pi' then d := e_set(d,'{premI}',g->'pi'); end if; end if;
-  if e_num(g,'bp')>0 then d := e_set(d,'{bp,paid}',to_jsonb(greatest(s,0))); end if;
+  if e_num(g,'bp')>0 and (s>0 or not g ? 'bs' or e_num(g,'bs')=e_num(d,'bp','s')) then d := e_set(d,'{bp,paid}',to_jsonb(greatest(s,0))); end if;
   if g ? 'o' then d := e_set(d,'{xof}',(case when jsonb_typeof(d->'xof')='array' then d->'xof' else '[]' end - (g->>'o'))||case when s>0 then jsonb_build_array(g->>'o') else '[]' end); end if;
   return d;
 end $$;
@@ -845,7 +850,7 @@ begin
   if e_num(x,'g','bp')>0 and e_num(d,'bp','paid')>0 then raise exception 'You already have the Premium Pass'; end if;
   if e_num(x,'g','h')>0 and not x->'g' ? 'tk' and e_num(d,'prem')>e_ms() then raise exception 'Premium is already active'; end if;
   if (select count(*) from pay_orders where uid=me and at>now()-interval '1 hour')>=30 then raise exception 'Too many tries. Wait a bit.'; end if;
-  insert into pay_orders(uid,item) values(me,p_i) returning id into r;
+  insert into pay_orders(uid,item,g,c) values(me,p_i,x->'g',(x->>'c')::int) returning id into r;
   return jsonb_build_object('o',r,'test',ts);
 end $$;
 create or replace function public.pay_state(p_id uuid) returns jsonb language sql stable security definer set search_path=public as $$
@@ -858,46 +863,67 @@ create or replace function public.pay_srv(p_op text, p jsonb default '{}') retur
 declare c jsonb; o pay_orders;
 begin
   if p_op='cfg' then select data->'pay' into c from eco_cfg where id=1;
-    return jsonb_build_object('pay',c,'prod',(select coalesce(jsonb_object_agg(item,jsonb_build_object('pid',pid,'price',price,'name',name)),'{}') from pay_products),
+    return jsonb_build_object('pay',c,'sid',(select sid from pay_store where id=1),'prod',(select coalesce(jsonb_object_agg(item,jsonb_build_object('pid',pid,'price',price,'name',name)),'{}') from pay_products),
       'hook',(select coalesce(jsonb_object_agg(ev,jsonb_build_object('id',hid,'url',url,'secret',secret)),'{}') from pay_hooks));
   elsif p_op='prod' then insert into pay_products values(p->>'item',p->>'pid',(p->>'price')::int,p->>'name') on conflict(item) do update set pid=excluded.pid,price=excluded.price,name=excluded.name;
   elsif p_op='hook' then insert into pay_hooks values(p->>'ev',p->>'id',p->>'url',p->>'secret') on conflict(ev) do update set hid=excluded.hid,url=excluded.url,secret=excluded.secret;
   elsif p_op='order' then select * into o from pay_orders where id=(p->>'o')::uuid; if not found then raise exception 'no order'; end if;
     return jsonb_build_object('item',o.item,'uid',o.uid,'name',fv_uname(o.uid),'cid',(select cid from pay_customers where uid=o.uid),'item_cfg',(select data->'pay'->'i'->o.item from eco_cfg where id=1));
   elsif p_op='cust' then insert into pay_customers values((p->>'uid')::uuid,p->>'cid') on conflict(uid) do update set cid=excluded.cid;
-  elsif p_op='chk' then update pay_orders set chk=p->>'chk' where id=(p->>'o')::uuid;
+  elsif p_op='chk' then update pay_orders set chk=p->>'chk', pid=p->>'pid' where id=(p->>'o')::uuid;
+  elsif p_op='store' then   -- another store (or PayNow's test environment): nothing saved for the old one is valid there
+    if exists(select 1 from pay_store where id=1 and sid<>p->>'sid') then delete from pay_products; delete from pay_hooks; delete from pay_customers; end if;
+    insert into pay_store(id,sid) values(1,p->>'sid') on conflict(id) do update set sid=excluded.sid;
+  elsif p_op='fail' then insert into pay_errors(ev,oid,err) values(coalesce(p->>'ev','?'),coalesce(p->>'oid','?'),left(p->>'err',300)) on conflict(ev,oid) do update set err=excluded.err, n=pay_errors.n+1, last=now();
   else raise exception 'unknown'; end if;
   return '{}';
 end $$;
 create or replace function public.pay_hook(p jsonb) returns text language plpgsql security definer set search_path=public as $$
-declare c jsonb; l pay_log; o pay_orders; d jsonb; t text := p->>'oid'; ev text := p->>'ev'; q int; pr text; give boolean := false; take boolean := false;
+declare c jsonb; l pay_log; o pay_orders; d jsonb; t text := p->>'oid'; ev text := p->>'ev'; cb text := lower(coalesce(p->>'cb','')); q int; pr text; give boolean := false; take boolean := false; isfull boolean := false;
 begin
   if coalesce(t,'')='' then raise exception 'no order id'; end if;
+  if ev='ON_REFUND' and coalesce(p->>'st','completed')<>'completed' then return 'skipped'; end if;
   insert into pay_log(oid) values(t) on conflict do nothing; select * into l from pay_log where oid=t for update;
+  if coalesce(p->>'eid','')<>'' then insert into pay_events(id) values(p->>'eid') on conflict do nothing; if not found then return 'already handled'; end if; end if;   -- (undone by itself when something below fails)
+  delete from pay_errors x where x.ev=p->>'ev' and x.oid=t;
   select data into c from eco_cfg where id=1;
   if ev='ON_ORDER_COMPLETED' then
-    if l.state<>'new' then return 'already '||l.state; end if;   -- the same message can come again
+    if l.state not in ('new','no order') then return 'already '||l.state; end if;   -- the same message can come again
     select * into o from pay_orders where chk=p->>'chk';
-    if o.id is null then update pay_log set state='no order', total=(p->>'total')::numeric, cur=p->>'cur' where oid=t; return 'no order'; end if;
-    select pid into pr from pay_products where item=o.item; select sum((value->>'q')::int) into q from jsonb_array_elements(p->'lines') where value->>'pid'=pr;
-    if coalesce(q,0)<1 or c->'pay'->'i'->o.item is null then raise exception 'unknown product'; end if;   -- PayNow tries again later, by then the list is up to date
-    if c->'pay'->'i'->o.item->'g' ? 'o' or e_num(c,'pay','i',o.item,'g','bp')>0 then q := 1; end if; q := least(q,100);   -- (least and greatest skip nulls, so only after the check)
-    update pay_log set ord=o.id, uid=o.uid, item=o.item, g=c->'pay'->'i'->o.item->'g', n=q, sub=(p->>'sub')::numeric, total=(p->>'total')::numeric, cur=p->>'cur' where oid=t returning * into l;
+    if o.id is null then delete from pay_events where id=p->>'eid'; update pay_log set state='no order', sub=(p->>'sub')::numeric, total=(p->>'total')::numeric, cur=p->>'cur' where oid=t; return 'no order'; end if;
+    pr := coalesce(o.pid,(select pid from pay_products where item=o.item)); select sum((value->>'q')::int) into q from jsonb_array_elements(p->'lines') where value->>'pid'=pr;
+    o.g := coalesce(o.g,c->'pay'->'i'->o.item->'g');
+    if coalesce(q,0)<1 or o.g is null then raise exception 'unknown product'; end if;   -- PayNow tries again later, and it shows up in pay_problems
+    if o.g ? 'o' or e_num(o.g,'bp')>0 then q := 1; end if; q := least(q,100);   -- (least and greatest skip nulls, so only after the check)
+    update pay_log set ord=o.id, uid=o.uid, item=o.item, g=o.g, n=q, sub=(p->>'sub')::numeric, total=(p->>'total')::numeric, cur=p->>'cur' where oid=t returning * into l;
     give := l.back is null;
-  elsif ev='ON_REFUND' then update pay_log set refunded=refunded+(p->>'amount')::numeric where oid=t returning * into l;
+  elsif ev='ON_REFUND' then update pay_log set refunded=refunded+coalesce((p->>'amount')::numeric,0) where oid=t returning * into l;
     if l.state='new' then raise exception 'refund before order'; end if;
-    take := l.state='paid' and l.refunded>=l.sub*0.95;   -- a part refund from the dashboard takes nothing back
+    isfull := l.refunded>=least(l.sub,l.total)*0.95;   -- measured by what was really paid (a coupon makes total smaller than sub). A part refund takes nothing back
+    if isfull and l.state in ('no order','double') then update pay_log set state='refunded', back=now() where oid=t; return 'refunded, nothing was given'; end if;
+    take := l.state='paid' and isfull;
   elsif ev='ON_CHARGEBACK' then if l.state='new' then raise exception 'chargeback before order'; end if; take := l.state='paid';
-  elsif ev='ON_CHARGEBACK_CLOSED' then give := l.state='chargeback' and p->>'cb' ~* 'won';
+  elsif ev='ON_CHARGEBACK_CLOSED' then give := l.state='chargeback' and cb in ('won','closed');   -- closed = the bank only asked, no money was taken
+    if l.state='chargeback' and cb not in ('won','closed','lost') then insert into pay_errors(ev,oid,err) values(p->>'ev',t,'unknown outcome: '||cb); end if;
   else return 'skipped'; end if;
   if not give and not take then return 'nothing to do ('||l.state||')'; end if;
   select data into d from saves where user_id=l.uid for update; if d is null then raise exception 'Save not found'; end if;
-  d := e_sync(c,d); for i in 1..l.n loop d := e_buy(c,d,l.g,case when give then 1 else -1 end); end loop;
+  d := e_sync(c,d);
+  if give and e_num(l.g,'bp')>0 then
+    if ev='ON_ORDER_COMPLETED' and e_num(d,'bp','paid')>0 then update pay_log set state='double' where oid=t; return 'double '||l.item; end if;   -- two payment pages were open: the owner refunds one
+    l.g := l.g||jsonb_build_object('bs',e_num(d,'bp','s')); update pay_log set g=l.g where oid=t;
+  end if;
+  for i in 1..l.n loop d := e_buy(c,d,l.g,case when give then 1 else -1 end); end loop;
   if not fv_is_owner(l.uid) then perform set_config('fv.eco','1',true); update saves set data=d where user_id=l.uid; perform set_config('fv.eco','0',true); end if;
   update pay_log set state=case when give then 'paid' when ev='ON_REFUND' then 'refunded' else 'chargeback' end, back=case when take then now() end where oid=t;
   if give then update pay_orders set done=now() where id=l.ord; end if;
   return (case when give then 'given ' else 'taken back ' end)||l.item||' x'||l.n;
 end $$;
+-- for the owner, in the SQL Editor:  select * from pay_problems;   (empty = every payment was handled)
+create or replace view public.pay_problems as
+  select 'message failed' what, ev||': '||err info, oid paynow_order, null::text player, null::text item, n tries, last at from pay_errors
+  union all select case state when 'double' then 'paid twice for the Premium Pass: refund this order' else 'paid outside the game, nothing given: refund this order' end, total||' '||coalesce(cur,''), oid, fv_uname(uid), item, 1, at from pay_log where state in ('double','no order');
+revoke all on public.pay_problems from public, anon, authenticated;
 
 do $$ declare f record; begin
   for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place','fv_tour_close','fv_pay_test','pay_hook','pay_srv')) loop
