@@ -101,6 +101,15 @@ create or replace function public.e_fold(d jsonb, bx jsonb) returns jsonb langua
 declare x jsonb; begin for x in select value from jsonb_array_elements(coalesce(bx,'[]')) loop d := e_add(d,(x->>1)::numeric,'bi',x->>0); end loop; return d; end $$;
 
 -- new quests at every daily, weekly and monthly reset
+-- Christmas bosses: up to 3 chances, one comes back every hour (nothing saved yet = all of them)
+create or replace function public.e_xch(c jsonb, d jsonb) returns jsonb language plpgsql as $$
+declare mx int := coalesce((c->'xb'->>'mx')::int,3); ch int; nx numeric := e_num(d,'xe','nx');
+begin
+  ch := case when jsonb_typeof(d->'xe'->'ch')='number' then (d->'xe'->>'ch')::int else mx end;
+  while ch<mx and nx>0 and e_ms()>=nx loop ch := ch+1; nx := case when ch<mx then nx+3600000 else 0 end; end loop;
+  if ch>=mx then nx := 0; elsif nx=0 then nx := e_ms()+3600000; end if;
+  return e_set(e_set(d,'{xe,ch}',to_jsonb(ch)),'{xe,nx}',to_jsonb(nx));
+end $$;
 -- battle pass: c.bpq[t] = XP for tier t (what player levels cost from level 20 on)
 create or replace function public.e_bpt(c jsonb, g jsonb) returns int language sql immutable as $$
   select greatest(1,count(*)::int) from jsonb_array_elements_text(c->'bpq') v where v::numeric<=e_num(g,'x') $$;
@@ -148,6 +157,7 @@ begin
   ch := e_num(g,'ch')::int; nx := e_num(g,'nx');
   while ch<mx and nx>0 and e_ms()>=nx loop ch := ch+1; nx := case when ch<mx then nx+3600000 else 0 end; end loop;
   if ch>=mx then nx := 0; elsif nx=0 then nx := e_ms()+3600000; end if;
+  if d->'xe' ? 'ch' then d := e_xch(c,d); end if;
   return e_set(d,'{gm}',g||jsonb_build_object('ch',ch,'nx',nx));
 end $$;
 
@@ -419,18 +429,18 @@ begin
   when 'xb_start' then t := (p->>'d')::int; b := c->'xb'->'r'->t; if b is null or t<0 then raise exception 'Unknown boss'; end if;
     if e_ms()>=(c->>'xoe')::numeric then raise exception 'The event is over.'; end if;
     if t>0 and e_num(d,'xe','w',(t-1)::text)<1 then raise exception 'Beat the boss before this one first.'; end if;
-    if e_num(d,'xe','d')=floor(e_ms()/86400000) and e_num(d,'xe','n')>=(c->'xb'->>'n')::int then raise exception 'No wins left today.'; end if;
+    d := e_xch(c,d); n := e_num(d,'xe','ch'); if n<1 then raise exception 'No chances left.'; end if;
+    if e_num(d,'xe','nx')=0 then d := e_set(d,'{xe,nx}',to_jsonb(e_ms()+3600000)); end if; d := e_set(d,'{xe,ch}',to_jsonb(n-1));
     delete from eco_fights where uid=me and done is null; insert into eco_fights(uid,kind,d) values(me,'x',t) returning * into f; o := jsonb_build_object('id',f.id);
   when 'xb_end' then select * into f from eco_fights where id=(p->>'id')::uuid and uid=me and kind='x' and done is null for update; if not found then raise exception 'Battle not found'; end if;
     b := c->'xb'->'r'->f.d; won := coalesce((p->>'won')::boolean,false); secs := extract(epoch from now()-f.started);
     if won and (secs<e_num(b,'s') or f.started<now()-interval '3 hours') then won := false; o := '{"slow":true}'; end if;
     sh := won; update eco_fights set done=now(), won=sh where id=f.id;
-    if won then n := floor(e_ms()/86400000); m := case when e_num(d,'xe','d')=n then e_num(d,'xe','n') else 0 end;
-      if m>=(c->'xb'->>'n')::int then raise exception 'No wins left today.'; end if;
+    if won then
       for k in select unnest(array['cr','tk','sn']) loop g := (b->k->>0)::numeric+floor(random()*((b->k->>1)::numeric-(b->k->>0)::numeric+1)); o := o||jsonb_build_object(k,g); end loop;
       cnt := e_wpick(b->'bw'); o := o||jsonb_build_object('bx',cnt); if cnt>0 then d := e_add(d,cnt,'bi',b->>'bx'); end if;
       d := e_add(e_add(e_add(d,e_num(o,'cr'),'cr'),e_num(o,'tk'),'tk'),e_num(o,'sn'),'xe','s');
-      d := e_add(e_set(e_set(d,'{xe,d}',to_jsonb(n)),'{xe,n}',to_jsonb(m+1)),1,'xe','w',f.d::text); end if;
+      d := e_add(d,1,'xe','w',f.d::text); end if;
   when 'xs_buy' then i := (p->>'i')::int; b := c->'xb'->'shop'->i; if b is null or i<0 then raise exception 'Not for sale'; end if;
     if e_num(d,'xe','b',i::text)>=e_num(b,'m') then raise exception 'Sold out'; end if; if e_num(d,'xe','s')<e_num(b,'p') then raise exception 'Not enough Snowflakes.'; end if;
     d := e_add(e_add(d,-e_num(b,'p'),'xe','s'),1,'xe','b',i::text);
