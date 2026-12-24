@@ -304,8 +304,12 @@ begin
     d := e_rm(d,k,i,u); t := least(3,r);
     for b in select value from jsonb_array_elements(p->'us') loop s := b->>0; cnt := (b->>1)::int;
       if e_copy(d,s,cnt,(b->>2)::bigint) is null or e_tier(c,s,cnt)<>t or e_flag(c,s,cnt,4) then raise exception 'That item can''t be used'; end if; d := e_rm(d,s,cnt,(b->>2)::bigint); end loop;
-    sh := e_num(x,'s')>0 or (e_flag(c,k,j,1) and random()<(c->>'shp')::numeric); d := e_give(d,k,j,sh); o := jsonb_build_object('i',j,'u',e_num(d,'uid'),'s',sh::int);
+    sh := e_num(x,'s')>0 or (e_flag(c,k,j,1) and random()<(c->>'shp')::numeric); d := e_give(d,k,j,sh);
+    if x->>'kit'='wc' then u := e_num(d,'uid')::bigint; d := e_upd(d,k,j,u,e_copy(d,k,j,u)||'{"kit":"wc"}'); end if;
+    o := jsonb_build_object('i',j,'u',e_num(d,'uid'),'s',sh::int);
   when 'paint' then k := p->>'k'; i := (p->>'i')::int; u := (p->>'u')::bigint; s := p->>'id'; x := e_copy(d,k,i,u); b := c->'ckit'->s;
+    if x->>'kit'='wc' and not b ? 'star' then raise exception 'Champion Gold can''t be changed'; end if;
+    if x ? 'kit' and x->>'kit'<>'wc' and not c->'ckit' ? (x->>'kit') then x := x-'kit'; end if;   -- a paint that is not in the game any more
     if x is null or b is null or k='m' or e_num(d,'ck',s)<1 then raise exception 'You don''t have that kit'; end if;
     if b ? 'star' then if e_num(x,'s')>0 or not e_flag(c,k,i,1) then raise exception 'This item can''t be shiny'; end if; if e_num(b,'use')>0 then d := e_pay(c,d,'cr',e_num(b,'use')); end if; x := x||'{"s":1}';
     elsif e_num(x,'s')>0 and e_flag(c,k,i,8) then raise exception 'This shiny can''t be painted';
@@ -568,6 +572,7 @@ begin
   select data into d from saves where user_id=me for update; if d is null then raise exception 'Save not found'; end if;
   cp := e_copy(d,p_k,p_i,p_u); if cp is null then raise exception 'You don''t own that copy'; end if;
   if (e_num(cp,'s')>0)<>coalesce(p_sh,false) then raise exception 'That copy does not match the offer'; end if;
+  if cp->>'kit'='wc' then raise exception 'Champion weapons can''t be sold'; end if;
   perform set_config('fv.eco','1',true); update saves set data=e_rm(d,p_k,p_i,p_u) where user_id=me; perform set_config('fv.eco','0',true);
   return cp;
 end $$;
@@ -682,8 +687,35 @@ create index if not exists tour_scores_top on public.tour_scores(wk, score desc,
 alter table public.tour_scores enable row level security;
 revoke all on public.tour_scores from anon, authenticated;
 create or replace function public.fv_tour_wk() returns int language sql stable as $$ select floor((extract(epoch from now())/86400-4)/7)::int $$;
+-- the owner plays along but never takes a place; who had the score first wins a tie
 create or replace function public.fv_tour_place(p_wk int, p_uid uuid) returns int language sql stable security definer set search_path=public as $$
-  select 1+count(*)::int from tour_scores o, tour_scores m where m.wk=p_wk and m.uid=p_uid and o.wk=p_wk and o.uid<>m.uid and o.score>0 and (o.score,o.kills)>(m.score,m.kills) $$;
+  select case when fv_is_owner(p_uid) then null else 1+count(*)::int end from tour_scores o, tour_scores m where m.wk=p_wk and m.uid=p_uid and o.wk=p_wk and o.uid<>m.uid and o.score>0
+    and ((o.score,o.kills)>(m.score,m.kills) or ((o.score,o.kills)=(m.score,m.kills) and (o.at,o.uid)<(m.at,m.uid))) and not fv_is_owner(o.uid) $$;
+-- finished weeks: the top 50 for good (titles, medals) and the mech of the champion
+create table if not exists public.tour_hist(wk int not null, uid uuid not null, pl int not null, score bigint not null default 0, build jsonb, primary key(wk,uid));
+create index if not exists tour_hist_uid on public.tour_hist(uid, pl);
+create table if not exists public.tour_weeks(wk int primary key, at timestamptz not null default now());
+alter table public.tour_hist enable row level security; alter table public.tour_weeks enable row level security;
+revoke all on public.tour_hist, public.tour_weeks from anon, authenticated;
+create or replace function public.fv_tour_close() returns void language plpgsql security definer set search_path=public as $$
+declare w int;
+begin
+  for w in select distinct wk from tour_scores t where wk<fv_tour_wk() and not exists(select 1 from tour_weeks x where x.wk=t.wk) order by 1 loop
+    insert into tour_weeks(wk) values(w) on conflict do nothing; if not found then continue; end if;
+    insert into tour_hist(wk,uid,pl,score) select w,uid,p,score from (select uid,score,row_number() over(order by score desc,kills desc,at,uid) p from tour_scores where wk=w and score>0 and kills>0 and not fv_is_owner(uid)) q where p<=50 on conflict do nothing;
+    update tour_hist h set build=(select a.build from arena_players a where a.user_id=h.uid and a.build ? 'sel' limit 1) where h.wk=w and h.pl=1;
+  end loop;
+end $$;
+-- titles for everybody to see: [uid, title, golds, silvers, bronzes] and last week's champion
+create or replace function public.tour_tags() returns jsonb language plpgsql security definer set search_path=public as $$
+declare w int := fv_tour_wk();
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if; perform fv_tour_close();
+  return jsonb_build_object('t',(select coalesce(jsonb_agg(jsonb_build_array(uid,t,a,b,c)),'[]') from (select uid,
+      coalesce(min(pl) filter(where wk=w-1 and pl<=3),case when min(pl)<=10 then 4 else 5 end) t, count(*) filter(where pl=1) a, count(*) filter(where pl=2) b, count(*) filter(where pl=3) c
+      from tour_hist group by uid order by max(wk) desc, min(pl) limit 1000) q),
+    'ch',(select jsonb_build_object('u',uid,'n',fv_uname(uid),'s',score,'wk',wk,'b',build) from tour_hist where wk=w-1 and pl=1));
+end $$;
 create or replace function public.tour_start() returns jsonb language plpgsql security definer set search_path=public as $$
 declare me uuid := auth.uid(); f eco_fights;
 begin
@@ -711,34 +743,31 @@ begin
 end $$;
 -- the ranking of this week; the first look in a new week also pays the prizes of the last one you played
 create or replace function public.tour_top() returns jsonb language plpgsql security definer set search_path=public as $$
-declare me uuid := auth.uid(); w int := fv_tour_wk(); r tour_scores; pl int; x jsonb; c jsonb; d jsonb; won jsonb;
+declare me uuid := auth.uid(); w int := fv_tour_wk(); r tour_scores; pl int; g int; x jsonb; c jsonb; d jsonb; won jsonb;
 begin
   if me is null then raise exception 'not signed in'; end if;
-  select * into r from tour_scores where uid=me and wk<w and not paid order by wk desc limit 1 for update;
-  if found then
-    update tour_scores set paid=true where uid=me and wk<w;
-    if r.kills>0 then
-      pl := fv_tour_place(r.wk,me); select data into c from eco_cfg where id=1;
-      select value into x from jsonb_array_elements(c->'tnr') where pl between (value->>0)::int and (value->>1)::int limit 1;
-      if x is not null then
-        if not fv_is_owner(me) then
-          perform fv_grant(me,(x->>4)::numeric,(x->>2)::numeric,jsonb_build_array(jsonb_build_array((x->>5)::int,(x->>6)::int)));
-          if (x->>3)::int>0 then select data into d from saves where user_id=me for update; d := e_add(d,(x->>3)::numeric,'ck','ss');
-            perform set_config('fv.eco','1',true); update saves set data=d where user_id=me; perform set_config('fv.eco','0',true); end if;
-        end if;
-        won := jsonb_build_object('wk',r.wk,'place',pl);
-      end if;
-    end if;
-  end if;
+  perform fv_tour_close();
+  for r in select * from tour_scores where uid=me and wk<w and not paid order by wk for update loop
+    update tour_scores set paid=true where uid=me and wk=r.wk; continue when r.kills<1 or fv_is_owner(me);
+    pl := coalesce((select h.pl from tour_hist h where h.wk=r.wk and h.uid=me),fv_tour_place(r.wk,me)); select data into c from eco_cfg where id=1;
+    select value into x from jsonb_array_elements(c->'tnr') where pl between (value->>0)::int and (value->>1)::int limit 1; continue when x is null;
+    -- the gun of that week: 1 = Champion edition (shiny, Champion Gold), 2 = the normal one
+    g := case when coalesce((x->>7)::int,0)>0 then (c->'tng'->>(r.wk%greatest(1,jsonb_array_length(c->'tng'))))::int end;
+    perform fv_grant(me,(x->>4)::numeric,(x->>2)::numeric,jsonb_build_array(jsonb_build_array((x->>5)::int,(x->>6)::int)),case when g is not null then 'w' end,g,
+      case when g is null then null when (x->>7)::int=1 then jsonb_build_object('x',0,'s',1,'kit','wc') else '{"x":0}'::jsonb end);
+    if (x->>3)::int>0 then select data into d from saves where user_id=me for update; d := e_add(d,(x->>3)::numeric,'ck','ss');
+      perform set_config('fv.eco','1',true); update saves set data=d where user_id=me; perform set_config('fv.eco','0',true); end if;
+    won := jsonb_build_object('wk',r.wk,'place',pl,'gun',g);
+  end loop;
   return jsonb_build_object('wk',w,'won',won,'n',(select count(*) from tour_scores where wk=w and score>0),
     'me',(select jsonb_build_object('place',fv_tour_place(w,me),'score',score,'kills',kills) from tour_scores where wk=w and uid=me and score>0),
-    'top',(select coalesce(jsonb_agg(jsonb_build_object('place',q.p,'name',fv_uname(q.uid),'score',q.score,'kills',q.kills,'me',q.uid=me) order by q.p,q.at),'[]') from
-      (select uid,score,kills,at,rank() over(order by score desc,kills desc) p from tour_scores where wk=w and score>0 order by score desc,kills desc,at limit 50) q));
+    'top',(select coalesce(jsonb_agg(jsonb_build_object('place',q.p,'u',q.uid,'name',fv_uname(q.uid),'score',q.score,'kills',q.kills,'me',q.uid=me) order by q.score desc,q.kills desc,q.at),'[]') from
+      (select uid,score,kills,at,case when own then null else row_number() over(partition by own order by score desc,kills desc,at,uid) end p from (select t.*,fv_is_owner(uid) own from tour_scores t where wk=w and score>0) z order by score desc,kills desc,at limit 50) q));
 end $$;
 
 do $$ declare f record; begin
-  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place')) loop
+  for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place','fv_tour_close')) loop
     execute 'revoke execute on function '||f.s||' from public, anon, authenticated'; end loop;
-  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','pulse','tour_start','tour_end','tour_top') loop
+  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','pulse','tour_start','tour_end','tour_top','tour_tags') loop
     execute 'revoke execute on function '||f.s||' from public, anon'; execute 'grant execute on function '||f.s||' to authenticated'; end loop;
 end $$;
