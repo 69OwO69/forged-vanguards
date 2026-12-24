@@ -101,6 +101,14 @@ create or replace function public.e_fold(d jsonb, bx jsonb) returns jsonb langua
 declare x jsonb; begin for x in select value from jsonb_array_elements(coalesce(bx,'[]')) loop d := e_add(d,(x->>1)::numeric,'bi',x->>0); end loop; return d; end $$;
 
 -- new quests at every daily, weekly and monthly reset
+-- battle pass: c.bpq[t] = XP for tier t (what player levels cost from level 20 on)
+create or replace function public.e_bpt(c jsonb, g jsonb) returns int language sql immutable as $$
+  select greatest(1,count(*)::int) from jsonb_array_elements_text(c->'bpq') v where v::numeric<=e_num(g,'x') $$;
+-- a pass from before 3.33 (400 XP a tier): same tier, same part of the way
+create or replace function public.e_bpv(c jsonb, g jsonb) returns jsonb language sql immutable as $$
+  select case when e_num(g,'v')>0 then g else g||jsonb_build_object('v',2,'x',(select case when t>=(c->>'bpt')::int then (c->'bpq'->>-1)::numeric
+    else round((c->'bpq'->>(t-1))::numeric+mod(e_num(g,'x'),(c->>'bpx')::numeric)/(c->>'bpx')::numeric*((c->'bpq'->>t)::numeric-(c->'bpq'->>(t-1))::numeric)) end
+    from (select least((c->>'bpt')::int,floor(e_num(g,'x')/(c->>'bpx')::numeric)::int+1) t) q)) end $$;
 create or replace function public.e_sync(c jsonb, d jsonb) returns jsonb language plpgsql as $$
 declare p text; k int; day int := floor(e_ms()/86400000)::int; ids jsonb; q text; g jsonb; wk int; mx int := (c->>'gmx')::int; ch int; nx numeric; sn int;
 begin
@@ -125,12 +133,13 @@ begin
   if c ? 'bps0' then
     sn := greatest(1,floor((e_ms()-(c->>'bps0')::numeric)/(c->>'bpl')::numeric)::int+1);
     if jsonb_typeof(d->'bp') is distinct from 'object' then d := e_set(d,'{bp}','{"x":0,"paid":0,"cf":{},"cp":{}}'); end if;
+    if e_num(d,'bp','v')=0 then d := e_set(d,'{bp}',e_bpv(c,d->'bp')); end if;
     if e_num(d,'bp','s')=0 then d := e_set(d,'{bp,s}',to_jsonb(sn));
     elsif e_num(d,'bp','s')<>sn then
-      g := d->'bp'; for ch in 1..least((c->>'bpt')::int,floor(e_num(g,'x')/(c->>'bpx')::numeric)::int+1) loop
+      g := d->'bp'; for ch in 1..e_bpt(c,g) loop
         if e_num(g,'cf',ch::text)=0 then d := e_rw(c,d,c->'bpf'->ch); end if;
         if e_num(g,'paid')>0 and e_num(g,'cp',ch::text)=0 then d := e_rw(c,d,c->'bpp'->ch); end if; end loop;
-      d := e_set(d,'{bp}',jsonb_build_object('x',0,'paid',0,'cf','{}'::jsonb,'cp','{}'::jsonb,'s',sn));
+      d := e_set(d,'{bp}',jsonb_build_object('x',0,'paid',0,'cf','{}'::jsonb,'cp','{}'::jsonb,'s',sn,'v',2));
     end if;
   end if;
   -- God Mode Reborn: weekly kills, one chance back every hour
@@ -191,7 +200,7 @@ end $$;
 create or replace function public.e_battle(c jsonb, d jsonb, arena boolean, won boolean, sur boolean, cr numeric, xp numeric, dmg numeric, secs numeric) returns jsonb language plpgsql as $$
 declare pm int := case when e_num(d,'prem')>e_ms() then 2 else 1 end;
 begin
-  d := e_add(d,cr*pm,'cr'); d := e_set(d,'{bp,x}',to_jsonb(least((c->>'bpt')::numeric*(c->>'bpx')::numeric,e_num(d,'bp','x')+case when won then 100 else 40 end)));
+  d := e_add(d,cr*pm,'cr'); d := e_set(d,'{bp,x}',to_jsonb(least((c->'bpq'->>-1)::numeric,e_num(d,'bp','x')+case when sur then 0 else least((c->>'bpw')::numeric,greatest(0,xp)) end)));
   if won and not arena then d := e_cnt(c,d,'camp',1); end if;
   d := e_cnt(c,d,'time',least(3600,greatest(0,secs)));
   dmg := round(least(greatest(coalesce(dmg,0),0),300*greatest(5,secs),100000)); d := e_ev(c,e_add(d,dmg,'st','dmg'),'dmg',dmg);
@@ -358,9 +367,9 @@ begin
     for j in coalesce((p->>'l')::int,1)..coalesce((p->>'l')::int,r) loop if j between 1 and r and e_num(d,'lvc',j::text)=0 then d := e_rw(c,e_set(d,array['lvc',j::text],'1'),c->'lvrw'->j); cnt := cnt+1; end if; end loop;
     o := jsonb_build_object('n',cnt);
   when 'pass' then t := (p->>'t')::int; s := case when coalesce((p->>'paid')::boolean,false) then 'cp' else 'cf' end;
-    if t<1 or t>least((c->>'bpt')::int,floor(e_num(d,'bp','x')/(c->>'bpx')::numeric)::int+1) or e_num(d,'bp',s,t::text)>0 or (s='cp' and e_num(d,'bp','paid')=0) then raise exception 'You can''t claim that'; end if;
+    if t<1 or t>e_bpt(c,d->'bp') or e_num(d,'bp',s,t::text)>0 or (s='cp' and e_num(d,'bp','paid')=0) then raise exception 'You can''t claim that'; end if;
     d := e_rw(c,e_set(d,array['bp',s,t::text],'1'),c->(case when s='cp' then 'bpp' else 'bpf' end)->t);
-  when 'pass_all' then t := least((c->>'bpt')::int,floor(e_num(d,'bp','x')/(c->>'bpx')::numeric)::int+1); cnt := 0;
+  when 'pass_all' then t := e_bpt(c,d->'bp'); cnt := 0;
     for j in 1..t loop foreach s in array case when e_num(d,'bp','paid')>0 then array['cf','cp'] else array['cf'] end loop
       if e_num(d,'bp',s,j::text)=0 then d := e_rw(c,e_set(d,array['bp',s,j::text],'1'),c->(case when s='cp' then 'bpp' else 'bpf' end)->j); cnt := cnt+1; end if; end loop; end loop;
     o := jsonb_build_object('n',cnt);
