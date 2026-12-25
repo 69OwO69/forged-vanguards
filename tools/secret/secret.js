@@ -5,15 +5,15 @@
 window.EGS=(()=>{
 /* his parts. They only exist for this fight ("gone", "bo" = boss only), so no shop, box or tournament can have them. Points are the APK's own markers (mcTop1, mcSide1, mcLeg1 ... / size), sizes the APK's x .3974 like every other item.
    Guns: Artillery Mark V with double damage and double heat damage, range 3 to 8 instead of 4 to 8 (owner). Side guns: Rocketful doubled the same way, range 1 to 5, 1 knockback (owner). LG = legs, HP = health: change them here */
-const PIC=/*PICS*/{}/*END*/,LG=L.findIndex(l=>l.n=="USA Transporter"),HP=2000,IM=k=>{const i=new Image();i.src=PIC[k]||"";return i},P=(x,y)=>[x/256.45,y/245.95],K0=.3974;
+const PIC=/*PICS*/{}/*END*/,LG=L.findIndex(l=>l.n=="USA Transporter"),HP=3000,IM=k=>{const i=new Image();i.src=PIC[k]||"";return i},P=(x,y)=>[x/256.45,y/245.95],K0=.3974;
 const TI=T.length;T.push({n:"???",gone:1,bo:1,hp:HP,en:40,encap:160,hc:400,cool:120,rp:10,rf:20,re:10,ra:999,w:400,cap:9999,cost:0});
 ART.t[TI]={img:IM("head"),h:245.95*K0,ax:.5,ay:1,sl:[P(102.5,42.25),P(178,42.25),P(175.5,164.25),P(182.25,117),P(101.25,164.25),P(94,117)],lg:[P(101.55,217.55),P(163.8,217.55)],la:P(132.7,217.55)};
-const WI=W.length,V5=W.find(w=>w.n=="Artillery Mark V");W.push(Object.assign({},V5,{n:"???",hid:0,gone:1,bo:1,cost:0,dr:V5.dr.map(v=>v*2),dmg:V5.dmg*2,hd:V5.hd*2,min:3,max:8,w:0}));
+const WI=W.length,V5=W.find(w=>w.n=="Artillery Mark V");W.push(Object.assign({},V5,{n:"???",hid:0,gone:1,bo:1,cost:0,dr:V5.dr.map(v=>v*3),dmg:V5.dmg*3,hd:V5.hd*3,hde:Math.round((V5.hde||0)*1.5),min:3,max:8,w:0}));
 ART.w[WI]={img:IM("gun"),h:87.45*K0,ax:38.75/88.85,ay:76.45/87.45,fire:[.155,.02],holes:[[.155,.02],[38.35/88.85,.02],[.71,.02]]};
-const SI=W.length,RF=W.find(w=>w.n=="Rocketful"),RA=art("w",W.indexOf(RF));W.push(Object.assign({},RF,{n:"???",hid:0,gone:1,bo:1,cost:0,dr:RF.dr.map(v=>v*2),dmg:RF.dmg*2,hd:RF.hd*2,min:1,max:5,w:0}));
+const SI=W.length,RF=W.find(w=>w.n=="Rocketful"),RA=art("w",W.indexOf(RF));W.push(Object.assign({},RF,{n:"???",hid:0,gone:1,bo:1,cost:0,dr:RF.dr.map(v=>v*3),dmg:RF.dmg*3,hd:RF.hd*3,hde:Math.round((RF.hde||0)*1.5),min:1,max:5,w:0}));
 ART.w[SI]={img:IM("side"),h:69.1*K0,ax:48.5/162.2,ay:36.85/69.1,fire:RA.fire,holes:RA.holes};
 LVMASK["t"+TI]=PIC.headm;LVMASK["w"+WI]=PIC.gunm;LVMASK["w"+SI]=PIC.sidem;/* his paint layers: Max Black like every boss */
-function boss(){const e=mechOf(TI,LG,[],1,false,[WI,WI,SI,null,SI,null,null,null,null]/* one side gun left and one right, in the lower places (owner) */);e.weps=e.weps.map(w=>w&&w.bo?Object.assign({},w,{gone:0}):w);e.max=e.hp=HP;if(e.thp!=null)e.thp=HP;e.hes=1;e.big=1.2;/* 20% bigger (owner) */e.tkit=e.lkit="mb";e.wkit=(e.wids||[]).map(()=>"mb");e.cname="?";e.pk=null;return e}
+function boss(){const e=mechOf(TI,LG,[],1,false,[WI,WI,SI,null,SI,null,null,null,null]/* one side gun left and one right, in the lower places (owner) */);e.weps=e.weps.map(w=>w&&w.bo?Object.assign({},w,{gone:0}):w);e.max=e.hp=HP;if(e.thp!=null)e.thp=HP;/* everything +50% (owner, 25 Dec) */{const u=v=>Math.round(v*1.5);for(const k in e.rs)e.rs[k]=u(e.rs[k]);e.hc=u(e.hc);e.cool=u(e.cool);e.enMax=u(e.enMax);e.enCap=u(e.enCap);e.en=u(e.en);if(e.mag)e.mag=Object.assign({},e.mag,{dmg:u(e.mag.dmg),hd:u(e.mag.hd||0)})}e.hes=1;e.big=1.2;/* 20% bigger (owner) */e.tkit=e.lkit="mb";e.wkit=(e.wids||[]).map(()=>"mb");e.cname="?";e.pk=null;return e}
 const done=()=>+qState().sec||0,R=(a,b)=>a+Math.random()*(b-a),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 const code=pl=>{let h=2166136261;for(const c of"fv1355948463/"+pl)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return String(1000+(h>>>0)%9000)};
 const st=document.createElement("style");st.textContent=`#ego{position:absolute;inset:0;width:100%;height:100%;background:none;border:0;border-radius:0;max-width:none;pointer-events:none;z-index:3}
