@@ -109,12 +109,12 @@ function fight(){if(B&&!$("battle").classList.contains("hide"))return;
 /* ---- his entrance: he drops in exactly like every other boss, his name is typed (owner, 25 Dec: no eyes, no explosion, rocks or dust) */
 /* cut to his song (owner): the music starts on the hiss (51.15 s in the file), he lands when the chord comes in (52.80), and the camera zooms out exactly on the big drop (54.869). SONG is counted from the first sound of the file (1.067) */
 const SONG={from:50.083,land:51.733,drop:53.802},ms=v=>Math.round((v-SONG.from)*1000),ET={fall:1200,step:105,word:"LORD GORGON"};ET.drop=ms(SONG.land)-ET.fall;ET.name=ET.drop+ET.fall+150;ET.end=ms(SONG.drop);
-function enter(b){const t0=performance.now()+250;const T=(ms,f)=>setTimeout(()=>{if(B===b&&!b.fin)f()},Math.max(0,t0+ms-performance.now()));
+function enter(b){if(window.x2Hold)x2Hold(2500);/* normal speed BEFORE any timer is set, or 2x halves them and the song no longer fits */const t0=performance.now()+250;const T=(ms,f)=>setTimeout(()=>{if(B===b&&!b.fin)f()},Math.max(0,t0+ms-performance.now()));
  b.e.drop={t0:t0+ET.drop,dur:ET.fall};document.body.classList.add("bossin","cine");b.cine=1;b.cT0=performance.now();b.cTE=t0+ET.end;if(!$("cine"))document.body.insertAdjacentHTML("beforeend",'<div id="cine"></div>');
  theme(b,t0);
  T(ET.name,()=>{const N=[...ET.word],o=$("cname");if(o)o.remove();document.body.insertAdjacentHTML("beforeend",'<div id="cname" class="e5n" style="font-size:min(clamp(38px,8vw,112px),calc(94vw / '+N.length*.8+'))">'+N.map((c,i)=>'<span style="animation-delay:'+i*ET.step+'ms">'+(c==" "?"&nbsp;":c)+"</span>").join("")+"</div>");N.forEach((c,i)=>setTimeout(()=>{if(B===b&&!b.fin)snd("foot",.9,.92+i%3*.05)},i*ET.step))});
  T(ET.end-250,()=>{const o=$("cname");if(o)o.classList.add("out")});
- T(ET.end,()=>{leave();b.cine=0;b.busy=false;controls()})}
+ T(ET.end,()=>{leave();b.cine=0;b.pull={t0:performance.now(),dur:1500,z:b.cz,x:b.cx};/* a slow, soft pull-back (owner: the normal one was too quick) */b.busy=false;controls()})}
 const theme=(b,at)=>bossMusic(b,"gg",{cut:1,from:at==null?SONG.drop:SONG.from,loop:SONG.drop,fi:.12,t0:at==null?performance.now()+60:at})/* the part before the hiss is never played: it repeats from the drop */;
 const leave=()=>{document.body.classList.remove("bossin","cine");const o=$("cname");if(o&&o.classList.contains("e5n"))o.remove()};
 {const _f=finish;finish=function(won){const b=B;if(!b||!b.eg5)return _f.apply(this,arguments);if(b.ms&&won===false&&!b.noBench&&!b.skipBench&&!b.over&&b.ms.some(o=>o.st!="dead"&&o.m!==b.p)){swDrop();return}/* the next of your mechs drops in */if(b.over&&!b.skipFin)return;if(b.skipFin){b.skipFin=false;b.busy=false;controls();return}
