@@ -93,10 +93,8 @@ const SBG=2.3;/* how much bigger than in a fight (the camera is far away in the 
 function wait(Z,m,now,dd,gc){eggFx(Math.max(dd,2));const p=B.p;if(!Z.me){Z.zm=.45;Z.cx=560;Z.me=boss();Z.me.x=Z.me.vx=m.x;Z.j=[23,16,10]}
  if(Z.j.length&&dd<=Z.j[0]&&!Z.lo){Z.j.shift();lights(Z,850);setTimeout(()=>{if(B&&B.egg===Z&&m.x-p.x>4){m.x-=3;Z.me.vx=m.x}},420)}
  hiss(Z,.1*Math.pow(cl(1-dd/10),1.5));const X=px(m.x);
- gc.save();const h=gc.createRadialGradient(X,GY-95*SBG,0,X,GY-95*SBG,190*SBG);h.addColorStop(0,"rgba(255,16,24,.75)");h.addColorStop(1,"rgba(255,0,10,0)");gc.fillStyle=h;gc.fillRect(X-190*SBG,GY-285*SBG,380*SBG,285*SBG+8);gc.restore();shape(gc,X,Z.me);
- const g=over();/* far away: only two tiny red eyes at the end of the hall, growing as you walk */if(dd>8){const W=innerWidth,H=innerHeight,r=H*.004*(1+3*cl(1-(dd-8)/24)),a=.35+.5*cl(1-(dd-8)/24);for(const s of[-1,1])eye(g,W*.86+s*r*2.1,H*.52,r,.9,a,s<0)}else eye5(g,Z.me,.95);if(dd<=1.05)win(4)}
-/* the one eye of the black shape */
-function eye5(g,m,a){if(!m.tbx||m.wy==null)return;const[tx,ty,tw,th]=m.tbx,b=(m.big||1)*SBG,v=at(px(m.vx)-(tx+tw*.645)*b,GY+(ty+th*.352)*b);eye(g,v[0],v[1],tw*b*v[2]*.085,.8,a,true,.8)}
+ /* only the black shape: no eye, no glow (owner) */shape(gc,X,Z.me);
+ if(dd<=1.05)win(4)}
 /* the thing at the end of the walk: a black shape in static with a red ? */
 function body(m,g,al,now){const v=at(px(m.x),GY-95),k=v[2];g.save();g.globalAlpha=al;g.fillStyle="#000";g.fillRect(v[0]-62*k+R(-4,4)*k,v[1]-120*k,124*k,216*k);g.globalAlpha=al*(Math.random()<.08?.3:1);g.font="400 "+120*k+"px ACE,sans-serif";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#ff0010";g.shadowBlur=30*k;g.fillStyle="#e0141e";g.fillText("?",v[0],v[1]);g.restore()}
 function ent(gc,m){const Z=B.egg,now=performance.now(),dd=m.x-B.p.vx;if(Z.out){clear();return}try{Z.st==2?follow(Z,m,now):Z.st==3?watch(Z,m,now,dd):wait(Z,m,now,dd,gc)}catch(e){console.error("secret",e);win(Z.st)}}
