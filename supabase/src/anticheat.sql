@@ -325,7 +325,19 @@ begin
       if e_copy(d,s,cnt,(b->>2)::bigint) is null or e_tier(c,s,cnt)<>t or e_flag(c,s,cnt,4) then raise exception 'That item can''t be used'; end if; d := e_rm(d,s,cnt,(b->>2)::bigint); end loop;
     sh := e_num(x,'s')>0 or (e_flag(c,k,j,1) and random()<(c->>'shp')::numeric); d := e_give(d,k,j,sh);
     if x->>'kit'='wc' then u := e_num(d,'uid')::bigint; d := e_upd(d,k,j,u,e_copy(d,k,j,u)||'{"kit":"wc"}'); end if;
+    if x ? 'tr' then u := e_num(d,'uid')::bigint; d := e_upd(d,k,j,u,e_copy(d,k,j,u)||jsonb_build_object('tr',x->'tr')); end if;   -- the trait moves on to the evolved item
     o := jsonb_build_object('i',j,'u',e_num(d,'uid'),'s',sh::int);
+  -- traits: tr = the trait an item has, tn = a rolled one that waits for "keep old" or "take new"
+  when 'trait' then k := p->>'k'; i := (p->>'i')::int; u := (p->>'u')::bigint; x := e_copy(d,k,i,u); s := coalesce(p->>'a','roll'); if x is null then raise exception 'You don''t have that item'; end if;
+    if s='take' then if not x ? 'tn' then raise exception 'Nothing to take'; end if; x := (x-'tn')||jsonb_build_object('tr',x->'tn');
+    elsif s='keep' then x := x-'tn';
+    else
+      b := case when k='t' then c->'trt'->'t' when k='w' and e_flag(c,k,i,16) then c->'trt'->'d' when k='w' then c->'trt'->'g' end;
+      if b is null or e_flag(c,k,i,128) then raise exception 'This item can''t have a trait'; end if;
+      d := e_pay(c,d,'tk',(c->'trt'->>'p')::numeric); n := random()*100; m := (c->'trt'->'o'->>2)::numeric; g := m+(c->'trt'->'o'->>1)::numeric;
+      s := (b->>(floor(random()*jsonb_array_length(b))::int))||':'||(case when n<m then 2 when n<g then 1 else 0 end);
+      x := x||jsonb_build_object(case when x ? 'tr' then 'tn' else 'tr' end,s); o := jsonb_build_object('r',s);
+    end if; d := e_upd(d,k,i,u,x);
   when 'paint' then k := p->>'k'; i := (p->>'i')::int; u := (p->>'u')::bigint; s := p->>'id'; x := e_copy(d,k,i,u); b := c->'ckit'->s;
     if x->>'kit'='wc' and not b ? 'star' then raise exception 'Champion Gold can''t be changed'; end if;
     if x ? 'kit' and x->>'kit'<>'wc' and not c->'ckit' ? (x->>'kit') then x := x-'kit'; end if;   -- a paint that is not in the game any more
@@ -713,6 +725,8 @@ begin
     update eco_cfg set data=data||(j-'start'), at=now() where id=1; return 'ok';
   exception when others then return 'failed: '||sqlerrm; end;
 end $$;
+-- the game shows the TRAITS button only when this function is there (v20)
+create or replace function public.trait_ver() returns int language sql stable security definer set search_path=public as $$ select 20 $$;
 create or replace function public.eco_ver() returns text language sql stable security definer set search_path=public as $$ select data->>'h' from eco_cfg where id=1 $$;
 
 -- blocked cheating shows up in the owner's inbox
@@ -936,7 +950,7 @@ revoke all on public.pay_problems from public, anon, authenticated;
 do $$ declare f record; begin
   for f in select p.oid::regprocedure::text s, proname n from pg_proc p where pronamespace='public'::regnamespace and (proname like 'e\_%' or proname in ('fv_grant','fv_save_guard','fv_build','fv_build_guard','fv_rank_row','fv_battle_end0','fv_take_copy','fv_mk_level','fv_clan_create0','fv_pulse0','fv_tour_wk','fv_tour_place','fv_tour_close','fv_pay_test','pay_hook','pay_srv')) loop
     execute 'revoke execute on function '||f.s||' from public, anon, authenticated'; end loop;
-  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','eco_refresh','pulse','tour_start','tour_end','tour_top','tour_tags','pay_start','pay_state','pay_admin') loop
+  for f in select p.oid::regprocedure::text s from pg_proc p where pronamespace='public'::regnamespace and proname in ('eco','trait_ver','battle_end','season_claim','market_buy','market_bid','market_claim','news_claim','clan_create','save_restore','eco_cfg_put','eco_ver','eco_refresh','pulse','tour_start','tour_end','tour_top','tour_tags','pay_start','pay_state','pay_admin') loop
     execute 'revoke execute on function '||f.s||' from public, anon'; execute 'grant execute on function '||f.s||' to authenticated'; end loop;
 end $$;
 grant execute on function public.pay_hook(jsonb), public.pay_srv(text,jsonb) to service_role;   -- only the edge function "pay"

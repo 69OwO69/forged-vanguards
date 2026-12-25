@@ -11,8 +11,8 @@
 #trx .bd{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,63fr) minmax(0,36fr);gap:10px}
 #trx .lf{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 /* a trait in the rarity frame of the items */
-#trx .fr{flex:none;position:relative;display:flex;align-items:center;justify-content:center;font-style:normal;box-sizing:border-box}
-#trx .fr img{position:relative;width:74%;height:74%;object-fit:contain;filter:drop-shadow(0 calc(var(--u)*.15) calc(var(--u)*.2) rgba(0,0,0,.65))}
+#trx .fr,#itip .trt .fr,#trtag .fr{flex:none;position:relative;display:flex;align-items:center;justify-content:center;font-style:normal;box-sizing:border-box}
+#trx .fr img,#itip .trt .fr img,#trtag .fr img{position:relative;width:74%;height:74%;object-fit:contain;filter:drop-shadow(0 calc(var(--u)*.15) calc(var(--u)*.2) rgba(0,0,0,.65))}
 #trx .fr s{text-decoration:none;font-size:calc(var(--u)*4.4);color:#59636f;text-shadow:0 2px 0 #000}
 /* the item */
 #trx .it{flex:none;height:calc(var(--u)*13.6);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-radius:6px;background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--rc) 40%,transparent) 0,color-mix(in srgb,var(--rc) 16%,transparent) 55%,color-mix(in srgb,var(--rc) 5%,transparent) 100%)}
@@ -60,3 +60,10 @@
 #trx .tcd.in{animation:trin .25s ease-out backwards}@keyframes trin{0%{opacity:0}100%{opacity:1}}
 #trx .bn:active:not(:disabled){transform:scale(.97)}
 #trx .ti .tm{position:absolute;right:5%;bottom:5%;width:36%;height:36%;z-index:3;object-fit:contain}
+/* the trait on the hover card of an item */
+#itip .trt{display:flex;align-items:center;gap:9px;padding:2px 2px 2px 4px;max-width:290px}#itip .trt .fr{width:54px;height:54px}#itip .trt div{min-width:0;font-size:15px;line-height:1.25}
+#itip .trt b,#itip .trt small,#itip .trt span{display:block}#itip .trt b{font-size:17px}#itip .trt small{font-size:12px;color:#8f97a3}#itip .trt span{color:#c3c9d2;white-space:normal}
+/* and in battle */
+#trtag{position:absolute;z-index:20;pointer-events:none;top:calc(var(--kt)*(124 + 24.75*var(--n,6)));display:flex;align-items:center;gap:calc(var(--kt)*7);width:calc(var(--kt)*171);box-sizing:border-box;padding:calc(var(--kt)*5) calc(var(--kt)*6) calc(var(--kt)*5) calc(var(--kt)*6);background:rgba(4,12,22,.9);border:calc(var(--kt)*1.6) solid color-mix(in srgb,var(--c) 80%,#000);border-radius:calc(var(--kt)*5);font-family:ACE,sans-serif;color:#fff;opacity:0;transition:opacity .15s;text-shadow:0 1px 0 #000}
+#trtag.on{opacity:1}#trtag.l{left:calc(var(--kt)*1.2)}#trtag.r{right:calc(var(--kt)*1.2)}
+#trtag .fr{width:calc(var(--kt)*34);height:calc(var(--kt)*34)}#trtag div{min-width:0}#trtag b{display:block;font-weight:400;font-size:calc(var(--kt)*12);line-height:1.1;color:var(--c)}#trtag span{display:block;margin-top:.25em;font-size:calc(var(--kt)*9);line-height:1.25}
