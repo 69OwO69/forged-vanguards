@@ -1,0 +1,27 @@
+#tut{--Q:min(calc(100vw/900),calc(calc(var(--vh,1vh)*100)/620));position:fixed;inset:0;z-index:900;pointer-events:none;display:none;font-family:ACE,sans-serif;color:#fff}
+#tut.on{display:block}
+body:has(#bfp.on) #tut,body.cine #tut{display:none!important}
+#tut .tut-b{position:fixed;pointer-events:auto;background:transparent}
+#tut.free .tut-b,#tut.les .tut-b{display:none}
+#tut .tut-h{position:fixed;box-sizing:border-box;border:4px solid #ffb02e;border-radius:8px;box-shadow:0 0 0 2px #000,0 0 16px 3px rgba(255,176,46,.85);pointer-events:none;animation:tutp .55s ease-in-out infinite alternate}
+@keyframes tutp{to{box-shadow:0 0 0 2px #000,0 0 30px 9px rgba(255,176,46,1)}}
+#tut .tut-h.no{animation:tutn .35s ease-out,tutp .55s ease-in-out .35s infinite alternate}
+@keyframes tutn{0%{transform:scale(1.35)}100%{transform:none}}
+#tut .tut-a{position:fixed;width:clamp(38px,4vw,72px);height:clamp(38px,4vw,72px);pointer-events:none}
+#tut .tut-a svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 0 #000);animation:tutb .4s ease-in-out infinite alternate}
+@keyframes tutb{to{transform:translateY(-14px)}}
+#tut .tut-b[hidden],#tut .tut-h[hidden],#tut .tut-a[hidden],#tut .tut-x[hidden]{display:none}
+#tut .tut-x{position:fixed;box-sizing:border-box;width:max-content;max-width:min(94vw,calc(var(--Q)*640));padding:calc(var(--Q)*13) calc(var(--Q)*42);text-align:center;pointer-events:none;isolation:isolate;animation:tuti .18s ease-out}
+#tut .tut-x::before{content:"";position:absolute;inset:0;z-index:-1;border:solid transparent;border-width:0 calc(var(--Q)*34);border-image:var(--tut-er) 0 70 0 70 fill/0 calc(var(--Q)*34) stretch;filter:hue-rotate(205deg) saturate(1.1)}
+@keyframes tuti{from{transform:scale(.7);opacity:0}}
+#tut .tut-s{display:block;font-size:calc(var(--Q)*30);line-height:1.15;text-shadow:-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000,0 3px 0 #000}
+#tut .tut-ok{pointer-events:auto;box-sizing:border-box;margin:calc(var(--Q)*12) auto calc(var(--Q)*4);display:flex;align-items:center;justify-content:center;width:calc(var(--Q)*220);height:calc(var(--Q)*64);padding:0;border:solid transparent;border-width:calc(var(--Q)*14);border-image:var(--apk-gb) 50 fill/calc(var(--Q)*14) stretch;background:none;color:#fff;font:inherit;font-size:calc(var(--Q)*28);cursor:pointer;text-shadow:-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000,0 calc(var(--Q)*3) 0 #000}
+#tut .tut-ok:hover{filter:brightness(1.25)}
+#tut .tut-ok:active{transform:scale(.97)}
+#tutw{position:fixed;left:0;right:0;top:calc(var(--vh,1vh)*24);z-index:899;text-align:center;pointer-events:none;font:clamp(34px,7.4vw,120px)/1 ACE,sans-serif;color:#ffd23a;text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 7px 0 #000;animation:tutw 1.1s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes tutw{0%{transform:scale(2.4);opacity:0}14%{transform:scale(1);opacity:1}72%{transform:scale(1);opacity:1}100%{transform:scale(1.06);opacity:0}}
+#tutk{position:fixed;inset:0;z-index:9000;background:#000;display:flex;align-items:center;justify-content:center;font:clamp(26px,5vw,76px)/1 ACE,sans-serif;color:#fff;cursor:pointer}
+#tutk.off{opacity:0;transition:opacity .45s;pointer-events:none}
+#tutk span{animation:tutt .7s ease-in-out infinite alternate}
+@keyframes tutt{to{opacity:.35}}
+html body #skx{width:calc(var(--gb,66px)*1.5)!important;height:calc(var(--gb,66px)*1.5)!important}
