@@ -1,5 +1,5 @@
 /* Battle emotes (3.49, owner: like Clash Royale). The speech bubble button opens them; in live fights everybody in the match sees them, also your 2V2 partner while he waits.
-   They travel as {a:"emo",k:number} without a phase number, so older versions simply skip them. Pictures: heads.py. Edit here, then python3 tools/emotes/pack.py [PICDIR]. */
+   They travel as {a:"emo",k:number} without a phase number, so older versions simply skip them. Pictures: the owner's own (pics/, made bigger by bigger.py). Edit here, then python3 tools/emotes/pack.py [PICDIR]. */
 (()=>{const PIC=/*PICS*/[]/*END*/,g=id=>document.getElementById(id);let last=0,cnt=0,fight=null;
 const live=()=>typeof B!="undefined"&&B&&B.live&&!B.live.rep?B.live:null;
 function pop(side,k,nm){if(!PIC[k])return;const id="emo"+side,o=g(id);if(o)o.remove();const e=document.createElement("div");e.id=id;e.className="emo k"+k;e.innerHTML="<img alt=''>"+(nm?"<b></b>":"");e.firstChild.src=PIC[k];if(nm)e.lastChild.textContent=nm;document.body.appendChild(e);try{playBuf("equip",.4,1.5+k*.05)}catch(_){}clearTimeout(pop["t"+side]);pop["t"+side]=setTimeout(()=>e.remove(),2700)}

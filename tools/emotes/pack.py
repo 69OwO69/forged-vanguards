@@ -1,10 +1,10 @@
-"""Puts the battle emotes into index.html:  python3 tools/emotes/pack.py [PICDIR]   (PICDIR = output of heads.py)"""
+"""Puts the battle emotes into index.html:  python3 tools/emotes/pack.py [PICDIR]   (PICDIR = output of bigger.py, made from pics/ = the owner's own emotes)"""
 import re,os,sys,base64,io
 H=os.path.dirname(os.path.abspath(__file__));p=H+'/../../index.html';s=open(p,encoding='utf8').read()
 if len(sys.argv)>1:
     from PIL import Image
     o=[]
-    for n in('laugh','cool','wow','love','gg','cry','angry','sleep'):
+    for n in('happy','showOff','tease','threaten','angry','bored','welcome','wellPlayed'):
         a=Image.open(f'{sys.argv[1]}/{n}.png').convert('RGBA');a=a.crop(a.getbbox());m=max(a.size);q=Image.new('RGBA',(m,m));q.paste(a,((m-a.width)//2,(m-a.height)//2));b=io.BytesIO();q.save(b,'WEBP',quality=88,method=6);o.append('"data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()+'"')
     pics='['+',\n'.join(o)+']'
 else:
