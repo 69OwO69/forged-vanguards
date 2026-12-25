@@ -1,7 +1,12 @@
 /* ---- skill tree (3.50): real space, one colour a branch, every skill readable. No CSS filters on the nodes: there are about 200 of them */
 #skvp{background:#04060f!important}
 #sksp{position:absolute;left:-9%;top:-9%;width:118%;height:118%;pointer-events:none;background-size:cover;background-position:center;will-change:transform;opacity:.42}
-#skw::before{content:"";position:absolute;left:-600px;top:-600px;width:4000px;height:4000px;pointer-events:none;background:radial-gradient(circle at 34% 34%,rgba(40,220,130,.34),transparent 25%),radial-gradient(circle at 66% 34%,rgba(255,70,40,.34),transparent 25%),radial-gradient(circle at 34% 66%,rgba(255,190,50,.3),transparent 25%),radial-gradient(circle at 66% 66%,rgba(50,150,255,.36),transparent 25%),radial-gradient(circle at 50% 50%,rgba(255,205,100,.42),transparent 9%)}
+#skw::before{content:"";position:absolute;left:-600px;top:-600px;width:4000px;height:4000px;pointer-events:none;transform:translateZ(-320px);background:radial-gradient(circle at 34% 34%,rgba(40,220,130,.34),transparent 25%),radial-gradient(circle at 66% 34%,rgba(255,70,40,.34),transparent 25%),radial-gradient(circle at 34% 66%,rgba(255,190,50,.3),transparent 25%),radial-gradient(circle at 66% 66%,rgba(50,150,255,.36),transparent 25%),radial-gradient(circle at 50% 50%,rgba(255,205,100,.42),transparent 9%)}
+/* planes of the 3D tree: heights in tree units */
+#skw{transform-style:preserve-3d}#skn2,#skfx2{position:absolute;left:0;top:0;width:0;height:0}#skn,#skn2,#skfx,#skfx2{transform-origin:0 0}
+/* a full, nearly invisible sheet under each plane: without it Chrome keeps every skill as its own layer (they are too far apart to merge) */
+#skn,#skn2,#sksvg{width:2400px!important;height:2400px!important;background:rgba(0,0,0,.01)!important}#skn,#skn2{pointer-events:none}.skn:not(.hub){pointer-events:auto}#skfx2{pointer-events:none}#skw.fl{transform-style:flat}#skw.fl::before{transform:none}#skcv{position:absolute;inset:0;width:100%;height:100%;background:none!important;pointer-events:none}
+/* nothing inside the tree may animate by itself (see trees.js) */#skw .spk{display:none!important}#skw .skf{animation:none!important}
 #sksvg .eb{stroke:#0b1326!important;stroke-width:15!important;opacity:1!important}
 #sksvg .ec{stroke:var(--c)!important;stroke-width:6!important;stroke-dasharray:none!important;opacity:.34;transition:opacity .5s!important}
 #sksvg .e1 .eb{animation:none!important;stroke-dasharray:none!important}
