@@ -104,21 +104,25 @@ function fight(){if(B&&!$("battle").classList.contains("hide"))return;
  const bad=S.sel.t==null?"Equip a torso first.":S.sel.l==null?"Equip legs first.":weight()>CAPO(S.sel)?"Mech is too heavy.":!S.sel.w.some(i=>i!=null)?"Equip at least one weapon.":"";if(bad){deny(bad);return show("work")}
  document.body.classList.remove("bossin","egg");try{stopMusic();AMLOCK=true}catch(e){}try{CAMB.stop()}catch(e){}
  const fl=document.createElement("div");fl.style.cssText="position:fixed;inset:0;z-index:100000;background:#000;transition:opacity .9s;pointer-events:none";document.body.appendChild(fl);snd("shut",.5,.5);
- startBattle0({id:99995,n:"Lord Gorgon",name:"Lord Gorgon",eg5:1,t:S.sel.t,l:S.sel.l,w:[],mul:1,r:0});const b=B;b.eg5=1;/* all three of your mechs can fight him (owner) */b.zin=true;b.priv=0;try{$("vs").classList.add("hide")}catch(e){}document.body.classList.add("eg5");controls();/* no battle track here: only the dark sound of the walks */eggMusic().then(r=>{if(!r)return;if(B!==b||b.fin){r.stop();return}b.em=r});
- b.busy=true;controls();Promise.resolve().then(()=>{if(B!==b)return fl.remove();enter(b);fl.style.opacity=0;setTimeout(()=>fl.remove(),950)})}
+ startBattle0({id:99995,n:"Lord Gorgon",name:"Lord Gorgon",eg5:1,t:S.sel.t,l:S.sel.l,w:[],mul:1,r:0});const b=B;b.eg5=1;/* all three of your mechs can fight him (owner) */b.zin=true;b.priv=0;try{$("vs").classList.add("hide")}catch(e){}document.body.classList.add("eg5");controls();/* the dark sound of the walks until he lands, then his own theme */eggMusic().then(r=>{if(!r)return;if(B!==b||b.fin||b.nem){r.stop();return}b.em=r});
+ b.busy=true;controls();/* his theme must be unpacked before he drops, so it hits on the landing (at most 8 s of black screen) */const rdy=S.mute||!AC?Promise.resolve():Promise.race([bossBuf("gg").then(x=>{if(x){sndEdge(x);loudG(x)}}),new Promise(q=>setTimeout(q,8000))]).catch(()=>{});rdy.then(()=>{if(B!==b)return fl.remove();enter(b);fl.style.opacity=0;setTimeout(()=>fl.remove(),950)})}
 /* ---- his entrance: he drops in exactly like every other boss, his name is typed (owner, 25 Dec: no eyes, no explosion, rocks or dust) */
 const ET={drop:900,fall:1200,step:175,word:"LORD GORGON"};ET.name=ET.drop+ET.fall+400;ET.end=ET.name+ET.word.length*ET.step+140+1500;
 function enter(b){const t0=performance.now()+250;const T=(ms,f)=>setTimeout(()=>{if(B===b&&!b.fin)f()},Math.max(0,t0+ms-performance.now()));
  b.e.drop={t0:t0+ET.drop,dur:ET.fall};document.body.classList.add("bossin","cine");b.cine=1;b.cT0=performance.now();b.cTE=t0+ET.end;if(!$("cine"))document.body.insertAdjacentHTML("beforeend",'<div id="cine"></div>');
+ /* the first hit of his theme (owner) sits exactly on the landing; the dark sound stops there */
+ theme(b,t0+ET.drop+ET.fall);T(ET.drop+ET.fall-60,()=>dark(b,.05));
  T(ET.name,()=>{const N=[...ET.word],o=$("cname");if(o)o.remove();document.body.insertAdjacentHTML("beforeend",'<div id="cname" class="e5n" style="font-size:min(clamp(38px,8vw,112px),calc(94vw / '+N.length*.8+'))">'+N.map((c,i)=>'<span style="animation-delay:'+i*ET.step+'ms">'+(c==" "?"&nbsp;":c)+"</span>").join("")+"</div>");N.forEach((c,i)=>setTimeout(()=>{if(B===b&&!b.fin)snd("foot",.9,.92+i%3*.05)},i*ET.step))});
  T(ET.end-500,()=>{const o=$("cname");if(o)o.classList.add("out")});
  T(ET.end,()=>{leave();b.cine=0;b.busy=false;controls()})}
+const theme=(b,at)=>bossMusic(b,"gg",{cut:1,t0:at==null?undefined:at});
+const dark=(b,k)=>{if(b.em){const m=b.em;b.em=null;try{m.g.gain.setTargetAtTime(0,AC.currentTime,k)}catch(e){}setTimeout(()=>m.stop(),k*4000+200)}b.nem=1};
 const leave=()=>{document.body.classList.remove("bossin","cine");const o=$("cname");if(o&&o.classList.contains("e5n"))o.remove()};
 {const _f=finish;finish=function(won){const b=B;if(!b||!b.eg5)return _f.apply(this,arguments);if(b.ms&&won===false&&!b.noBench&&!b.skipBench&&!b.over&&b.ms.some(o=>o.st!="dead"&&o.m!==b.p)){swDrop();return}/* the next of your mechs drops in */if(b.over&&!b.skipFin)return;if(b.skipFin){b.skipFin=false;b.busy=false;controls();return}
- b.over=true;b.fin=1;b.busy=true;leave();controls();if(won)eggFound(5);try{stopMusic(1)}catch(e){}if(b.em){const m=b.em;b.em=null;try{m.g.gain.setTargetAtTime(0,AC.currentTime,.25)}catch(e){}setTimeout(()=>m.stop(),1200)}
+ b.over=true;b.fin=1;b.busy=true;leave();controls();if(won)eggFound(5);try{arenaFade(1.1);stopMusic(1)}catch(e){}dark(b,.25);
  setTimeout(()=>{card(won?"You destroyed him.":b.sur?"He is still here.":"He was better.",null);setTimeout(()=>{document.body.classList.remove("eg5");clear();$("battle").classList.add("hide");$("hangar").classList.remove("hide");try{pairLobby()}catch(e){}try{show("camp")}catch(e){}},600)},won?900:700)}}
 /* the picture for the eyes in the walks goes away afterwards (no glow on him in the fight: owner) */
 {const _w=draw;draw=function(){const r=_w.apply(this,arguments);try{if($("ego")&&!(B&&B.egg&&!B.egg.out))clear()}catch(e){}return r}}
 /* planet 4 opens with the film */
 {const _e=eggStart;eggStart=function(st){if(st==4)load();if(st!=4||(B&&B.egg&&!B.egg.out)||$("egf"))return _e.apply(this,arguments);try{stopMusic();AMLOCK=true}catch(e){}try{CAMB.stop()}catch(e){}film(()=>_e(4))}}
-return{film,load,done,code,after,ent,enemy,fight,card,clear,line:LINE}})();
+return{theme,film,load,done,code,after,ent,enemy,fight,card,clear,line:LINE}})();
