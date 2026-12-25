@@ -11428,8 +11428,8 @@ return{play,due,load,gal,get on(){return on},watch(){play(gal)}}})();
 </script>
 <script id="egs">/* ================= THE SECRET QUEST, steps 2 to 5 (3.44) =================
    One red "?" on every planet. 1 Find him (the walk, eggStart), 2 Follow him, 3 Watched, 4 He's waiting, 5 Destroy him (a fight against the secret boss: the owner's torso88, two topArtillery2E and two sideSuperRocketLauncher2E from the 7.611 APK).
-   S.qs.sec = how many steps are done (server op "egg" {n}). Each step ends with the code for the next planet. The codes of planets 2 to 5 are made from a number in
-   your own save (S.eggI), so they are different for every player and cannot be passed on. Planet 1 keeps its own code (EGGH). */
+   S.qs.sec = how many steps are done (server op "egg" {n}). Each step ends with the code for the next planet. The codes of planets 2 to 5 are the same for everybody (owner)
+   and scrambled here: never write them in the files. Planet 1 keeps its own code (EGGH). */
 window.EGS=(()=>{
 /* his parts. They only exist for this fight ("gone", "bo" = boss only), so no shop, box or tournament can have them. Points are the APK's own markers (mcTop1, mcSide1, mcLeg1 ... / size), sizes the APK's x .3974 like every other item.
    Guns: Artillery Mark V with double damage and double heat damage, range 3 to 8 instead of 4 to 8 (owner). Side guns: Rocketful doubled the same way, range 1 to 5, 1 knockback (owner). LG = legs, HP = health: change them here */
@@ -11443,7 +11443,7 @@ ART.w[SI]={img:IM("side"),h:69.1*K0,ax:48.5/162.2,ay:36.85/69.1,fire:RA.fire,hol
 LVMASK["t"+TI]=PIC.headm;LVMASK["w"+WI]=PIC.gunm;LVMASK["w"+SI]=PIC.sidem;/* his paint layers: Max Black like every boss */
 function boss(){const e=mechOf(TI,LG,[],1,false,[WI,WI,SI,null,SI,null,null,null,null]/* one side gun left and one right, in the lower places (owner) */);e.weps=e.weps.map(w=>w&&w.bo?Object.assign({},w,{gone:0}):w);e.max=e.hp=HP;if(e.thp!=null)e.thp=HP;e.hes=1;e.big=1.2;/* 20% bigger (owner) */e.tkit=e.lkit="mb";e.wkit=(e.wids||[]).map(()=>"mb");e.cname="?";e.pk=null;return e}
 const done=()=>+qState().sec||0,R=(a,b)=>a+Math.random()*(b-a),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
-const code=pl=>{const own=+S.eggI||0;if(own<1){S.eggI=1+Math.floor(Math.random()*2147483646);save()}let h=2166136261;for(const c of"fv"+S.eggI+"/"+pl)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return String(1000+(h>>>0)%9000)};
+const code=pl=>{let h=2166136261;for(const c of"fv1355948463/"+pl)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return String(1000+(h>>>0)%9000)};
 const st=document.createElement("style");st.textContent=`#ego{position:absolute;inset:0;width:100%;height:100%;background:none;border:0;border-radius:0;max-width:none;pointer-events:none;z-index:3}
 #egc{position:fixed;inset:0;z-index:100001;background:#000;color:#e0141e;font-family:ACE,Impact,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--vh,1vh)*3);opacity:0;transition:opacity .5s;text-align:center;cursor:default}#egc.on{opacity:1}
 #egc b{font-weight:400;font-size:min(calc(var(--vh,1vh)*14),13vw);letter-spacing:.3em;margin-right:-.3em;color:#b9262c}#egc span{font-size:min(calc(var(--vh,1vh)*4.4),4vw);letter-spacing:.08em;color:#8a1a1e}#egc small{font-size:min(calc(var(--vh,1vh)*2.6),2.6vw);color:#6a1c20;letter-spacing:.1em;opacity:0;transition:opacity .8s}#egc.ok small{opacity:1}#egc.ok{cursor:pointer}
