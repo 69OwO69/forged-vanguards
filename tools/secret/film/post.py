@@ -1,4 +1,4 @@
-"""Blender pictures -> film/pics:  python post.py BOSSDIR EYEDIR smoke.pgm ROCKDIR CLOUDDIR   (outline = black with alpha, eyes = colour on black, ball = the eye)"""
+"""Blender pictures -> film/pics:  python post.py BOSSDIR EYEDIR smoke.pgm   (outline = black with alpha, eyes = colour on black, ball = the eye)"""
 import sys,os,glob
 import numpy as np
 from PIL import Image
@@ -35,9 +35,5 @@ for f in sorted(glob.glob(B+'/*.png')):
     q=cv2.resize(o,(W//4,H//4),interpolation=cv2.INTER_AREA);g=cv2.GaussianBlur(q,(0,0),W/4*.006)*.4+cv2.GaussianBlur(q,(0,0),W/4*.02)*.6;g=cv2.resize(g,(W,H),interpolation=cv2.INTER_CUBIC)
     Image.fromarray((o+g*[1,.3,.2]).clip(0,255).astype('uint8')).save(f'{O}/{k}E.webp',quality=88,method=6)
 a=Image.open(E+'/ball.png').convert('RGBA');a.crop(a.getbbox()).resize((512,512),Image.LANCZOS).save(O+'/ball.webp',quality=90,method=6)
-R,C=(sys.argv[4:6]+[None]*2)[:2]   # rocks and three cloud banks (tools/ending/sky.c) made into dark dust for his entrance
-for f in sorted(glob.glob(str(R)+'/rock*.png')):Image.open(f).save(f'{O}/k{f[-5]}.webp',quality=86,method=6)
-for f in sorted(glob.glob(str(C)+'/cloud[0-2].png')):
-    a=np.asarray(Image.open(f).convert('RGBA').resize((900,round(900*Image.open(f).height/Image.open(f).width)),Image.LANCZOS),float).copy();l=a[...,:3].mean(-1,keepdims=True)/255;a[...,:3]=(l**1.7)*[118,96,92];Image.fromarray(a.clip(0,255).astype('uint8')).save(f'{O}/d{f[-5]}.webp',quality=80,method=6)
 Image.open(S).save(O+'/smoke.webp',quality=72,method=6)
 print(sum(os.path.getsize(x) for x in glob.glob(O+'/*'))//1024,'KB',len(glob.glob(O+'/*')))
