@@ -1,4 +1,4 @@
-/* Tutorial 2 (owner, 25 Dec): straight into a fight with a finished mech, opened by a short cutscene. One short line at a time, no dark screen, the game reacts.
+/* Tutorial 2 (owner, 25 Dec): straight into a fight with a finished mech, opened by a short cutscene. One short line at a time (never two: the sign is one line high), no dark screen, no big praise words (owner, 26 Dec).
    Can not be skipped (it gives the box). Upgrades and skills are explained the first time you open them (S.tutU / S.tutK: 1 = still to come, 2 = done).
    Edit tools/tutorial/tutorial.js, then python3 tools/tutorial/pack.py. S.tut = step number, S.tutV = 2 = this list. */
 (()=>{const g=id=>document.getElementById(id),w=g("tut"),$$=s=>[...document.querySelectorAll(s)].find(e=>e.getClientRects().length>0&&!e.disabled&&!e.classList.contains("dis")&&getComputedStyle(e).visibility!="hidden"),inV=v=>{const e=g(v);return !!e&&!e.classList.contains("hide")},inBat=()=>inV("battle")&&typeof B!="undefined"&&!!B&&!!B.p&&!!B.e;
@@ -18,9 +18,9 @@
  const steps=[
   {id:"go",run:()=>launch(),dn:()=>inBat()&&F.cut==2&&mine()},
   Object.assign({b:1,t:"Tap your guns!",tg:bat(()=>{if(!canFire())return toward();if(B.cat&&B.cat!="g")return hm(),null;return $$("#ctl [data-cat=g]")}),dn:()=>inBat()&&(B.cat=="g"&&canFire()||F.shot),sk:gone},f1),
-  Object.assign({b:1,t:"FIRE!",tg:bat(()=>{if(F.sh0)return null;if(!canFire())return toward();return B.cat=="g"?$$("#ctl [data-f]"):$$("#ctl [data-cat=g]")}),dn:()=>F.shot,sk:gone,ok:"NICE SHOT!"},f1),
+  Object.assign({b:1,t:"FIRE!",tg:bat(()=>{if(F.sh0)return null;if(!canFire())return toward();return B.cat=="g"?$$("#ctl [data-f]"):$$("#ctl [data-cat=g]")}),dn:()=>F.shot,sk:gone},f1),
   Object.assign({b:1,t:"Now get close!",tg:bat(()=>near()?null:toward()),dn:()=>mine()&&near(),sk:gone},f1),
-  Object.assign({b:1,t:"New move: STOMP!",en:()=>{S.tutStomp=1;try{playBuf("equip",.6);if(inBat())controls()}catch(e){}},tg:bat(()=>{if(!near())return toward();if(B.cat)return hm(),null;return $$("#ctl [data-a=stompA]")}),dn:()=>F.stomp,sk:gone,ok:"BOOM!"},f1),
+  Object.assign({b:1,t:"New move: STOMP!",en:()=>{S.tutStomp=1;try{playBuf("equip",.6);if(inBat())controls()}catch(e){}},tg:bat(()=>{if(!near())return toward();if(B.cat)return hm(),null;return $$("#ctl [data-a=stompA]")}),dn:()=>F.stomp,sk:gone},f1),
   Object.assign({b:1,free:1,t:"Finish it!",dn:()=>inV("over")||!inBat()},f1),
   res(f1,"Get your prize!"),
   {id:"box",t:"Buy a box!",en:()=>{S.tutStomp=1;SHT=0;show("store")},tg:()=>{if(!inV("store"))return void show("store");if(!g("cfm").classList.contains("hide")){F.hint="Yes!";return $$("#cfy")}if(SHT!==0){SHT=0;store();return null}return $$('#boxes [data-box="0"]')},dn:()=>!!(S.bi&&S.bi[0]>0)&&g("cfm").classList.contains("hide")},
@@ -29,14 +29,14 @@
   {id:"collect",t:"All yours!",tg:()=>$$("#cok"),dn:()=>!inV("cfs")},
   {id:"gear",t:"New body! Put it on.",en:()=>{WCAT="t";WPG=0;show("work")},tg:()=>tile("t","t",23),dn:()=>S.sel.t==23},
   {t:"Now the new gun!",tg:()=>tile("w","side",248),dn:()=>S.sel.w.includes(248)},
-  {t:"And your own drone!",tg:()=>tile("w","drone",74),dn:()=>S.sel.w.includes(74),ok:"LOOKING GOOD!"},
+  {t:"And your own drone!",tg:()=>tile("w","drone",74),dn:()=>S.sel.w.includes(74),ho:800},
   {id:"m2",t:"Next enemy! Tap here.",en:()=>{if(!inV("camp"))show("camp")},tg:()=>inV("camp")?$$('#nodes [data-m="1"]'):void show("camp"),dn:()=>typeof sm!="undefined"&&sm===1&&inV("camp")&&!!$$("#mq [data-start]")||inBat()},
-  {t:"Fight!",tg:()=>inV("camp")?$$("#mq [data-start]"):null,dn:()=>inBat(),rs:()=>inV("camp")&&!$$("#mq [data-start]"),rt:"m2"},
+  {t:"",tg:()=>inV("camp")?$$("#mq [data-start]"):null,dn:()=>inBat(),rs:()=>inV("camp")&&!$$("#mq [data-start]"),rt:"m2"},
   Object.assign({b:1,t:"",tg:()=>null,dn:()=>mine()&&!!B.bf&&!g("bfp").classList.contains("on"),sk:gone,wait:1}/* B.bf = the cards were shown; watching for the window itself missed a very fast pick */,f2),
   Object.assign({b:1,t:"Send out your drone!",tg:bat(()=>{if(B.cat=="s"){F.hint="Go, drone!";return $$("#ctl [data-a=drone]")}if(B.cat)return hm(),null;return $$("#ctl [data-cat=s]")}),dn:()=>inBat()&&!!B.p.don,sk:gone},f2),
   Object.assign({b:1,free:1,t:"Shoot, move and stomp!",dn:()=>inV("over")||!inBat()},f2),
   res(f2,"You won again!"),
-  {id:"done",m:1,en:()=>show("menu"),t:"You're ready, pilot! The next fights are yours.",ex:()=>{S.tutDone=1;S.tut=null;S.tutU=S.tutK=1;T.now=1;save()}}
+  {id:"done",free:1,en:()=>{F.rd=RN()+650;show("menu")},dn:()=>F.rd&&RN()-F.rd>2600,t:"You're ready, pilot!",ex:()=>{S.tutDone=1;S.tut=null;S.tutU=S.tutK=1;T.now=1;save()}}
  ];
  const ix=n=>steps.findIndex(s=>s.id===n);steps.forEach(s=>{for(const k of["rw","nx","rt"])if(typeof s[k]=="string")s[k]=ix(s[k])});
  /* the first visit to the Upgrade screen and the Skill Tree: nothing is blocked, leaving the screen ends it until next time */
@@ -44,30 +44,29 @@
  const les=()=>{F.hint="";if(!S.tutDone||inV("battle")||inV("cfs"))return null;
   if(S.tutU===1){if(!upOk()){if(!F.up){S.tutU=2;save()}}
    else if(fzOn()){F.up=1;if(FZ.busy||$$(".mqx"))return null;if(FZ.k!="t"||FZ.i!=23)return{t:"Pick your new body.",el:$$('#fzr [data-fa^="t:23:"]')||$$('#fz [data-fcat="t"]')};
-    if(!Object.keys(FZ.ix||{}).length)return{t:"Old parts make it stronger. Tap this one!",el:FZ.cat!="t"?$$('#fz [data-fcat="t"]'):$$('#fzr [data-fa^="t:11:"]')};return{t:"Press Upgrade!",el:$$("#fz [data-fgo]")}}
+    if(!Object.keys(FZ.ix||{}).length)return{t:"Now tap an old part!",el:FZ.cat!="t"?$$('#fz [data-fcat="t"]'):$$('#fzr [data-fa^="t:11:"]')};return{t:"Press Upgrade!",el:$$("#fz [data-fgo]")}}
    else if(inV("menu")&&!$$(".mqx")&&!$$(".mok"))return{t:"Make your mech stronger!",el:$$('[data-go="upg"]')}}
-  if(F.up&&S.tutU===1&&!upOk()&&!(fzOn()&&FZ.busy)){S.tutU=2;F.up=0;save();praise("STRONGER!")}
-  if(S.tutK===1&&inV("prof")){if(S.sk&&S.sk["hp-0"]||!(skPts()>0)){if(F.sk)praise("MORE HEALTH!");S.tutK=2;F.sk=0;save();return null}
-   F.sk=1;const n=SKM["hp-0"];if(n&&n.el&&SKCAM.tz<.9)skSeek(n.x,n.y,1);return n&&n.el?{t:"Every level gives you a point. Use it here!",el:n.el}:null}
+  if(F.up&&S.tutU===1&&!upOk()&&!(fzOn()&&FZ.busy)){S.tutU=2;F.up=0;save();}
+  if(S.tutK===1&&inV("prof")){if(S.sk&&S.sk["hp-0"]||!(skPts()>0)){S.tutK=2;F.sk=0;save();return null}
+   F.sk=1;const n=SKM["hp-0"];if(n&&n.el&&SKCAM.tz<.9)skSeek(n.x,n.y,1);return n&&n.el?{t:"Use your skill point!",el:n.el}:null}
   return null};
  const T=window.TUT={f:F,steps,locked:()=>S.tut!=null&&!S.tutDone&&!S.tutStomp,noBonus:mi=>S.tut!=null&&!S.tutDone&&mi===MIS[0],boxItems:()=>S.tut!=null&&!S.tutDone&&S.tut>=ix("box")&&S.tut<=ix("collect")?[["t",23],["w",248],["w",74]]:null};
  let i=0,en=0,shown="",tmr=0,stI=-1,stT=0,dsT=0,nT=0,ent=-1;
  const hide=()=>w.classList.remove("on"),ex=(a,r)=>{for(const k in r)a.style[k]=r[k]};
- /* a big word when something goes well */
- const praise=t=>{const o=g("tutw");if(o)o.remove();const e=document.createElement("div");e.id="tutw";e.textContent=t;document.body.appendChild(e);try{playBuf("equip",.5,1.25)}catch(_){}setTimeout(()=>e.remove(),1100)};T.praise=praise;
  const place=(el,o)=>{const vw=innerWidth,vh=innerHeight,tb=[0,1,2,3].map(k=>g("tb"+k)),th=g("tth"),ta=g("tta"),tx=g("ttx");w.classList.toggle("free",!!o.free);
-  if(!el){tx.style.maxWidth="";th.hidden=ta.hidden=true;ex(tb[0],{left:0,top:0,width:vw+"px",height:vh+"px"});tb[0].style.pointerEvents=o.block?"":"none";for(let k=1;k<4;k++)ex(tb[k],{width:0,height:0});
-   tx.hidden=!o.txt;if(o.txt)ex(tx,{left:(vw-tx.offsetWidth)/2+"px",top:(o.m?(vh-tx.offsetHeight)*.42:vh*.4)+"px"});return}
+  /* the sign: one line, always at the same place of a screen (top middle), never at the arrow. Workshop: in the empty part of the item list */
+  const sign=q=>{tx.hidden=!o.txt;if(!o.txt)return;const bw=tx.offsetWidth,bh=tx.offsetHeight,iv=inV("work")&&!inBat()&&!fzOn()?g("inv").getBoundingClientRect():null;let x=(vw-bw)/2,y=iv&&iv.width?iv.top+iv.height*.46:fzOn()?(()=>{const b=document.querySelector("#fz .fzbd"),h=b&&b.previousElementSibling;if(!h)return vh*.012;const r=h.getBoundingClientRect();return r.top+(r.height-bh)/2})():inV("cfs")?vh*.012:inV("over")&&inBat()?vh*.02:inBat()?vh*.25:vh*.115;if(iv&&iv.width)x=iv.left+iv.width/2-bw/2;
+   if(q&&x<q[2]+8&&x+bw>q[0]-8&&y<q[3]+8&&y+bh>q[1]-8)y=q[1]-bh-aw-20>vh*.1?q[1]-bh-aw-20:q[3]+aw+20;
+   ex(tx,{left:Math.max(8,Math.min(vw-bw-8,x))+"px",top:Math.max(2,Math.min(vh-bh-8,y))+"px"})},aw=ta.offsetWidth||40;
+  if(!el){th.hidden=ta.hidden=true;ex(tb[0],{left:0,top:0,width:vw+"px",height:vh+"px"});tb[0].style.pointerEvents=o.block?"":"none";for(let k=1;k<4;k++)ex(tb[k],{width:0,height:0});return sign()}
   tb[0].style.pointerEvents="";const r=el.getBoundingClientRect(),P=6,L=Math.max(0,r.left-P),Tp=Math.max(0,r.top-P),R=Math.min(vw,r.right+P),Bt=Math.min(vh,r.bottom+P);
   ex(tb[0],{left:0,top:0,width:vw+"px",height:Tp+"px"});ex(tb[1],{left:0,top:Bt+"px",width:vw+"px",height:Math.max(0,vh-Bt)+"px"});ex(tb[2],{left:0,top:Tp+"px",width:L+"px",height:Math.max(0,Bt-Tp)+"px"});ex(tb[3],{left:R+"px",top:Tp+"px",width:Math.max(0,vw-R)+"px",height:Math.max(0,Bt-Tp)+"px"});
-  th.hidden=false;ex(th,{left:L+"px",top:Tp+"px",width:R-L+"px",height:Bt-Tp+"px"});tx.hidden=!o.txt;
-  tx.style.maxWidth="";const aw=ta.offsetWidth||40;ta.classList.remove("sd");if(o.side&&vw-R-aw-24>=120){tx.style.maxWidth=vw-R-aw-24+"px";ta.hidden=false;ta.classList.remove("up");ta.classList.add("sd");ta.style.transform="rotate(90deg)";ex(ta,{left:R+6+"px",top:(Tp+Bt)/2-aw/2+"px"});ex(tx,{left:R+aw+14+"px",top:(Tp+Bt)/2-tx.offsetHeight/2+"px"});return}
-  const bw=tx.offsetWidth,bh=tx.offsetHeight,up=Tp-aw-bh-24<0,below=up&&Bt+aw+bh+24<=vh;
-  ta.hidden=false;ta.classList.toggle("up",below);ta.style.transform=below?"rotate(180deg)":"none";const cx=(L+R)/2;ex(ta,{left:cx-aw/2+"px",top:(below?Bt+4:Math.max(0,Tp-aw-4))+"px"});
-  ex(tx,{left:Math.max(8,Math.min(vw-bw-8,cx-bw/2))+"px",top:Math.max(8,Math.min(vh-bh-8,below?Bt+aw+18:Tp-aw-18-bh))+"px"})};
- const line=(t,m)=>{const tx=g("ttx"),k=t+"|"+(m||0);if(shown===k)return;shown=k;tx.innerHTML='<span class="tut-s"></span>'+(m?'<button type="button" class="tut-ok" id="tok">OK</button>':"");tx.firstChild.textContent=t;tx.style.animation="none";void tx.offsetWidth;tx.style.animation="";const ok=g("tok");if(ok)ok.onclick=()=>adv()};
+  th.hidden=ta.hidden=false;ex(th,{left:L+"px",top:Tp+"px",width:R-L+"px",height:Bt-Tp+"px"});
+  if(o.side&&vw-R-aw>=16){ta.classList.remove("up");ta.classList.add("sd");ta.style.transform="rotate(90deg)";ex(ta,{left:R+6+"px",top:(Tp+Bt)/2-aw/2+"px"});return sign([L,Tp,R+aw+8,Bt])}
+  const below=Tp-aw-10<vh*.1&&Bt+aw+10<vh;ta.classList.remove("sd");ta.classList.toggle("up",below);ta.style.transform=below?"rotate(180deg)":"none";ex(ta,{left:(L+R)/2-aw/2+"px",top:(below?Bt+4:Math.max(0,Tp-aw-4))+"px"});sign([L,below?Tp:Tp-aw-4,R,below?Bt+aw+4:Bt])};
+ const line=t=>{const tx=g("ttx");if(shown===t)return;shown=t;tx.innerHTML='<span class="tut-s"></span>';tx.firstChild.textContent=t;tx.style.animation="none";void tx.offsetWidth;tx.style.animation=""};
  const clr=()=>{F.sh0=F.shot=F.stomp=F.bfp=0;shown=""};
- const adv=()=>{const st=steps[i];try{if(st.ex)st.ex()}catch(e){console.error(e)}if(st.ok&&F[st.ok=="BOOM!"?"stomp":"shot"]||st.ok=="LOOKING GOOD!"){praise(st.ok);F.hold=RN()+(st.ok=="NICE SHOT!"?0:1050)}if(S.tutDone||S.tut==null){hide();shown="";return}jump(i+1);tick()};
+ const adv=()=>{const st=steps[i];try{if(st.ex)st.ex()}catch(e){console.error(e)}if(st.ho)F.hold=RN()+st.ho;/* a moment to look at the mech */if(S.tutDone||S.tut==null){hide();shown="";return}jump(i+1);tick()};
  const jump=n=>{i=n;S.tut=i;S.tutV=2;save();clr()};
  const lesson=()=>{const o=les();if(!o||!o.el||!o.el.isConnected){hide();shown="";return}w.classList.add("on","les");line(o.t);place(o.el,{txt:1})};
  const tick=()=>{if(!en)return;if(!g("wl").classList.contains("hide")||g("fvl")){hide();return}if(S.tutDone)return lesson();w.classList.remove("les");const st=steps[i];if(!st){en=0;hide();return}
@@ -78,22 +77,22 @@
   if(st.b){const over=inV("over"),cl=S.camp.includes(MIS[st.mi].id);if(!inBat()&&(st.b==1||!over)&&!(st.b==2&&st.dn())){F.cut=0;ent=-1;jump(cl?st.nx:st.rw);return}}
   let k=false;if(st.rs){try{k=st.rs()}catch(e){}if(k&&!st.dn()){jump(st.rt);return}}
   if(st.sk){k=false;try{k=st.sk()}catch(e){}if(k){adv();return}}
-  if(st.dn&&!st.m){k=false;try{k=st.dn()}catch(e){}if(k){adv();return}}
-  F.hint="";let el=null;if(!st.m&&st.tg){try{el=st.tg()||null}catch(e){el=null}}
+  if(st.dn){k=false;try{k=st.dn()}catch(e){}if(k){adv();return}}
+  F.hint="";let el=null;if(st.tg){try{el=st.tg()||null}catch(e){el=null}}
   /* never lock the player: a battle step that nobody can finish is skipped */
   {const now=Date.now();if(stI!==i){stI=i;stT=now;dsT=0;nT=0}const bad=!!el&&(el.disabled||el.classList.contains("dis")||el.getAttribute("aria-disabled")=="true");
    if(st.b&&bad){if(!dsT)dsT=now;else if(now-dsT>2500){dsT=0;adv();return}}else dsT=0;
    const idle=st.b&&!st.free&&!el&&mine();if(idle){if(!nT)nT=now;else if(now-nT>3000){nT=0;adv();return}}else nT=0;
    if(st.b==1&&!st.free&&now-stT>40000&&mine()){stT=now;adv();return}
-   if(st.free&&now-stT>2600){hide();return}}
+   if(st.b&&st.free&&now-stT>2600){hide();return}}
   if(st.wait){hide();return}
   w.classList.add("on");
   if(el&&el._tz!==i){el._tz=i;try{const iv=el.closest("#inv");if(iv){const a=el.getBoundingClientRect(),b=iv.getBoundingClientRect();if(a.top<b.top)iv.scrollTop-=b.top-a.top;else if(a.bottom>b.bottom)iv.scrollTop+=a.bottom-b.bottom}}catch(e){}}
   if(window.scrollX||window.scrollY)window.scrollTo(0,0);for(const e of[document.documentElement,document.body])if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}
-  const say=!!el||st.m||st.free;if(say)line(F.hint||st.t,st.m);if(el)F.nb=0;else if(!F.nb)F.nb=RN();place(st.m?null:el,{txt:say,side:st.rt_||!!el&&el.id=="cfy",m:st.m,free:st.free,block:!st.free&&!inBat()&&!inV("cfs")&&(st.m||RN()-F.nb<4000)})};
+  const say=!!el||st.free;const say_=say&&(F.hint||st.t);if(say_)line(say_);if(el)F.nb=0;else if(!F.nb)F.nb=RN();place(el,{txt:!!say_,side:st.rt_||!!el&&el.id=="cfy",free:st.free,block:!st.free&&!inBat()&&!inV("cfs")&&RN()-F.nb<4000})};
  /* a tap next to the arrow: the arrow jumps, so nobody wonders why nothing happens */
  w.addEventListener("pointerdown",e=>{if(!e.target.classList.contains("tut-b"))return;const h=g("tth");h.classList.remove("no");void h.offsetWidth;h.classList.add("no")});
- for(const ev of["keydown","keyup","keypress"])addEventListener(ev,e=>{if(!en||S.tutDone||S.tut==null||!g("wl").classList.contains("hide"))return;const st=steps[i];if(!st||st.free&&!cine())return;if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(st.wait&&g("bfp").classList.contains("on"))return;if(e.key==="Enter"&&st.m&&ev=="keydown"){const ok=g("tok");if(ok)ok.click()}e.preventDefault();e.stopPropagation()},true);
+ for(const ev of["keydown","keyup","keypress"])addEventListener(ev,e=>{if(!en||S.tutDone||S.tut==null||!g("wl").classList.contains("hide"))return;const st=steps[i];if(!st||st.free&&!cine())return;if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(st.wait&&g("bfp").classList.contains("on"))return;e.preventDefault();e.stopPropagation()},true);
  const hook=()=>{try{const sh=shoot;shoot=async function(a){try{if(a===B.p)F.sh0=1}catch(e){}const r=await sh.apply(this,arguments);try{if(a===B.p)F.shot=1}catch(e){}return r};const sk=stompHit;stompHit=async function(a){const r=await sk.apply(this,arguments);try{if(a===B.p)F.stomp=1}catch(e){}return r}}catch(e){console.error("tutorial hooks",e)}};
  /* ---- the opening: the first fight, straight from the loading screen */
  const blk=()=>{let e=g("tutk");if(!e){e=document.createElement("div");e.id="tutk";document.body.appendChild(e)}return e};
