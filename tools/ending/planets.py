@@ -1,5 +1,5 @@
 """3D pictures for the ending after The Sovereign (Blender: pip install bpy, Cycles on the CPU).
-python planets.py OUTDIR name[,name] [scale] [samples]   names: ferrum cinder glacier nyx vanta"""
+python planets.py OUTDIR name[,name] [scale] [samples]   names: globe (Ferrum from space, for the planet screen) ferrum cinder glacier nyx vanta"""
 import bpy,sys,math
 OUT=sys.argv[1];NAMES=sys.argv[2].split(',');SC=float(sys.argv[3]) if len(sys.argv)>3 else 1;SP=int(sys.argv[4]) if len(sys.argv)>4 else 96
 class G:
@@ -119,7 +119,7 @@ def vanta():
     em=g.m('MULTIPLY',g.m('ADD',ln,g.m('MULTIPLY',win,.7)),pw);pan=g.vor(v,26,'F1');col=g.mix(cell,(.006,.006,.01),(.028,.028,.04));big=g.m('MULTIPLY',ln,-1)
     g.out(g.bsdf(col,g.ramp(cell,[(0,.28),(1,.6)]),g.bump(g.m('ADD',big,g.m('MULTIPLY',cell,.5)),.8,.02),(1.,.06,.1,1),g.m('MULTIPLY',em,1.7),.5));sphere(1,m,512);air(1,(1.,.06,.1),.02,.6,.02)
 # picture size, how much of the planet's radius the picture spans, sun direction, tilt
-V={'ferrum':(2560,1100,None,(-.93,.12,.34),ferrum),'cinder':(2000,1700,5.1,(-.8,-.52,.36),cinder),'glacier':(900,900,2.16,(-.8,-.5,.36),glacier),'nyx':(700,700,2.12,(-.8,-.5,.36),nyx),'vanta':(700,700,2.12,(-.86,-.28,.42),vanta)}
+V={'globe':(900,900,2.12,(-.8,-.5,.36),ferrum),'ferrum':(2560,1100,None,(-.93,.12,.34),ferrum),'cinder':(2000,1700,5.1,(-.8,-.52,.36),cinder),'glacier':(900,900,2.16,(-.8,-.5,.36),glacier),'nyx':(700,700,2.12,(-.8,-.5,.36),nyx),'vanta':(700,700,2.12,(-.86,-.28,.42),vanta)}
 for n in NAMES:
     bpy.ops.wm.read_factory_settings(use_empty=True);W,H,span,sd,fn=V[n];L=math.sqrt(sum(x*x for x in sd));SUN=tuple(x/L for x in sd);fn()
     sc=bpy.context.scene;sc.render.engine='CYCLES';c=sc.cycles;c.device='CPU';c.samples=SP;c.use_denoising=True;c.transparent_max_bounces=16;c.max_bounces=4;c.use_adaptive_sampling=True;c.adaptive_threshold=.02

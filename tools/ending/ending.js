@@ -3,7 +3,7 @@
    Everything is timed to the owner's track: it cuts to bass at 31.42 s, the big hits are at 33.76 (Cinder), 38.55 (Glacier), 43.38 (Nyx), 48.17 (Vanta), 53 (all together).
    Pictures: tools/ending (planets.py = Blender, sky.c = nebula, stars, clouds). Plays once per player (S.endV); the owner has a button in Settings. */
 window.END=(()=>{
-const SRC=/*PICS*/{}/*END*/,MUS=/*MUS*/""/*END*/,VOL=2.1;
+const SRC=window.FVPIC=/*PICS*/{}/*END*/,MUS=/*MUS*/""/*END*/,VOL=2.1;
 const D0=31.42,D1=33.76,D2=38.55,D3=43.38,D4=48.17,T1=12.35,TE=54.6;
 let P=null,buf=null,on=null;const I={};
 const load=()=>P||(P=Promise.all(Object.keys(SRC).map(k=>{const i=new Image();i.src=SRC[k];return i.decode().then(()=>{I[k]=i})}).concat(MUS&&AC?__dec(MUS).then(b=>{buf=b}).catch(e=>console.error("ending music",e)):[])).then(()=>1,e=>{P=null;console.error("ending",e);return 0}));

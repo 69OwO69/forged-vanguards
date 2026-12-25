@@ -1,0 +1,14 @@
+#emp{--z:clamp(54px,calc(var(--vh,1vh)*11.5),112px);position:fixed;left:50%;top:calc(var(--vh,1vh)*24);transform:translateX(-50%);z-index:300;display:grid;grid-template-columns:repeat(4,var(--z));gap:calc(var(--z)*.08);padding:calc(var(--z)*.14);background:rgba(2,12,22,.93);border:3px solid #0a6fb4;border-radius:10px;box-shadow:0 0 0 2px #000,0 10px 30px rgba(0,0,0,.6);animation:empi .16s ease-out}
+@keyframes empi{from{transform:translateX(-50%) scale(.7);opacity:0}}
+#emp button{width:var(--z);height:var(--z);padding:0;border:0;background:none;cursor:pointer}
+#emp button img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .12s}
+#emp button:hover img{transform:scale(1.14)}
+#emp .mt{grid-column:1/-1;width:auto;height:calc(var(--z)*.42);font:calc(var(--z)*.21)/1 ACE,sans-serif;color:#cfe3ff;background:#003a63;border:2px solid #0a6fb4;border-radius:5px}
+.emo{--e:clamp(84px,calc(var(--vh,1vh)*21),220px);position:fixed;top:calc(var(--kt,1.8vw)*70 + var(--vh,1vh)*2);top:calc(var(--vh,1vh)*25);width:var(--e);z-index:72;pointer-events:none;text-align:center;animation:emoi 2.7s cubic-bezier(.2,1.5,.4,1) forwards}
+#emoL{left:max(12px,calc(50vw - 88vh))}#emoR{right:max(12px,calc(50vw - 88vh))}
+.emo img{width:100%;height:var(--e);object-fit:contain;display:block;filter:drop-shadow(0 6px 5px rgba(0,0,0,.55))}
+#emoR img{transform:scaleX(-1)}#emoR.k4 img,#emoR.k7 img{transform:none}
+.emo b{display:block;font:calc(var(--e)*.15)/1.1 ACE,sans-serif;color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
+@keyframes emoi{0%{transform:scale(0) rotate(-18deg)}9%{transform:scale(1.12) rotate(5deg)}15%{transform:none}24%{transform:rotate(-7deg)}33%{transform:rotate(7deg)}42%{transform:rotate(-5deg)}51%{transform:none}88%{transform:none;opacity:1}100%{transform:scale(.6);opacity:0}}
+.emo.k0,.emo.k2{animation-name:emoj}@keyframes emoj{0%{transform:scale(0)}9%{transform:scale(1.15)}15%{transform:none}22%{transform:translateY(-12%)}29%{transform:none}36%{transform:translateY(-12%)}43%{transform:none}50%{transform:translateY(-8%)}57%{transform:none}88%{transform:none;opacity:1}100%{transform:scale(.6);opacity:0}}
+.emo.k6{animation-name:emok}@keyframes emok{0%{transform:scale(0)}9%{transform:scale(1.2)}14%,22%,30%,38%,46%,54%{transform:translateX(-5%)}18%,26%,34%,42%,50%{transform:translateX(5%)}58%,88%{transform:none;opacity:1}100%{transform:scale(.6);opacity:0}}

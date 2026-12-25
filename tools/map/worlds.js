@@ -1,0 +1,53 @@
+/* Campaign maps and planet screen in 3D (3.49, owner 25 Dec). Pictures: terrain.c + make.py (maps), ../ending/planets.py (planets). This file = everything that moves.
+   Edit here, then python3 tools/map/pack.py PICDIR (or without PICDIR when only the code changed). */
+(()=>{const PIC=/*PICS*/{}/*END*/,g=id=>document.getElementById(id),A=Math.random,TAU=Math.PI*2;
+const im={},img=k=>{if(im[k])return im[k];const i=new Image();i.src=PIC[k]||window.FVPIC&&FVPIC[k]||"";return im[k]=i},ok=i=>i.complete&&i.naturalWidth>0;
+/* per planet: plain sea colour (the map picture ends in it), colour of what moves, clouds [colour, how many, strength], weather */
+const W=[{bg:"5,17,33",gl:[190,240,250],ga:.17,sp:[13,7],cl:["255,255,255",7,.86],w:"bird"},
+ {bg:"31,3,2",gl:[255,196,70],ga:.62,sp:[9,-5],cl:["58,40,38",6,.72],w:"ember"},
+ {bg:"3,20,33",gl:[200,240,255],ga:.17,sp:[10,6],cl:["240,249,255",7,.8],w:"snow"},
+ {bg:"6,1,13",gl:[190,130,255],ga:.55,sp:[16,9],cl:["120,86,190",6,.5],w:"spark"},
+ {bg:"5,0,3",gl:[255,70,84],ga:1,sp:[46,30],cl:["60,14,24",5,.62],w:"dust"}];
+/* one tile of soft light spots; two of them sliding over each other shimmer */
+const tiles={};function tile(p){if(tiles[p])return tiles[p];const n=256,c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d"),d=x.createImageData(n,n),q=W[p].gl,oc=p==4?[2,4]:p==1?[3,6,12]:[6,12,24],R=oc.map(m=>{const a=[];for(let i=0;i<m*m;i++)a.push(A());return a}),s=t=>t*t*(3-2*t);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){let v=0,a=.6;oc.forEach((m,k)=>{const u=i/n*m,w=j/n*m,X=u|0,Y=w|0,f=s(u-X),h=s(w-Y),G=(a,b)=>R[k][(b%m)*m+a%m];v+=a*((G(X,Y)*(1-f)+G(X+1,Y)*f)*(1-h)+(G(X,Y+1)*(1-f)+G(X+1,Y+1)*f)*h);a*=.6});v/=oc.length==2?.96:1.176;
+  const e=p==0||p==2?Math.max(0,1-Math.abs(v-.5)*13):p==4?Math.max(0,(v-.56)*3.4):Math.max(0,(v-.42)*2.4),k=(j*n+i)*4;d.data[k]=q[0];d.data[k+1]=q[1];d.data[k+2]=q[2];d.data[k+3]=Math.min(255,e*255)}
+ x.putImageData(d,0,0);return tiles[p]=c}
+const tint={};function cloud(p,i,sh){const k=p+"_"+i+(sh?"s":"");if(tint[k])return tint[k];const m=img("cl"+i);if(!ok(m))return null;const c=document.createElement("canvas");c.width=c.height=sh?160:m.naturalWidth;const x=c.getContext("2d");x.drawImage(m,0,0,c.width,c.width);if(sh||p){x.globalCompositeOperation=sh?"source-in":"multiply";x.fillStyle=sh?"#000":"rgb("+W[p].cl[0]+")";x.fillRect(0,0,c.width,c.width);if(!sh){x.globalCompositeOperation="destination-in";x.drawImage(m,0,0)}}return tint[k]=c}
+let cv,cx,tm,tx,CL=[],PT=[],BD=[],cp=-1,last=0,on=0,bolt=0,bx=0,by=0;
+const low=()=>typeof S!="undefined"&&S.gq>=2;
+function fill(p){cp=p;CL=[];PT=[];const c=W[p].cl;for(let i=0;i<c[1];i++)CL.push({x:A()*4200-450,y:A()*2600-200,s:460+A()*640,k:i%3,v:7+A()*9,f:A()<.5?-1:1,a:.7+A()*.3});
+ BD=[];if(p==0)for(let f=0;f<5;f++){const x=A()*3300,y=A()*2100,n=4+A()*5|0;for(let i=0;i<n;i++)BD.push({x:x-Math.abs(i-(n>>1))*17+A()*6,y:y+(i-(n>>1))*15+A()*6,o:A()*9})}
+ g("map").style.backgroundColor="rgb("+W[p].bg+")"}
+const shown=()=>!g("camp").classList.contains("hide")&&g("hangar")&&!g("hangar").classList.contains("hide")&&!document.hidden&&cview!="gal"&&!(typeof B!="undefined"&&B&&!g("battle").classList.contains("hide"));
+/* the canvas always covers exactly the part of the map you see */
+function place(){if(!cv)return;const m=g("map"),k=cpos.k||1;cv.style.transform=`translate(${-cpos.x/k}px,${-cpos.y/k}px)`;cv._x=-cpos.x/k;cv._y=-cpos.y/k;cv._w=m.clientWidth/k;cv._h=m.clientHeight/k}
+function frame(t){if(!shown()){on=0;return}requestAnimationFrame(frame);if(t-last<(low()?48:22))return;const dt=Math.min(.1,(t-last)/1000);last=t;const p=CPL|0,w=W[p];if(cp!==p)fill(p);place();
+ const R=low()?.5:.75,VW=cv._w,VH=cv._h,X=cv._x,Y=cv._y,cw=Math.round(VW*R),ch=Math.round(VH*R);if(!cw||!ch)return;if(cv.width!=cw||cv.height!=ch){cv.width=cw;cv.height=ch;cv.style.width=VW+"px";cv.style.height=VH+"px"}
+ cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cw,ch);const s=t/1000;
+ /* 1. sea, lava and light lines */{const q=p==4?.75:.42,tw=Math.ceil(VW*q),th=Math.ceil(VH*q);if(tm.width!=tw||tm.height!=th){tm.width=tw;tm.height=th}const T=tile(p),mk=img("m"+(p+1)),sz=p==4?1500:p==1?760:p==3?900:430;if(ok(mk)){tx.setTransform(1,0,0,1,0,0);tx.globalCompositeOperation="copy";tx.globalAlpha=1;
+   const lay=(dx,dy,z)=>{const n=sz*z;let ox=((X+dx)%n+n)%n,oy=((Y+dy)%n+n)%n;for(let y=-oy;y<VH;y+=n)for(let x=-ox;x<VW;x+=n){{const x0=Math.round(x*q),y0=Math.round(y*q);tx.drawImage(T,x0,y0,Math.round((x+n)*q)-x0,Math.round((y+n)*q)-y0)};tx.globalCompositeOperation="source-over"}};
+   tx.clearRect(0,0,tw,th);tx.globalCompositeOperation="source-over";lay(s*w.sp[0],s*w.sp[1],1);tx.globalAlpha=.8;lay(-s*w.sp[0]*.8+300,s*w.sp[1]*.9,p==4?.7:1.27);
+   tx.globalAlpha=1;tx.globalCompositeOperation="destination-in";/* outside of the picture there is only sea */const mw=3304,mh=2178;if(X>=0&&Y>=0&&X+VW<=mw&&Y+VH<=mh||p==1||p==4||p==3)tx.drawImage(mk,-X*q,-Y*q,mw*q,mh*q);
+   else{const c=fill.o||(fill.o=document.createElement("canvas"));if(c.width!=tw||c.height!=th){c.width=tw;c.height=th}const o=c.getContext("2d");o.globalCompositeOperation="copy";o.fillStyle="#fff";o.fillRect(0,0,tw,th);o.globalCompositeOperation="source-over";o.clearRect(-X*q,-Y*q,mw*q,mh*q);o.drawImage(mk,-X*q,-Y*q,mw*q,mh*q);tx.drawImage(c,0,0)}
+   cx.globalAlpha=w.ga*(p==1?.86+.14*Math.sin(s*1.3):1);cx.globalCompositeOperation="lighter";cx.drawImage(tm,0,0,cw,ch);cx.globalCompositeOperation="source-over";cx.globalAlpha=1}}
+ cx.setTransform(R,0,0,R,-X*R,-Y*R);
+ /* 2. the mission that comes next */{const n=cpos.f!=null&&CM.n[cpos.f];if(n){const c=w.gl;for(let i=0;i<2;i++){const k=(s*.55+i*.5)%1;cx.globalAlpha=(1-k)*(1-k)*.9;cx.strokeStyle="#7dffb0";cx.lineWidth=5*(1-k)+1;cx.beginPath();cx.arc(n[0],n[1],30+k*78,0,TAU);cx.stroke()}cx.globalAlpha=1}}
+ /* 3. birds */if(p==0&&PSN(4)>0){cx.strokeStyle="rgba(255,255,255,.8)";cx.lineWidth=2;cx.lineCap="round";for(const b of BD){b.x+=34*dt;b.y+=9*dt*Math.sin(s*.2+b.o*.1);if(b.x>3700)b.x-=4100;const f=Math.sin(s*7+b.o)*3.6;cx.beginPath();cx.moveTo(b.x-6,b.y-f);cx.quadraticCurveTo(b.x-2,b.y-2,b.x,b.y);cx.quadraticCurveTo(b.x+2,b.y-2,b.x+6,b.y-f);cx.stroke()}}
+ /* 4. clouds fly higher than the ground: they move more when you drag, and throw a shadow */{const mx=X+VW/2,my=Y+VH/2,H=.16;for(const c of CL){c.x+=c.v*dt;if(c.x>3304+900)c.x=-1000;const px=c.x+(c.x-mx)*H,py=c.y+(c.y-my)*H;if(px+c.s<X-150||px-c.s>X+VW+150||py+c.s<Y-150||py-c.s>Y+VH+150)continue;const im=cloud(p,c.k),sh=cloud(p,c.k,1);if(!im||!sh)continue;const h=c.s*.5;
+   cx.globalAlpha=.34*c.a;cx.drawImage(sh,c.x+c.s*.1-h,c.y+c.s*.14-h,c.s,c.s);cx.globalAlpha=w.cl[2]*c.a;cx.save();cx.translate(px,py);cx.scale(c.f,1);cx.drawImage(im,-h*1.1,-h*1.1,c.s*1.1,c.s*1.1);cx.restore()}cx.globalAlpha=1}
+ /* 5. weather, close to the camera */{const want=PSN(p==0?0:p==2?90:p==1?60:46);while(PT.length<want)PT.push({x:A()*VW,y:A()*VH,z:.4+A()*.9,o:A()*9,l:A()});if(PT.length>want)PT.length=want;cx.setTransform(R,0,0,R,0,0);const q=w.gl;
+   for(const a of PT){if(p==1){a.y-=(34+40*a.z)*dt;a.x+=Math.sin(s*1.2+a.o)*22*dt}else if(p==2){a.y+=(38+52*a.z)*dt;a.x+=(24+Math.sin(s+a.o)*16)*dt}else{a.y-=9*a.z*dt;a.x+=Math.sin(s*.5+a.o)*9*dt}
+    a.x=((a.x-(X-(place.x??X))*a.z)%VW+VW)%VW;a.y=((a.y-(Y-(place.y??Y))*a.z)%VH+VH)%VH;const tw=p==2?.85:.35+.65*Math.abs(Math.sin(s*(1.2+a.l)+a.o));cx.globalAlpha=tw;const r=(p==2?2.2:1.7)*a.z;if(p!=2){cx.globalAlpha=tw*.22;cx.fillStyle="rgb("+q+")";cx.beginPath();cx.arc(a.x,a.y,r*3.2,0,TAU);cx.fill();cx.globalAlpha=tw}cx.fillStyle=p==2?"#fff":p==1?"#ffd27a":p==3?"#e6d2ff":"#ff8a94";cx.beginPath();cx.arc(a.x,a.y,r,0,TAU);cx.fill()}cx.globalAlpha=1;place.x=X;place.y=Y}
+ /* 6. Nyx: now and then a flash inside a cloud */if(p==3&&PSN(4)>0){if(!bolt&&A()<dt*.22){bolt=1;bx=X+VW*(.15+.7*A());by=Y+VH*(.15+.7*A())}if(bolt){cx.setTransform(R,0,0,R,-X*R,-Y*R);const a=bolt*(.55+.45*Math.sin(bolt*40)),h=cx.createRadialGradient(bx,by,0,bx,by,420);h.addColorStop(0,"rgba(220,190,255,"+.5*a+")");h.addColorStop(1,"rgba(160,90,255,0)");cx.globalCompositeOperation="lighter";cx.fillStyle=h;cx.fillRect(bx-420,by-420,840,840);cx.globalCompositeOperation="source-over";bolt=Math.max(0,bolt-dt*2.6)}}}
+function wake(){if(on||!shown())return;on=1;last=0;requestAnimationFrame(frame)}
+/* ---- planet screen: the real 3D planets */
+const GP=[[190,372,92,"glb",2.12,"Ferrum","90,160,255"],[418,196,62,"ci",5.1,"Cinder","255,120,40"],[600,402,96,"gl",2.16,"Glacier","120,210,255"],[812,204,70,"ny",2.12,"Nyx","180,120,255"],[948,424,66,"va",2.12,"Vanta","255,60,80"]];
+function gal(){const F=window.FVPIC||{},src=k=>PIC[k]||F[k]||"",ln=GP.map(q=>q[0]+","+q[1]).join(" ");
+ g("gal").innerHTML=`<g id="gst"><image href="${src("st")}" x="-420" y="-330" width="1840" height="1150" preserveAspectRatio="xMidYMid slice"/><image href="${src("nb")}" x="-420" y="-330" width="1840" height="1150" preserveAspectRatio="xMidYMid slice" opacity=".55" style="mix-blend-mode:screen"/></g><polyline points="${ln}" fill="none" stroke="#8fb4ff" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 11" stroke-linecap="round" class="gln"/>`+GP.map((q,i)=>{const[x,y,r,k,w,n,c]=q,iw=r*w,ih=k=="ci"?iw*.85:iw;
+  return `<g class="pl" data-p="${i}" style="--c:rgb(${c});--d:${-i*1.7}s"><circle cx="${x}" cy="${y}" r="${r*1.25}" fill="transparent"/><g class="plz" style="transform-origin:${x}px ${y}px"><g class="plf"><image href="${src(k)}" x="${x-iw/2}" y="${y-ih/2}" width="${iw}" height="${ih}"/></g></g><g class="lck" transform="translate(${x-15} ${y-19}) scale(1.4)" fill="none" stroke="#dfe9ff" stroke-width="2.6" stroke-linecap="round"><rect x="2" y="12" width="18" height="14" rx="3" fill="#050a26"/><path d="M6 12 V8 a5 5 0 0 1 10 0 V12"/></g><text x="${x}" y="${y+r+34}" font-size="24">${n}</text><text class="sm" id="gp${i}" x="${x}" y="${y+r+53}" style="font-size:15px"></text></g>`}).join("");
+ try{galSync()}catch(e){}
+ g("map").addEventListener("pointermove",e=>{if(cview!="gal")return;const m=g("map"),x=e.clientX/m.clientWidth-.5,y=e.clientY/m.clientHeight-.5;g("gst").style.transform=`translate(${-x*46}px,${-y*30}px)`;g("gal").querySelectorAll(".pl").forEach((p,i)=>{const d=[26,14,30,16,22][i];p.style.transform=`translate(${-x*d}px,${-y*d*.7}px)`})})}
+function init(){const w=g("mapw");cv=document.createElement("canvas");cv.id="mapfx";cx=cv.getContext("2d");tm=document.createElement("canvas");tx=tm.getContext("2d");w.insertBefore(cv,w.firstChild);["cl0","cl1","cl2","m"+((CPL|0)+1)].forEach(img);
+ const ca=cApply;cApply=function(){const r=ca.apply(this,arguments);if(cv&&cview!="gal")place();wake();return r};gal();fill(CPL|0);setInterval(wake,400)}
+window.WLDS={gal,W};init()})();
