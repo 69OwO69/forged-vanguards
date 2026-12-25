@@ -5864,7 +5864,8 @@ function arena(){
 try{document.fonts.load("40px 'Russo One'","-0123456789+")}catch(e){}
 let B=null;const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 /* 2x: allowed in single-player battles only (not arena / 2v2, not boss intros or cutscenes, not once the battle is over) */
-function x2Ok(){try{return !!(B&&!B.over&&B.mi&&!document.getElementById("battle").classList.contains("hide")&&!document.body.classList.contains("bossin")&&!document.body.classList.contains("cine")&&!B.cine&&!document.getElementById("phcut"))}catch(e){return false}}
+let x2H=0;/* the camera's pull-back after a boss entrance or cutscene always runs at normal speed: 2x waits until it is done */
+function x2Ok(){try{const n=(window.__rn||(()=>performance.now()))(),c=document.body.classList;if(B&&(B.cine||c.contains("bossin")||c.contains("cine")||document.getElementById("phcut")))x2H=n+1500;if(n<x2H)return false;return !!(B&&!B.over&&B.mi&&!document.getElementById("battle").classList.contains("hide")&&!document.body.classList.contains("bossin")&&!document.body.classList.contains("cine")&&!B.cine&&!document.getElementById("phcut"))}catch(e){return false}}
 function x2Sync(){const ok=x2Ok(),b=document.getElementById("x2b");if(b){b.style.display=ok?"flex":"none";b.textContent=S.x2?"2x":"1x";b.classList.toggle("on",!!S.x2)}const want=ok&&S.x2?2:1;if(window.RPY&&(RPY.play||RPY.sim))return;if(window.__spdGet&&window.__spdGet()!=want)window.__spd(want)}
 setInterval(x2Sync,120);document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#x2b");if(!b)return;S.x2=S.x2?0:1;try{save()}catch(_){}x2Sync()});;
 const anim=(ms,f)=>new Promise(r=>{const t0=performance.now();(function s(t){const k=Math.min(1,Math.max(0,(t-t0)/ms));f(k);k<1?requestAnimationFrame(s):r()})(t0)});
