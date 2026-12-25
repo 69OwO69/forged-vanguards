@@ -11504,7 +11504,7 @@ function follow(Z,m,now){const p=B.p;if(Z.runs==null){Z.runs=6;Z.hx=m.x}
  Z.hx+=(m.x-Z.hx)*.085;const d=Z.hx-p.vx,g=over();eggFx(Z.bh?Math.max(1.5,Math.abs(d)):Math.max(d,2)+Z.runs*7);hiss(Z,Z.bh?.05:0);
  const [x,y,k]=at(px(Z.hx),GY-92+Math.sin(now/420)*5),fl=Math.random()<.05?.35:1,sz=150*k;g.save();g.globalAlpha=fl;g.font="400 "+sz+"px ACE,sans-serif";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#ff0010";g.shadowBlur=26*k*2;g.fillStyle="#e0141e";const run=Math.abs(m.x-Z.hx);if(run>.6)for(let i=3;i>0;i--){g.globalAlpha=fl*.16*(4-i);g.fillText("?",x-i*26*k*Math.min(1,run/4),y)}g.globalAlpha=fl;g.fillText("?",x,y);g.restore();
  if(Math.abs(m.x-p.vx)<=1.05&&(Z.bh))win(2)}
-/* 3 Watched: two eyes in the dark. Walk while they are shut; if you start a step while they are open, you are back at the start */
+/* 3 Watched: a red ? in the dark. Walk while it is dark; if you start a step while it is lit, you are back at the start */
 function watch(Z,m,now,dd){const p=B.p;eggFx(Math.max(dd,2));if(Z.ph==null){Z.ph=0;Z.pt=now+3800;Z.lx=p.x}
  if(Z.ph==0&&now>Z.pt){Z.ph=1;Z.pt=now+1100;snd("chgE",.4,.55)}/* they start to open: stop now */
  else if(Z.ph==1&&now>Z.pt){Z.ph=2;Z.pt=now+R(2000,3400);Z.lx=p.x}
@@ -11514,7 +11514,7 @@ function watch(Z,m,now,dd){const p=B.p;eggFx(Math.max(dd,2));if(Z.ph==null){Z.ph
  let o=Z.ph==0?0:Z.ph==1?.45*ss(1100,150,Z.pt-now):Z.ph==2?1:ss(0,450,Z.pt-now),g=over(),W=innerWidth,H=innerHeight,r=Math.min(H*.12,W*.085),z=1,a=.95;
  if(Z.ct){const t=(now-Z.ct)/700;o=1.25;z=1+t*t*7;if(t>=1){Z.ct=0;p.x=p.vx=0;Z.ph=0;Z.pt=now+3200;Z.n=(Z.n||0)+1;lights(Z,900);if(typeof say=="function")say("He saw you.")}}
  hiss(Z,Z.ct?.35:o>.9?.06:0);
- const cx=W*.6+Math.sin(now/1900)*W*.015,cy=H*.4+Math.sin(now/1300)*H*.012;for(const s of[-1,1])eye(g,cx+s*r*1.55*z,cy,r*z,o,a,s<0);
+ const cx=W*.6+Math.sin(now/1900)*W*.015,cy=H*.4+Math.sin(now/1300)*H*.012;/* a big red ? (owner, 25 Dec: no eyes that open and close here). Dark = walk, flickers = he is about to look, lit = stand still */{const q=Z.ph==1&&!Z.ct?(Math.sin(now/38)>.1?.42:.12):.07+.93*cl(o),sz=Math.min(H*.36,W*.24)*z;g.save();g.font="400 "+sz+"px ACE,sans-serif";g.textAlign="center";g.textBaseline="middle";g.globalAlpha=q*a;g.fillStyle="#d8141e";g.shadowColor="#ff0010";g.shadowBlur=q>.6?sz*.07:0;g.fillText("?",cx,cy);g.restore()}
  if(dd<9)body(m,g,cl((9-dd)/3),now);if(!Z.ct&&dd<=1.05)win(3)}
 /* he as one solid black shape: drawn on his own canvas, then filled black (a filter would miss the parts that switch it off) */
 let shc=null;function shape(gc,X,m){const k=Math.max(.5,Math.min(3,Math.hypot(gc.getTransform().a,gc.getTransform().b))),w=640,h=460,c=shc||(shc=document.createElement("canvas"));if(c.width!=Math.ceil(w*k)||c.height!=Math.ceil(h*k)){c.width=Math.ceil(w*k);c.height=Math.ceil(h*k)}const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="source-over";g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,(w/2-X)*k,(h-60-GY)*k);g.save();try{drawMech(g,X,GY,-1,m,0)}catch(e){}g.restore();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;try{g.filter="none"}catch(e){}g.globalCompositeOperation="source-in";g.fillStyle="#000";g.fillRect(0,0,c.width,c.height);gc.drawImage(c,X-w/2,GY-h+60,w,h)}
@@ -11555,8 +11555,8 @@ function enterDraw(g,b,now){const q=b.e5;if(!q)return;const t=now-q.t0,W=innerWi
  setTimeout(()=>{card(won?"You destroyed him.":b.sur?"He is still here.":"He was better.",null);setTimeout(()=>{document.body.classList.remove("eg5");clear();$("battle").classList.add("hide");$("hangar").classList.remove("hide");try{pairLobby()}catch(e){}try{show("camp")}catch(e){}},600)},won?900:700)}}
 {const _d=drawMech;drawMech=function(g,x,y,dir,m,hh){if(m&&m.hes)m._sd=dir;return _d.apply(this,arguments)}}
 {const _w=draw;draw=function(){const r=_w.apply(this,arguments);try{const b=B;if(b&&b.eg5&&b.cam&&!$("battle").classList.contains("hide")){const g=over();if(b.e&&!b.e.dead&&b.e.hp>0&&!b.e.drop)eyes5(g,b.e,b.e._sd||-1,1);if(b.e5)enterDraw(g,b,performance.now())}else if($("ego")&&!(b&&b.egg&&!b.egg.out))clear()}catch(e){}return r}}
-/* planet 4 opens with the film; "Watched" needs the eyes ready */
-{const _e=eggStart;eggStart=function(st){if(st==3||st==4)load();if(st!=4||(B&&B.egg&&!B.egg.out)||$("egf"))return _e.apply(this,arguments);try{stopMusic();AMLOCK=true}catch(e){}try{CAMB.stop()}catch(e){}film(()=>_e(4))}}
+/* planet 4 opens with the film */
+{const _e=eggStart;eggStart=function(st){if(st==4)load();if(st!=4||(B&&B.egg&&!B.egg.out)||$("egf"))return _e.apply(this,arguments);try{stopMusic();AMLOCK=true}catch(e){}try{CAMB.stop()}catch(e){}film(()=>_e(4))}}
 return{film,load,done,code,after,ent,enemy,fight,card,clear,line:LINE}})();
 </script>
 </body></html>
