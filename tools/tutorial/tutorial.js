@@ -32,7 +32,7 @@
   {t:"And your own drone!",tg:()=>tile("w","drone",74),dn:()=>S.sel.w.includes(74),ok:"LOOKING GOOD!"},
   {id:"m2",t:"Next enemy! Tap here.",en:()=>{if(!inV("camp"))show("camp")},tg:()=>inV("camp")?$$('#nodes [data-m="1"]'):void show("camp"),dn:()=>typeof sm!="undefined"&&sm===1&&inV("camp")&&!!$$("#mq [data-start]")||inBat()},
   {t:"Fight!",tg:()=>inV("camp")?$$("#mq [data-start]"):null,dn:()=>inBat(),rs:()=>inV("camp")&&!$$("#mq [data-start]"),rt:"m2"},
-  Object.assign({b:1,t:"",tg:()=>null,dn:()=>(F.bfp=F.bfp||g("bfp").classList.contains("on"),mine()&&F.bfp&&!g("bfp").classList.contains("on")),wait:1},f2),
+  Object.assign({b:1,t:"",tg:()=>null,dn:()=>mine()&&!!B.bf&&!g("bfp").classList.contains("on"),sk:gone,wait:1}/* B.bf = the cards were shown; watching for the window itself missed a very fast pick */,f2),
   Object.assign({b:1,t:"Send out your drone!",tg:bat(()=>{if(B.cat=="s"){F.hint="Go, drone!";return $$("#ctl [data-a=drone]")}if(B.cat)return hm(),null;return $$("#ctl [data-cat=s]")}),dn:()=>inBat()&&!!B.p.don,sk:gone},f2),
   Object.assign({b:1,free:1,t:"Shoot, move and stomp!",dn:()=>inV("over")||!inBat()},f2),
   res(f2,"You won again!"),
