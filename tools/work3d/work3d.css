@@ -1,3 +1,0 @@
-/* ---- Workshop in 3D (3.53, owner): only while it tilts; level = exactly the old Workshop */
-#work.d3 .wk{transform-style:preserve-3d}
-#work .slot>img,#work .tile>img{transition:scale .14s ease-out}#work .slot:hover>img:not(.clv),#work .tile:hover>img{scale:1.1}
