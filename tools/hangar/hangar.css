@@ -1,7 +1,0 @@
-/* 3D hangar (main menu): the room sits behind the mech canvas, the bar at the bottom is slim so you can see the room */
-#hg3{position:absolute;inset:0;width:100%;height:100%;display:block;background:#07080a}
-#menu.h3 #mc{touch-action:none;background:none!important}
-#menu.h3{background:#07080a}
-#menu.h3 .bot{--bh:clamp(62px,calc(var(--vh,1vh)*14.5),160px)}
-#menu.h3 .bot .nav .nb span{font-size:20cqh}#menu.h3 .bot .nav .nb.ic .nbi{height:54cqh}
-#menu.h3 .bot .nav .nb:first-child span,#menu.h3 .bot .nav .nb:last-child span{font-size:16.5cqh}#menu.h3 .bot .nav .nb:first-child.ic .nbi,#menu.h3 .bot .nav .nb:last-child.ic .nbi{height:52cqh}
