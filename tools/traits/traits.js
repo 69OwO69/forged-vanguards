@@ -1,0 +1,43 @@
+/* Traits (owner, 26 Dec): one random trait on a gun, drone or torso. Art: the unused enhancers of the 7.611 APK. Never edit it in index.html: tools/traits/, then python3 tools/traits/pack.py [PICDIR] */
+window.TRT=(()=>{const $=i=>document.getElementById(i),R=["Epic","Legendary","Mythic"],C=["#d05cff","#ffb02e","#ff5a2e"],L=["C","D","E"],ODDS=[75,21,4],COST=25;
+/* id: [name, picture (# = damage type 1/2/3), values for epic / legendary / mythic, what it does] */
+const G={crit:["Critical Hit","Critical#",[10,18,30],v=>v+"% chance to do 50% more damage",v=>v+"%"],
+ pier:["Piercing","IgnoreResistance#",[30,60,100],v=>"Ignores "+(v>=100?"all":v+"% of the")+" enemy resistance",v=>v+"%"],
+ fast:["Quick Shot","ExtraAP",[6,4,1],v=>"Once a battle"+(v>1?", from turn "+v:"")+": shooting does not use an action",v=>v>1?"Turn "+v:"Any turn"],
+ cold:["Cold Barrel","Cooling",[15,30,50],v=>"This gun makes "+v+"% less heat",v=>v+"%"],
+ save:["Power Saver","Regeneration",[15,30,50],v=>"This gun uses "+v+"% less energy",v=>v+"%"],
+ leech:["Salvage","Repair",[5,10,15],v=>"Repairs you by "+v+"% of the damage it does",v=>v+"%"]};
+const H={arp:["Physical Armor","ShieldDamage1",[6,10,15],v=>"You take "+v+"% less physical damage",v=>v+"%"],
+ arf:["Heat Armor","ShieldDamage2",[6,10,15],v=>"You take "+v+"% less heat damage",v=>v+"%"],
+ are:["Energy Armor","ShieldDamage3",[6,10,15],v=>"You take "+v+"% less energy damage",v=>v+"%"],
+ hsh:["Heat Shield","ShieldHeatDamage",[20,35,50],v=>"Enemy hits heat you up "+v+"% less",v=>v+"%"],
+ esh:["Battery Shield","ShieldEnergyDamage",[20,35,50],v=>"Enemy hits drain "+v+"% less energy",v=>v+"%"],
+ grd:["Solid Guard","ShieldResistDrain1",[30,60,100],v=>v>=100?"Enemies can't break your resistance":"Enemies break "+v+"% less of your resistance",v=>v+"%"],
+ anc:["Anchor","PushPullResist",[1,2,9],v=>v>5?"You can't be pushed or pulled":"Pushed or pulled "+v+(v>1?" steps":" step")+" less",v=>v>5?"Immune":"-"+v],
+ cool:["Big Fans","Cooling",[10,18,30],v=>v+"% more cooling",v=>"+"+v+"%"],
+ reg:["Big Battery","Regeneration",[10,18,30],v=>v+"% more energy regeneration",v=>"+"+v+"%"],
+ rep:["Self Repair","Repair",[1,2,3],v=>"Repairs "+v+"% of your health every turn",v=>v+"%"],
+ swp:["Quick Switch","FreeMechSwap",[1,2,3],v=>"Your first "+(v>1?v+" mech switches use":"mech switch uses")+" no action",v=>"x"+v]};
+const can=(k,i)=>{const t=i!=null&&K[k]&&K[k][i];return!!t&&(k=="t"||k=="w"&&!t.hook&&!t.chrg)},pool=k=>k=="t"?H:G,D=id=>G[id]||H[id];
+const pic=(id,r,ty)=>TRP[D(id)[1].replace("#",ty=="fire"?2:ty=="energy"?3:1)+L[r]],par=s=>{if(!s)return null;const[a,b]=String(s).split(":");return D(a)?{id:a,r:+b,v:D(a)[2][+b]}:null};
+let root,I=null,nw=null,busy=0,raf=0;const rnd=k=>{const P=Object.keys(pool(k)),x=Math.random()*100;return P[Math.random()*P.length|0]+":"+(x<ODDS[2]?2:x<ODDS[2]+ODDS[1]?1:0)};
+const card=(s,h)=>{const t=par(s);if(!t)return`<div class="p tcd tno">${h=="Now"?"No trait yet":"Roll to get a trait"}</div>`;const d=D(t.id);return`<div class="p tcd" style="--c:${C[t.r]}"><img alt="" src="${pic(t.id,t.r,I.it.ty)}"><div><small>${h} &middot; ${R[t.r]}</small><b>${d[0]}</b><span>${d[3](t.v)}</span></div></div>`};
+const cell=s=>{const t=par(s);return`<i style="--c:${C[t.r]}"><img alt="" src="${pic(t.id,t.r,I.it.ty)}"></i>`};
+function draw(){const{k,i,c,it}=I,P=pool(k),cur=par(c.tr);root.style.setProperty("--rc",RAR(it.cost));
+ root.innerHTML=`<div class="hd"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20" fill="none" stroke="#fff" stroke-width="3.4"/></svg></button>TRAITS</div><div class="bd"><div class="lf"><div class="it"><div class="ti rt rt${RI(k,i)}" style="grid-column:2">${ICO(k,it,c.s,lvOfP(RI(k,i),c.x),kv(c,k,i))}</div><div class="inm">${it.n}</div></div>
+ <div class="p rl"><div class="rs">${Array.from({length:9},()=>cell(rnd(k))).join("")}</div></div><div class="tcp" id="trc">${card(c.tr,"Now")}${nw?card(nw,"New"):cur?"":""}</div>
+ <div class="bt"><span class="tk"><img alt="" src="${RES.token||TKI}">${S.tk.toLocaleString()}</span>${nw&&c.tr?`<button type="button" class="bn" data-a="old">KEEP OLD</button><button type="button" class="bn trg" data-a="new">TAKE NEW</button>`:`<button type="button" class="bn trg" data-a="roll"${S.tk<COST?" disabled":""}>ROLL<small><img alt="" src="${RES.token||TKI}">${COST}</small></button>`}</div></div>
+ <div class="p ls"><div class="od">${R.map((n,r)=>`<div style="--c:${C[r]}">${n}<b>${ODDS[r]}%</b></div>`).join("")}</div><div class="li">${Object.entries(P).map(([id,d])=>`<div class="rw${cur&&cur.id==id?" me":""}"><img alt="" src="${pic(id,2,it.ty)}"><div><b>${d[0]}<em>${d[2].map((v,r)=>`<font color="${C[r]}">${d[4](v)}</font>`).join(" / ")}</em></b><span>${d[3](d[2][2])}</span></div></div>`).join("")}</div></div></div>`;
+ mid(4)}
+const step=()=>{const e=root.querySelector(".rs i"),m=getComputedStyle(e);return e.getBoundingClientRect().width+parseFloat(m.marginLeft)*2},mid=n=>{const s=root.querySelector(".rs");s.style.transform=`translateX(${-(n+.5)*step()}px)`};
+function spin(res){const s=root.querySelector(".rs"),rl=root.querySelector(".rl"),N=42,from=4;busy=1;root.querySelectorAll(".bt button").forEach(b=>b.disabled=true);rl.classList.remove("win");
+ s.innerHTML=Array.from({length:N+6},(_,j)=>cell(j==N?res:rnd(I.k))).join("");const w=step(),a=(from+.5)*w,off=(Math.random()-.5)*w*.55,z=(N+.5)*w+off,t0=performance.now(),T=3400;let last=-1;
+ const f=now=>{const x=Math.min(1,(now-t0)/T),e=1-Math.pow(1-x,3.4),p=a+(z-a)*e,n=Math.floor(p/w);s.style.transform=`translateX(${-p}px)`;if(n!=last){last=n;try{playBuf("uitap",.22,1.15)}catch(e){}}if(x<1)return raf=requestAnimationFrame(f);
+  const q0=performance.now(),g=now=>{const y=Math.min(1,(now-q0)/260);s.style.transform=`translateX(${-(z-off*(1-Math.pow(1-y,2)))}px)`;if(y<1)return raf=requestAnimationFrame(g);end(res)};raf=requestAnimationFrame(g)};raf=requestAnimationFrame(f)}
+function end(res){busy=0;const t=par(res);nw=I.c.tr?res:null;if(!I.c.tr){I.c.tr=res;save()}const strip=root.querySelector(".rs").innerHTML,tr=root.querySelector(".rs").style.transform;draw();const s=root.querySelector(".rs");s.innerHTML=strip;s.style.transform=tr;const rl=root.querySelector(".rl");rl.classList.add("win");rl.style.setProperty("--w",C[t.r]);try{playBuf(t.r==2?"tierboom":"lockon",t.r==2?.7:.5,1)}catch(e){}}
+function open(k,i,u){const c=XS(k,i).find(x=>x.u==u);if(!can(k,i)||!c)return;I={k,i,c,it:K[k][i]};nw=null;if(!root){root=document.createElement("div");root.id="trx";root.style.setProperty("--i_a_btn",getComputedStyle($("fz")).getPropertyValue("--i_a_btn"));document.body.appendChild(root);root.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||busy)return;playBuf("click",.5);if(b.classList.contains("bk"))return close();const a=b.dataset.a;if(a=="old"){nw=null;draw()}if(a=="new"){I.c.tr=nw;nw=null;save();draw()}if(a=="roll"){if(S.tk<COST)return;S.tk-=COST;save();root.querySelector(".tk").lastChild.textContent=S.tk.toLocaleString();spin(TRT.next||rnd(I.k))}})}root.hidden=false;draw()}
+function close(){cancelAnimationFrame(raf);busy=0;if(root)root.hidden=true;fzRender()}
+addEventListener("resize",()=>{if(root&&!root.hidden&&!busy)mid(4)});
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&root&&!root.hidden&&!busy){e.stopPropagation();close()}},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-trait]");if(b&&!b.disabled){playBuf("click",.5);open(FZ.k,FZ.i,FZ.u)}});
+return{G,H,C,R,ODDS,COST,can,par,pic,open,close}})();
