@@ -370,9 +370,17 @@ begin
       for j in 0..2 loop k := 'g:'||s||':'||j; if m<(b->>j)::numeric or y ? k or (p ? 'id' and k<>p->>'id') then continue; end if;
         x := c->'gach'->'r'->j; y := y||jsonb_build_object(k,1); n := n+(x->>0)::numeric; g := g+(x->>1)::numeric; cnt := cnt+1; end loop;
     end loop;
-    if e_num(d,'qs','sec')>0 and not y ? 's:walk' and coalesce(p->>'id','s:walk')='s:walk' then x := c->'gach'->'s'; y := y||'{"s:walk":1}'; n := n+(x->>0)::numeric; g := g+(x->>1)::numeric; cnt := cnt+1; end if;
+    -- the secret quest: five steps (gach.sx), each reward once; the last one also gives one of each box
+    for i in 1..5 loop k := case when i=1 then 's:walk' else 's:'||i end; x := c->'gach'->'sx'->(i-1);
+      if x is null or e_num(d,'qs','sec')<i or y ? k or (p ? 'id' and k<>p->>'id') then continue; end if;
+      y := y||jsonb_build_object(k,1); n := n+(x->>'cr')::numeric; g := g+(x->>'tk')::numeric; cnt := cnt+1;
+      for b in select value from jsonb_array_elements(coalesce(x->'bx','[]')) loop d := e_add(d,(b->>1)::numeric,'bi',b->>0); end loop; end loop;
     if cnt=0 then raise exception 'Nothing to claim'; end if; d := e_add(e_add(e_set(d,'{qs,ach}',y),n,'cr'),g,'tk'); o := jsonb_build_object('n',cnt);
-  when 'egg' then d := e_set(d,'{qs,sec}','1');
+  -- the secret quest: one step after the other, and only on a planet that is open
+  when 'egg' then i := coalesce((p->>'n')::int,1); m := e_num(d,'qs','sec');
+    if i>m then x := c->'gach'->'sx'->(i-1);
+      if i<>m+1 or i>5 or x is null or ((x->>'q')::int>0 and not e_has(d,(x->>'q')::int,'camp')) then raise exception 'Not yet.'; end if;
+      d := e_set(d,'{qs,sec}',to_jsonb(i)); end if;
   when 'road' then r := least(100,e_lv(c,e_num(d,'xp'))); cnt := 0;
     for j in coalesce((p->>'l')::int,1)..coalesce((p->>'l')::int,r) loop if j between 1 and r and e_num(d,'lvc',j::text)=0 then d := e_rw(c,e_set(d,array['lvc',j::text],'1'),c->'lvrw'->j); cnt := cnt+1; end if; end loop;
     o := jsonb_build_object('n',cnt);
